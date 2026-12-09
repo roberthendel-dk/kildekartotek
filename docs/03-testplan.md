@@ -8,19 +8,20 @@ Kildekartotek 1.0.0 · fase 0
 
 - Tests skrives sammen med koden i hver fase. En fase er først færdig, når dens tests er grønne.
 - Testresultater dokumenteres pr. test som **bestået**, **ikke bestået** eller **ikke gennemført** med årsag (§49). Der påstås aldrig, at noget er testet, hvis det ikke er.
-- Automatiske tests bruger kun fiktive data og en `MockAdapter`, der kan simulere skrivefejl, konflikter, eksterne ændringer, manglende adgang og offline.
+- Automatiske tests bruger kun fiktive data og en mock-adapter, der kan simulere skrivefejl, konflikter, eksterne ændringer, manglende adgang og offline.
 - Tests, der kræver en rigtig Dropbox-konto, hosting eller fysiske enheder, er **manuelle** og har en præcis fremgangsmåde i `docs/testrapport.md`.
 
 ## 2. Testniveauer
 
 | Niveau | Værktøj | Dækker |
 |---|---|---|
-| Enhed | Vitest | `model/`, `xlsx/`, `search/`, `importexport/`, `sync/`, `security/`, `stats/` |
-| Integration | Vitest + MockAdapter | gem-flow, konfliktfletning, backup, migrering, import med fortrydelse |
-| Ende-til-ende | Playwright (Chromium, WebKit; desktop 1440×900 og iPhone 390×844) | brugerflader og acceptkriterier |
-| Tilgængelighed | Playwright + axe-core | alle hovedskærme i lys og mørk tilstand |
-| Ydeevne | Vitest-benchmark + Playwright | genereret fil med 5.000 kilder |
-| Manuel | Tjekliste | Dropbox, iPhone, Android, kontaktprogrammer, Cloudflare-headere |
+| Logik | `test.html` i browseren | `KK.xlsx`, `KK.model`, `KK.store`, `KK.validering`, `KK.sync`, `KK.backup`, `KK.demo` og senere søgning, import og eksport |
+| Integration | `test.html` med mock-adapter og falsk Dropbox-API | gem-flow, konfliktfletning, backup, gendannelse, demodata |
+| Excel-kompatibilitet | Python/openpyxl under udviklingen | at filer fra appen kan åbnes af andre programmer, og at appen kan læse filer gemt af andre programmer |
+| Brugerflade | Chromium (headless) under udviklingen, desktop 1440×900 og iPhone 390×844 | skærmbilleder og konsolfejl |
+| Manuel | Tjekliste | Dropbox, iPhone, Android, Excel, Numbers, kontaktprogrammer, GitHub Pages |
+
+`test.html` kan åbnes af alle på den publicerede adresse og viser hver test som bestået eller ikke bestået.
 
 ## 3. Vigtige enhedstests
 
@@ -68,7 +69,7 @@ Kildekartotek 1.0.0 · fase 0
 | 22 | Samtidige ændringer uden tavst tab | `unit/sync.test`, `e2e/konflikt.spec` + manuel med to enheder på Dropbox | Auto + manuel |
 | 23 | Gendan sikkerhedskopi | `e2e/backup.spec` | Auto |
 | 24 | Adgangsrettigheder | Ikke relevant i 1.0 (én bruger, B-01). Afprøves i flerbrugerversionen. | Ikke gennemført, begrundet |
-| 25 | Uautoriserede kan ikke hente Excel-filen | Manuel: Filen ligger aldrig på Cloudflare. Kontrol af at app-mappen i Dropbox ikke er delt, og at `curl` mod domænet ikke finder `.xlsx`. | Manuel |
+| 25 | Uautoriserede kan ikke hente Excel-filen | Manuel: Filen ligger aldrig på GitHub. Kontrol af at app-mappen i Dropbox ikke er delt, og at `curl` mod domænet ikke finder `.xlsx`. | Manuel |
 | 26 | Importerede felter kan ikke udløse kode eller formler | `unit/formelinjektion.test`, `e2e/import-xss.spec` | Auto |
 | 27 | Arkivering og sletning | `e2e/arkiv-papirkurv.spec` | Auto |
 
@@ -77,7 +78,7 @@ Kildekartotek 1.0.0 · fase 0
 - **Dropbox:** opret Dropbox-app, log ind, opret ny fil, luk og genåbn, log ind på anden enhed, samtidig ændring på to enheder, tilbagekald adgang i Dropbox, offline og genetablering.
 - **Kontaktprogrammer:** importér genererede vCard-filer i Apple Kontakter (macOS), iPhone (via AirDrop/Filer), Outlook (Windows og web) og Google Kontakter. Kontrollér mellemnavne, flere numre, typer og egne etiketter.
 - **Enheder:** iPhone (Safari og installeret PWA), Android (Chrome), iPad, Mac (Safari, Chrome), Windows (Edge).
-- **Hosting:** `curl -I` mod Cloudflare-domænet bekræfter alle headere fra `_headers`. Ingen eksterne forespørgsler i netværksfanen ud over Dropbox.
+- **Hosting:** Sidekilden på GitHub Pages indeholder robots- og CSP-meta, `robots.txt` svarer med `Disallow: /`, og netværksfanen viser ingen forespørgsler ud over Dropbox.
 
 ## 6. Ydeevnekriterier
 

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Kildekartotek – tests</title>
+<style>
+  body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 28px; color: #101828; background: #f4f5f7; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  #sum { font-weight: 600; margin: 0 0 18px; }
+  ol { background: #fff; border: 1px solid #e3e6eb; border-radius: 12px; padding: 12px 12px 12px 44px; margin: 0; }
+  li { padding: 4px 0; }
+  .ok { color: #15803d; } .fejl { color: #c62828; } .detalje { color: #6b7588; font-size: 12.5px; white-space: pre-wrap; }
+  iframe { display: none; }
+</style>
+</head>
+<body>
+<h1>Kildekartotek – tests</h1>
+<p class="detalje">Testene kører i browseren mod koden i index.html med fiktive data. Intet gemmes, og der oprettes ingen forbindelse til Dropbox.</p>
+<p id="sum">Kører …</p>
+<ol id="res"></ol>
+<iframe id="app" src="index.html?test=1" title="App under test"></iframe>
+<script>
+'use strict';
+const resultater = [];
+window.testResultat = null;
+function vis(navn, ok, detalje) {
+  const li = document.createElement('li');
+  li.className = ok ? 'ok' : 'fejl';
+  li.textContent = `${ok ? '✓' : '✗'} ${navn}`;
+  if (detalje) { const d = document.createElement('div'); d.className = 'detalje'; d.textContent = detalje; li.append(d); }
+  document.getElementById('res').append(li);
+}
+class TestFejl extends Error {}
+const ok = (b, besked = 'Forventede sand') => { if (!b) throw new TestFejl(besked); };
+const eq = (a, b, besked = '') => { const sa = JSON.stringify(a), sb = JSON.stringify(b); if (sa !== sb) throw new TestFejl(`${besked} Forventede ${sb}, fik ${sa}`); };
+
+document.getElementById('app').addEventListener('load', async () => {
+  const W = document.getElementById('app').contentWindow;
+  const KK = W.KK;
+  const { store, sync, xlsx, lager, demo, validering, model } = KK;
+  const tests = [];
+  const test = (navn, fn) => tests.push([navn, fn]);
+
+  // Hjælpere
+  async function nyDemoBytes() { store.indlaes(store.ny()); demo.indlaes(); const { bytes } = await sync.serialiser(); return bytes; }
+  async function dbFra(bytes) { return store.fraXlsx(await xlsx.laes(bytes)); }
+  function forsteKilde(d, fornavn) { return d.ark.Kilder.raekker.find((k) => k.fornavn === fornavn); }
+  async function mockMed(bytes) { const m = lager.mock(); await m.skriv(bytes, null); m.skrivninger = 0; return m; }
+
+  test('ULID har korrekt format og stigende rækkefølge', () => {
+    const ider = Array.from({ length: 2000 }, () => KK.util.ulid());
+    ok(ider.every((x) => /^[0-9A-HJKMNP-TV-Z]{26}$/.test(x)), 'Ugyldigt format');
+    eq([...ider].sort(), ider, 'Ikke sorteret:');
+    eq(new Set(ider).size, ider.length, 'Dubletter:');
+  });
+
+  test('Visningsnavn med flere mellemnavne, delvist navn og midlertidig betegnelse', () => {
+    eq(model.visningsnavn({ fornavn: 'Jens Peter', mellemnavne: 'Østergaard Holm', efternavn: 'Nielsen' }), 'Jens Peter Østergaard Holm Nielsen');
+    eq(model.visningsnavn({ efternavn: 'Haddad' }), 'Haddad');
+    eq(model.visningsnavn({ visningsnavn_bruger: 'Pressechef, Strandby Havn', fornavn: 'X' }), 'Pressechef, Strandby Havn');
+    eq(model.visningsnavn({}), 'Unavngivet kilde');
+    eq(model.sorteringsnavn({ fornavn: 'Birgit', efternavn: 'Juhl-Sørensen' }), 'juhl-soerensen, birgit');
+  });
+
+  test('Telefonnumre normaliseres uanset mellemrum, bindestreger og landekode', () => {
+    for (const v of ['+45 00 00 01 23', '0045 00000123', '00 00 01 23', '00-00-01-23', '00000123']) eq(model.normaliserTelefon(v), '4500000123', v);
+    eq(model.normaliserTelefon('+46 70 123 45 67'), '46701234567');
+  });
+
+  test('Excel-rundtur: alle ark og rækker bevares uændret', async () => {
+    const bytes = await nyDemoBytes();
+    const d = await dbFra(bytes);
+    for (const navn of KK.skema.navne) {
+      if (navn === 'Metadata') continue;
+      const a = store.db.ark[navn].raekker.map((r) => store.kanonisk(navn, r));
+      const b = d.ark[navn].raekker.map((r) => store.kanonisk(navn, r, d));
+      eq(b, a, `Arket ${navn} er ændret:`);
+    }
+    eq(d.info.dubletter.length + d.info.manglendeKol.length + d.info.manglendeArk.length, 0, 'Strukturfejl:');
+  });
+
+  test('Specialtegn, foranstillede nuller, linjeskift og formler bevares som tekst', async () => {
+    store.indlaes(store.ny());
+    const k = store.opret('Kilder', { fornavn: 'Æble "Ø" <å> & Ü', mellemnavne: 'Ñ', efternavn: '=SUM(A1:A9)', kaldenavn: 'linje 1\nlinje 2', geografi_note: 'kontroltegn\u0001fjernes' });
+    store.opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k.id, kanal: 'telefon', vaerdi: '00123', primaer: 'ja' });
+    const { ark } = await store.tilSkrivning();
+    const bytes = await xlsx.skriv(ark);
+    const z = await xlsx.unzip(bytes);
+    for (const n of z.navne.filter((x) => x.includes('worksheets/'))) ok(!/<f[ >]/.test(await z.tekst(n)), `Formel fundet i ${n}`);
+    const d = await dbFra(bytes);
+    const k2 = d.ark.Kilder.indeks.get(k.id);
+    eq([k2.fornavn, k2.mellemnavne, k2.efternavn, k2.kaldenavn, k2.geografi_note], ['Æble "Ø" <å> & Ü', 'Ñ', '=SUM(A1:A9)', 'linje 1\nlinje 2', 'kontroltegnfjernes']);
+    eq(d.ark.Kontaktoplysninger.raekker[0].vaerdi, '00123');
+  });
+
+  test('Fil gemt i et andet program (openpyxl) kan læses og valideres', async () => {
+    const r = await fetch('tests/fixtures/redigeret-i-excel.xlsx');
+    ok(r.ok, 'Testfilen tests/fixtures/redigeret-i-excel.xlsx mangler');
+    const { d, rapport } = await sync.fortolk(new Uint8Array(await r.arrayBuffer()));
+    ok(d.ark.Kilder.raekker.length >= 40, 'Kilder mangler');
+    ok(rapport.poster.some((p) => p.niveau === 'rettet' && p.felt === 'dato'), 'Excel-dato blev ikke omregnet');
+    ok(rapport.poster.some((p) => p.niveau === 'advarsel' && p.felt === 'vaerdi'), 'Telefonnummer gemt som tal blev ikke opdaget');
+    ok(rapport.poster.some((p) => p.besked.includes('mangler ID')), 'Række uden ID blev ikke opdaget');
+    ok(rapport.redigeretUdefra, 'Redigering uden for appen blev ikke opdaget');
+    ok(d.ark.Kilder.ekstraKol.includes('min_egen_kolonne'), 'Egen kolonne blev ikke bevaret');
+    ok(!rapport.blokerer, 'Rapporten blokerer uventet');
+    const kh = d.ark.Kontakthistorik.raekker.find((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.dato));
+    ok(kh, 'Ingen dato i ISO-format efter omregning');
+  });
+
+  test('Dublerede ID\'er blokerer lagring', async () => {
+    const bytes = await nyDemoBytes();
+    const raa = await xlsx.laes(bytes);
+    const kilder = raa.find((a) => a.navn === 'Kilder');
+    kilder.raekker.push([...kilder.raekker[1]]);
+    const d = store.fraXlsx(raa);
+    const rap = validering.kontroller(d);
+    ok(rap.blokerer, 'Blokerer ikke');
+  });
+
+  test('Opret, ret, slet og gendan med version og ændringslog', () => {
+    store.indlaes(store.ny());
+    const k = store.opret('Kilder', { fornavn: 'Test', efternavn: 'Person' });
+    eq(k.version, '1');
+    store.aendr('Kilder', k.id, { by: 'Strandby' });
+    eq(store.hent('Kilder', k.id).version, '2');
+    const log = store.raekker('Ændringslog').filter((l) => l.raekke_id === k.id);
+    ok(log.some((l) => l.handling === 'ret' && l.felt === 'by' && l.ny_vaerdi === 'Strandby'), 'Ændring ikke logget');
+    store.slet('Kilder', k.id);
+    eq(store.raekker('Kilder').length, 0, 'Slettet kilde vises:');
+    store.gendan('Kilder', k.id);
+    eq(store.raekker('Kilder').length, 1, 'Gendannet kilde mangler:');
+    store.sletPermanent('Kilder', k.id);
+    ok(!store.hent('Kilder', k.id), 'Ikke slettet permanent');
+    ok(store.raekker('Ændringslog').filter((l) => l.raekke_id === k.id).every((l) => !l.gammel_vaerdi && !l.ny_vaerdi), 'Værdier i ændringsloggen er ikke tømt');
+  });
+
+  test('Fletning: ændringer i forskellige rækker og felter flettes automatisk', async () => {
+    const bytes = await nyDemoBytes();
+    store.indlaes(await dbFra(bytes));
+    const lokal1 = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', lokal1.id, { kaldenavn: 'KH' });
+    const fjern = await dbFra(bytes);
+    const f1 = forsteKilde(fjern, 'Karim'); f1.by = 'Vesterhavn'; f1.version = String(+f1.version + 1);
+    const f2 = forsteKilde(fjern, 'Mira'); f2.kaldenavn = 'MP'; f2.version = String(+f2.version + 1);
+    const nyFjern = { id: 'kil_' + KK.util.ulid(), fornavn: 'Ny', efternavn: 'Fjern', version: '1' }; fjern.ark.Kilder.raekker.push(nyFjern); fjern.ark.Kilder.indeks.set(nyFjern.id, nyFjern);
+    const nyLokal = store.opret('Kilder', { fornavn: 'Ny', efternavn: 'Lokal' });
+    const res = sync.flet({ base: store.base, noegler: new Set(store.ventende.keys()), lokal: store.db, fjern });
+    eq(res.konflikter.length, 0, 'Uventede konflikter:');
+    const r1 = res.db.ark.Kilder.indeks.get(lokal1.id);
+    eq([r1.kaldenavn, r1.by], ['KH', 'Vesterhavn']);
+    eq(forsteKilde(res.db, 'Mira').kaldenavn, 'MP');
+    ok(res.db.ark.Kilder.indeks.get(nyLokal.id) && res.db.ark.Kilder.indeks.get(nyFjern.id), 'Nye rækker mangler');
+  });
+
+  test('Fletning: samme felt ændret begge steder giver konflikt', async () => {
+    const bytes = await nyDemoBytes();
+    store.indlaes(await dbFra(bytes));
+    const k = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', k.id, { by: 'Lokalby' });
+    const ka = forsteKilde(store.db, 'Mira');
+    store.aendr('Kilder', ka.id, { by: 'Herfra' });
+    const fjern = await dbFra(bytes);
+    const f = forsteKilde(fjern, 'Karim'); f.by = 'Fjernby'; f.version = '9';
+    fjern.ark.Kilder.raekker = fjern.ark.Kilder.raekker.filter((x) => x.fornavn !== 'Mira'); fjern.ark.Kilder.indeks.delete(ka.id);
+    const res = sync.flet({ base: store.base, noegler: new Set(store.ventende.keys()), lokal: store.db, fjern });
+    ok(res.konflikter.some((x) => x.type === 'felt' && x.felt === 'by' && x.lokal === 'Lokalby' && x.fjern === 'Fjernby'), 'Feltkonflikt mangler');
+    ok(res.konflikter.some((x) => x.type === 'slettet-fjern' && x.noegle === ka.id), 'Sletningskonflikt mangler');
+    for (const x of res.konflikter) x.valg = 'lokal';
+    sync.anvendValg(res, res.konflikter);
+    eq(res.db.ark.Kilder.indeks.get(k.id).by, 'Lokalby');
+    ok(res.db.ark.Kilder.indeks.get(ka.id), 'Valgt lokal række blev ikke genskabt');
+  });
+
+  test('Gem-flow: gemmer kun efter vellykket skrivning og bevarer ændringer ved fejl', async () => {
+    const m = await mockMed(await nyDemoBytes());
+    await sync.aabn(m);
+    const k = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', k.id, { by: 'Testby' });
+    m.fejl = { aarsag: 'offline', besked: 'Ingen forbindelse' };
+    eq(await sync.gem(), false, 'Gem lykkedes trods fejl:');
+    eq(sync.status, 'offline');
+    ok(store.harAendringer(), 'Ændringer gik tabt ved fejl');
+    m.fejl = null;
+    eq(await sync.gem(), true);
+    eq(sync.status, 'gemt');
+    ok(!store.harAendringer(), 'Ventende ændringer ikke ryddet');
+    const d = await dbFra((await m.laes()).data);
+    eq(d.ark.Kilder.indeks.get(k.id).by, 'Testby');
+  });
+
+  test('Gem-flow: ændring under lagring går ikke tabt', async () => {
+    const m = await mockMed(await nyDemoBytes());
+    await sync.aabn(m);
+    const k = forsteKilde(store.db, 'Karim');
+    const skriv = m.skriv;
+    m.skriv = async (...a) => { store.aendr('Kilder', k.id, { kaldenavn: 'midt-i' }); return skriv(...a); };
+    store.aendr('Kilder', k.id, { by: 'Før' });
+    await sync.gem();
+    m.skriv = skriv;
+    ok(store.harAendringer(), 'Ændringen midt i lagringen blev markeret som gemt');
+    await sync.gem();
+    const d = await dbFra((await m.laes()).data);
+    eq([d.ark.Kilder.indeks.get(k.id).by, d.ark.Kilder.indeks.get(k.id).kaldenavn], ['Før', 'midt-i']);
+  });
+
+  test('Gem-flow: ændring fra anden enhed flettes og gemmes uden tab', async () => {
+    const bytes = await nyDemoBytes();
+    const m = await mockMed(bytes);
+    await sync.aabn(m);
+    const fjern = await dbFra(bytes);
+    const mira = forsteKilde(fjern, 'Mira'); mira.by = 'Fra anden enhed'; mira.version = '5';
+    await m.udefra(await xlsx.skriv(tilArk(fjern)));
+    const k = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', k.id, { by: 'Herfra' });
+    eq(await sync.gem(), true);
+    const d = await dbFra((await m.laes()).data);
+    eq([d.ark.Kilder.indeks.get(k.id).by, d.ark.Kilder.indeks.get(mira.id).by], ['Herfra', 'Fra anden enhed']);
+    ok(m.backupFiler.size >= 1, 'Ingen backup før fletning');
+  });
+
+  test('Gem-flow: konflikt afgøres af brugerens valg', async () => {
+    const bytes = await nyDemoBytes();
+    const m = await mockMed(bytes);
+    await sync.aabn(m);
+    const fjern = await dbFra(bytes);
+    const fk = forsteKilde(fjern, 'Karim'); fk.by = 'Deres'; fk.version = '7';
+    await m.udefra(await xlsx.skriv(tilArk(fjern)));
+    const k = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', k.id, { by: 'Min' });
+    let spurgt = 0;
+    sync.saetKonfliktLoeser(async (liste) => { spurgt++; for (const x of liste) x.valg = 'lokal'; return liste; });
+    eq(await sync.gem(), true);
+    sync.saetKonfliktLoeser(null);
+    eq(spurgt, 1, 'Brugeren blev ikke spurgt:');
+    const d = await dbFra((await m.laes()).data);
+    eq(d.ark.Kilder.indeks.get(k.id).by, 'Min');
+  });
+
+  test('Backup og gendannelse', async () => {
+    const m = await mockMed(await nyDemoBytes());
+    await sync.aabn(m);
+    const navn = await KK.backup.tag('test');
+    ok(m.backupFiler.has(navn), 'Backup ikke gemt');
+    const k = forsteKilde(store.db, 'Karim');
+    store.aendr('Kilder', k.id, { by: 'Efter backup' });
+    await sync.gem();
+    await KK.backup.gendan(m.backupFiler.get(navn));
+    ok(!store.hent('Kilder', k.id).by || store.hent('Kilder', k.id).by !== 'Efter backup', 'Gendannelsen virkede ikke');
+    ok([...m.backupFiler.keys()].some((n) => n.includes('foer-gendannelse')), 'Ingen backup før gendannelse');
+  });
+
+  test('Demodata kan slettes uden at røre egne data', async () => {
+    store.indlaes(store.ny());
+    const egen = store.opret('Kilder', { fornavn: 'Egen', efternavn: 'Kilde' });
+    demo.indlaes();
+    const demoKilde = store.raekker('Kilder').find((k) => k.import_id === 'demo');
+    store.opret('Favoritter', { bruger_id: store.brugerId, objekt_type: 'kilde', objekt_id: demoKilde.id });
+    store.opret('Favoritter', { bruger_id: store.brugerId, objekt_type: 'kilde', objekt_id: egen.id });
+    ok(demo.tilstede(), 'Demodata ikke indlæst');
+    demo.slet();
+    ok(!demo.tilstede(), 'Demodata ikke slettet');
+    eq(store.raekker('Kilder').map((k) => k.id), [egen.id]);
+    eq(store.raekker('Favoritter').map((f) => f.objekt_id), [egen.id]);
+    ok(store.raekker('Kildetyper').length === 18, 'Standarddata blev slettet');
+    const rap = validering.kontroller({ ark: store.db.ark, info: { talCeller: [], manglendeKol: [], manglendeArk: [], dubletter: [] } });
+    eq(rap.poster.filter((p) => p.besked.includes('findes ikke')).length, 0, 'Brudte henvisninger efter sletning:');
+  });
+
+  test('Dropbox-adapter: status, læsning, skrivning og konflikt mod et falsk API', async () => {
+    let fil = null; let rev = 0;
+    const svar = (status, body, headers = {}) => new W.Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { status, headers });
+    const fake = async (url, o) => {
+      if (url.endsWith('/oauth2/token')) return svar(200, { access_token: 'test', expires_in: 14400 });
+      const arg = JSON.parse(o.headers['Dropbox-API-Arg'] || o.body || '{}');
+      if (url.endsWith('/files/get_metadata')) return fil ? svar(200, { rev: `r${rev}`, size: fil.length, server_modified: '2026-12-10T10:00:00Z' }) : svar(409, { error_summary: 'path/not_found/..' });
+      if (url.endsWith('/files/download')) return svar(200, fil, { 'Dropbox-API-Result': JSON.stringify({ rev: `r${rev}`, size: fil.length }) });
+      if (url.endsWith('/files/upload')) {
+        if (arg.mode?.['.tag'] === 'update' && arg.mode.update !== `r${rev}`) return svar(409, { error_summary: 'path/conflict/file/..' });
+        if (arg.mode === 'add' && fil && arg.path === '/kildekartotek.xlsx') return svar(409, { error_summary: 'path/conflict/file/..' });
+        if (arg.path === '/kildekartotek.xlsx') { fil = new Uint8Array(await new W.Response(o.body).arrayBuffer()); rev++; }
+        return svar(200, { rev: `r${rev}`, size: 1, server_modified: '2026-12-10T10:00:00Z' });
+      }
+      return svar(404, {});
+    };
+    const dbx = lager.dropbox;
+    W.localStorage.setItem('kk-dbx-appkey', 'testkey'); W.sessionStorage.setItem('kk-dbx-refresh', 'r');
+    dbx.saetFetch(fake);
+    const a = dbx.adapter;
+    eq(await a.status(), null, 'Manglende fil gav ikke null:');
+    const r1 = await a.skriv(new Uint8Array([1, 2, 3]), null);
+    ok(r1.ok, 'Oprettelse fejlede');
+    const l = await a.laes();
+    eq([...l.data], [1, 2, 3]);
+    eq((await a.skriv(new Uint8Array([4]), { rev: 'forkert' })).aarsag, 'konflikt');
+    ok((await a.skriv(new Uint8Array([5]), l.version)).ok, 'Opdatering med korrekt rev fejlede');
+    dbx.saetFetch((...x) => W.fetch(...x));
+    W.localStorage.removeItem('kk-dbx-appkey'); W.sessionStorage.removeItem('kk-dbx-refresh');
+  });
+
+  test('Excel-datoer omregnes korrekt', () => {
+    eq(validering.serielTilDato(46000), '2025-12-09');
+  });
+
+  function tilArk(d) {
+    return KK.skema.navne.map((navn) => { const kol = store.kolonnerFor(navn, d); return { navn, kolonner: kol, raekker: d.ark[navn].raekker.map((r) => kol.map((c) => r[c] ?? '')) }; });
+  }
+
+  let bestaaet = 0; const fejl = [];
+  for (const [navn, fn] of tests) {
+    try { await fn(); bestaaet++; vis(navn, true); }
+    catch (e) { fejl.push({ navn, fejl: e.message }); vis(navn, false, e instanceof TestFejl ? e.message : (e.stack || String(e))); }
+  }
+  sync.frakobl();
+  const sum = document.getElementById('sum');
+  sum.textContent = `${bestaaet} af ${tests.length} tests bestået${fejl.length ? ` · ${fejl.length} ikke bestået` : ''}`;
+  sum.className = fejl.length ? 'fejl' : 'ok';
+  window.testResultat = { bestaaet, i_alt: tests.length, fejl };
+});
+</script>
+</body>
+</html>

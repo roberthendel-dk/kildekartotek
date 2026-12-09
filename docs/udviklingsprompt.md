@@ -59,12 +59,14 @@ Kravspecifikationen indeholder krav, der trækker i hver sin retning. Disse besl
 
 ## 2. Teknisk ramme
 
-- **TypeScript + Vite** bygger til statiske filer. **Preact** (MIT, ca. 4 kB) bruges til brugerfladen. Ingen tunge frameworks og intet byggetrin på serveren.
-- **Biblioteker bundtes lokalt** og hentes aldrig fra CDN'er: SheetJS Community Edition (Apache 2.0, installeres fra `cdn.sheetjs.com`-tarballen, da npm-versionen er forældet), Papa Parse (MIT), Lucide-ikoner (ISC, kun de anvendte ikoner), Chart.js (MIT) og eventuelt Fuse.js (Apache 2.0). Skriv vCard-parser og -generator selv. Det giver fuld kontrol over mellemnavne, typer og Apple-etiketter. Dokumentér licenserne i `LAESMIG.md`.
-- **Hosting:** Cloudflare Pages med en `_headers`-fil (GitHub Pages kan ikke sætte HTTP-headere). Brug `kilder.ditdomæne.dk` som eksempeldomæne og gør det konfigurerbart.
-- **Ingen betalte tjenester, ingen AI-API'er, ingen analytics, ingen eksterne fonte.** Brug systemets sans-serif-fontstak (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`).
-- **Hold modulerne adskilt** (§44): `ui/`, `model/`, `storage/` (et adapter-interface og en adapter pr. lagringstype), `xlsx/` (læs, skriv, skema og migrering), `search/`, `importexport/`, `validation/`, `backup/`, `stats/`.
-- **Struktur:** `src/`, `public/`, `tests/unit/`, `tests/e2e/`, `docs/`, `mockups/`, `demo/`.
+*Ændret 10.12.2026: appen er én HTML-fil på GitHub Pages (beslutning B-21, B-22, B-23 og B-27 i `docs/00-beslutninger.md`).*
+
+- **Én `index.html`** med al HTML, CSS og almindelig JavaScript. Intet byggetrin, ingen Node, intet framework. Koden deles i tydeligt markerede afsnit: skema, XLSX, datalager, lagring, gem-flow, backup, validering, søgning, import/eksport, demodata og brugerflade.
+- **Ingen eksterne biblioteker eller CDN'er.** XLSX læses og skrives med egen kode (ZIP via `DecompressionStream`/`CompressionStream`, XML via `DOMParser`). Ikoner er indbyggede SVG'er i Lucide-stil. CSV, vCard og diagrammer skrives selv.
+- **Hosting:** GitHub Pages fra `roberthendel-dk/kildekartotek`. Eget domæne senere (arbejdsbud `kilder.roberthendel.dk`).
+- **Noindex og beskyttelse i HTML'en:** `robots`-meta (`noindex, nofollow, noarchive`), `robots.txt` med `Disallow: /`, Content-Security-Policy som meta-tag og `referrer`-meta `no-referrer`.
+- **Ingen betalte tjenester, ingen AI-API'er, ingen analytics, ingen eksterne fonte.** Systemets fontstak.
+- **Tests:** `test.html` kører testene i browseren mod koden i `index.html`.
 
 ---
 
@@ -147,7 +149,7 @@ Søgningen er appens vigtigste funktion (§21). Byg en egen indeksbaseret søgem
 
 ## 8. Sikkerhed og kildebeskyttelse
 
-- **`_headers`:** `Content-Security-Policy` uden inline-scripts og med `connect-src` begrænset til Dropboxs API- og indholdsdomæner, `X-Robots-Tag: noindex, nofollow, noarchive`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` og `Cache-Control: no-store` på HTML. Indsæt desuden `<meta name="robots" content="noindex, nofollow, noarchive">`. Noindex er ikke adgangsbeskyttelse, og det skal stå i sikkerhedsbeskrivelsen.
+- **Meta-tags og robots.txt** (GitHub Pages kan ikke sætte headere): Content-Security-Policy med `connect-src` begrænset til Dropboxs API- og indholdsdomæner, `robots` og `googlebot` (`noindex, nofollow, noarchive`), `referrer` (`no-referrer`) og `robots.txt` med `Disallow: /`. Noindex er ikke adgangsbeskyttelse, og det skal stå i sikkerhedsbeskrivelsen.
 - Al output escapes. Links tillades kun med `http`, `https`, `mailto` og `tel`. Importfiler valideres for størrelse, type og struktur.
 - **Logs** (ændringslog, eksportlog og diagnostik) indeholder ID'er og feltnavne, men ingen telefonnumre, e-mails eller notetekst. Diagnostikfunktionen (§46) viser skemaversion, antal rækker pr. ark, valideringsfejl og lagringsstatus, men ingen kildeoplysninger.
 - **Advarsler:** Der vises en tydelig advarsel ved særligt følsomme oplysninger (helbred, sager om børn, sociale forhold og lignende i case- og erfaringsfelter) og ved forsøg på at registrere fortrolige eller anonyme kilder.
@@ -165,8 +167,8 @@ Lever `demo/kildekartotek-demo.xlsx` og en generator, der kan genskabe filen. Br
 
 ## 10. Test
 
-- **Vitest** til logik: navneopdeling, normalisering, søgning og matchforklaringer, rundtur gennem vCard-parser og -generator (også med mellemnavne og flere numre), CSV-formater, formelinjektion, flettelogik ved konflikter, fortrydelse af import, sammenfletning af dubletter, migrering og validering af manuelt redigerede filer.
-- **Playwright** i Chromium og WebKit (desktop og iPhone-viewport) til acceptkriterierne i §49 med en mock-adapter, der kan simulere skrivefejl, eksterne ændringer og offline.
+- **`test.html`** kører i browseren mod koden i `index.html` og tester logik: navneopdeling, normalisering, søgning og matchforklaringer, rundtur gennem vCard-parser og -generator (også med mellemnavne og flere numre), CSV-formater, formelinjektion, flettelogik ved konflikter, fortrydelse af import, sammenfletning af dubletter, migrering og validering af manuelt redigerede filer.
+- Brugerfladen og acceptkriterierne i §49 afprøves med en mock-adapter, der kan simulere skrivefejl, eksterne ændringer og offline. Hvor det er muligt, køres testene desuden automatisk i Chromium under udviklingen.
 - Generér vCard-testfiler, og beskriv manuel kontrol i Apple Kontakter, iPhone, Outlook og Google Kontakter.
 - Tests mod rigtig Dropbox, på rigtige telefoner og mod hosting markeres som **manuelle**, med en præcis fremgangsmåde.
 - Dokumentér hver test som bestået, ikke bestået eller ikke gennemført, med årsag. **Påstå aldrig, at noget er testet, hvis det ikke er.**
@@ -175,10 +177,10 @@ Lever `demo/kildekartotek-demo.xlsx` og en generator, der kan genskabe filen. Br
 
 ## 11. Leverancer
 
-1. Komplet kildekode i repoet og et build, der kan lægges direkte på Cloudflare Pages.
+1. `index.html`, `test.html` og `robots.txt`, klar til GitHub Pages uden byggetrin.
 2. `demo/kildekartotek-demo.xlsx` og en tom skabelon `kildekartotek.xlsx`.
 3. `docs/`: beslutninger, datamodel med dokumenteret arkstruktur, arkitektur (inklusive design af den senere fælles serverløsning), sikkerhedsbeskrivelse og testrapport.
-4. `LAESMIG.md` på dansk: installation, hosting på Cloudflare Pages, opsætning af Dropbox-app trin for trin, vejledninger til import, eksport, backup og gendannelse, brugervejledning (fx "Sådan finder du en ekspert", "Sådan registrerer du en kildeanvendelse" og "Sådan får du kilder over på iPhone"), tastaturgenveje, antagelser, kendte begrænsninger og versionshistorik.
+4. `LAESMIG.md` på dansk: installation, hosting på GitHub Pages og eget domæne, opsætning af Dropbox-app trin for trin, vejledninger til import, eksport, backup og gendannelse, brugervejledning (fx "Sådan finder du en ekspert", "Sådan registrerer du en kildeanvendelse" og "Sådan får du kilder over på iPhone"), tastaturgenveje, antagelser, kendte begrænsninger og versionshistorik.
 5. Testsuiten og demodatageneratoren.
 
 Version: **1.0.0**. Al tekst i brugerfladen og alle fejlbeskeder er på dansk og fortæller, hvad brugeren kan gøre.

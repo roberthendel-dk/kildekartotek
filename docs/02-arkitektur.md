@@ -6,15 +6,15 @@ Kildekartotek 1.0.0 · fase 0
 
 ## 1. Overblik
 
-Kildekartotek 1.0 er en statisk webapp (HTML, CSS, JavaScript), der kører helt i browseren. Den har ingen egen server og ingen database. Data ligger i `kildekartotek.xlsx` hos brugeren: på disken eller i Dropbox.
+Kildekartotek 1.0 er én HTML-fil (`index.html`) med al HTML, CSS og JavaScript, der kører helt i browseren (B-21). Den har ingen egen server, ingen database og ingen eksterne biblioteker. Data ligger i `kildekartotek.xlsx` hos brugeren: på disken eller i Dropbox.
 
 ```
 ┌──────────────────────── Browser ───────────────────────────┐
-│  UI (Preact)  ──►  Datalager (hukommelse)  ◄──  Søgemotor   │
+│  UI (DOM)     ──►  Datalager (hukommelse)  ◄──  Søgemotor   │
 │                       │      ▲                               │
 │              ændringskø│      │indlæsning                    │
 │                       ▼      │                               │
-│            XLSX-worker (SheetJS): læs · valider · skriv      │
+│            XLSX (egen kode): læs · valider · skriv           │
 │                       │      ▲                               │
 │              StorageAdapter-interface                        │
 │     ┌───────────────┬──────────────┬─────────────────┐      │
@@ -24,29 +24,32 @@ Kildekartotek 1.0 er en statisk webapp (HTML, CSS, JavaScript), der kører helt 
    Disk (FSA)     Download-mappe   Dropbox /Apps/Kildekartotek/
 ```
 
-Cloudflare Pages leverer kun de statiske filer. Ingen kildedata passerer Cloudflare.
+GitHub Pages leverer kun `index.html`. Ingen kildedata passerer GitHub.
 
 ---
 
-## 2. Moduler
+## 2. Afsnit i index.html
 
-Kravspecifikationens §44 kræver adskilte moduler. Mappen `src/`:
+Kravspecifikationens §44 kræver adskilte funktioner. I én fil sker adskillelsen med tydeligt markerede afsnit, der hver eksporterer sine funktioner på det globale objekt `KK` (så `test.html` kan teste dem):
 
-| Mappe | Ansvar | Afhænger af |
-|---|---|---|
-| `model/` | Typer for alle ark, ID-generering, afledte felter, forretningsregler (primær kontakt, visningsnavn, navneopdeling). Ingen I/O. | – |
-| `store/` | Datalager i hukommelsen: indeks pr. ark og fremmednøgle, ændringskø, fortryd/gentag i sessionen, abonnementer for UI. | `model/` |
-| `xlsx/` | Læsning og skrivning af projektmappen, skema, validering, migreringer, kontrolsummer. Kører i en Web Worker. | `model/`, SheetJS |
-| `storage/` | `StorageAdapter`-interface og adaptere: `lokal-fil`, `upload-download`, `dropbox`, samt stubs for `webhotel` og `graph`. Lagringsstatus. | – |
-| `sync/` | Gem-flow, debounce, konfliktkontrol og fletning, nødkopi. | `store/`, `xlsx/`, `storage/` |
-| `search/` | Normalisering, indeks, søgning, matchforklaringer, filtre, "Find lignende". | `model/`, `store/` |
-| `importexport/` | Parsere (vCard, CSV-varianter, XLSX, indsat tekst), feltmatch, importguide-logik, dubletkontrol, sammenfletning, eksportgeneratorer (vCard, CSV, XLSX, JSON, ICS, print). | `model/`, `store/`, Papa Parse, SheetJS |
-| `backup/` | Backup før risikable handlinger, frekvens, opbevaring, gendannelse. | `storage/`, `xlsx/` |
-| `stats/` | Beregning af opgørelser. | `store/` |
-| `security/` | Sanering af URL'er, formelinjektion, advarsler om følsomme felter, diagnostik uden persondata. | – |
-| `ui/` | Komponenter, sider, navigation, tastaturgenveje, tema. | alle ovenstående via `store/` og tjenester |
+| Afsnit | Ansvar |
+|---|---|
+| `KK.util` | ULID, tidspunkter, SHA-256, debounce, `h()` til sikker DOM-opbygning. |
+| `KK.skema` | Alle ark, kolonner, præfikser, værdilister, fremmednøgler og standarddata. |
+| `KK.xlsx` | ZIP-læser og -skriver, læsning og skrivning af projektmappen (B-27). |
+| `KK.model` | Afledte felter (visningsnavn, sorteringsnavn, normaliserede numre), navneregler. |
+| `KK.store` | Datalager i hukommelsen: rækker pr. ark, indeks på `id`, opret/ret/slet/gendan, ændringslog, ændringskø. |
+| `KK.validering` | Kontrol ved indlæsning og valideringsrapport. |
+| `KK.migrering` | Skemaversioner. |
+| `KK.lager` | Lagringsadaptere: `lokal-fil`, `upload-download`, `dropbox`. |
+| `KK.sync` | Gem-flow, lagringsstatus, konfliktfletning, nødkopi. |
+| `KK.backup` | Backup før risikable handlinger, frekvens, opbevaring, gendannelse. |
+| `KK.demo` | Demodata: indlæs og slet (B-26). |
+| `KK.ui` | Navigation, sider, dialoger, tema. |
 
-Regel: Kun `storage/` taler med netværk eller filsystem. Kun `xlsx/` kender til Excel-formatet. UI'et læser og skriver altid gennem `store/`.
+Senere faser tilføjer `KK.soeg`, `KK.import`, `KK.eksport` og `KK.statistik`.
+
+Regel: Kun `KK.lager` taler med netværk eller filsystem. Kun `KK.xlsx` kender til Excel-formatet. Brugerfladen læser og skriver altid gennem `KK.store`.
 
 ---
 
@@ -106,9 +109,9 @@ Interfacet er det samme. Adapterne implementeres ikke i 1.0 og registreres ikke 
 
 **Indlæsning**
 
-1. Adapteren læser filen. Bytes sendes til XLSX-workeren.
-2. Workeren parser projektmappen, kontrollerer skemaversion, kører eventuelle migreringer (efter backup), validerer og beregner kontrolsummer.
-3. Rækkerne sendes til hovedtråden som almindelige objekter. `store/` bygger indeks, og `search/` bygger søgeindeks.
+1. Adapteren læser filen.
+2. XLSX-afsnittet parser projektmappen, kontrollerer skemaversion, kører eventuelle migreringer (efter backup), validerer og beregner kontrolsummer.
+3. Rækkerne bliver til almindelige objekter. `store/` bygger indeks, og `search/` bygger søgeindeks.
 4. Den indlæste version gemmes som **basis** (rækker pr. ark og `id` med `version`) til konfliktfletning.
 
 **Ændring**
@@ -120,7 +123,7 @@ Interfacet er det samme. Adapterne implementeres ikke i 1.0 og registreres ikke 
 
 1. Status: *Gemmer*.
 2. Adapteren kaldes med `status()`. Er filen ændret udefra → fletning (afsnit 5).
-3. Workeren serialiserer hele projektmappen (alle celler som tekst, ukendte kolonner bevares) og opdaterer `Metadata`.
+3. XLSX-afsnittet serialiserer hele projektmappen (alle celler som tekst, ukendte kolonner bevares) og opdaterer `Metadata`.
 4. `skriv` med forventet version. Først når adapteren svarer `ok`, tømmes ændringskøen, basis opdateres, og status bliver *Alle ændringer gemt · 14.32*.
 5. Ved fejl: status *Lagring mislykkedes* eller *Offline* med årsag på dansk. Ændringskøen bevares. Brugeren kan se listen over ikke-gemte ændringer, prøve igen eller downloade en nødkopi.
 
@@ -198,59 +201,46 @@ Eksport: vCard 3.0 (standard) og 4.0, Outlook CSV, Google CSV, generisk CSV, XLS
 
 ## 8. Sikkerhed i en statisk app
 
-`public/_headers` på Cloudflare Pages:
+GitHub Pages kan ikke sætte HTTP-headere (B-23). I `<head>` på alle sider:
 
-```
-/*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
-  X-Robots-Tag: noindex, nofollow, noarchive
-  Referrer-Policy: no-referrer
-  X-Content-Type-Options: nosniff
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
-  Cross-Origin-Opener-Policy: same-origin
-  Strict-Transport-Security: max-age=31536000
-/index.html
-  Cache-Control: no-store
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+```html
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; base-uri 'none'; form-action 'self'; object-src 'none'">
 ```
 
-- Preact escaper al tekst. `dangerouslySetInnerHTML` er forbudt (lint-regel). Fremhævning i søgeresultater bygges som elementer, ikke HTML-strenge.
+`robots.txt` i roden: `User-agent: *` og `Disallow: /`.
+
+`'unsafe-inline'` er nødvendig, fordi al kode ligger i én fil. Risikoen holdes nede ved, at data aldrig indsættes som HTML, og at CSP'en forhindrer, at noget sendes andre steder hen end til Dropbox.
+
+- Brugerfladen bygges med en lille `h()`-hjælper, der sætter tekst med `textContent`. Data indsættes aldrig med `innerHTML`. Fremhævning i søgeresultater bygges som elementer, ikke HTML-strenge.
 - Links fra data går gennem `sikkerUrl()`, der kun tillader `http:`, `https:`, `mailto:` og `tel:`.
-- Import: maksimal filstørrelse (25 MB), parsing i worker, værdier behandles som tekst.
+- Import: maksimal filstørrelse (25 MB), værdier behandles som tekst.
 - Formelinjektion: Ved CSV-eksport præfikses værdier, der starter med `=`, `+`, `-`, `@`, tab eller CR, med `'`. XLSX skrives altid med tekstceller.
-- Service worker cacher kun byggede filer fra `/assets/` og app-skallen. Den cacher aldrig svar fra Dropbox.
+- En eventuel service worker (PWA, fase 6) cacher kun `index.html` og ikoner. Den cacher aldrig svar fra Dropbox.
 - Ingen tredjepartsscripts, ingen analytics, ingen fejlrapportering til eksterne tjenester.
 
 ---
 
 ## 9. Ydeevne
 
-- Virtualiseret kildeliste (kun synlige rækker renderes).
-- Søgning med debounce på 120 ms. Indeks i hovedtråden (hurtigt nok), serialisering i worker.
+- Kildelisten renderer i portioner, så lange lister ikke fryser siden.
+- Søgning med debounce på 120 ms. Indekset ligger i hukommelsen.
 - Afledte felter (seneste kontakt, seneste anvendelse, primær titel) caches i lageret og opdateres ved ændring.
 - Målinger i fase 6 med en genereret fil på 5.000 kilder: indlæsning < 3 s, søgning < 100 ms, lagring < 2 s, åbning af kilde < 100 ms.
 
 ---
 
-## 10. Projektstruktur
+## 10. Filer i repoet
 
 ```
 kildekartotek/
-├── docs/                  beslutninger, datamodel, arkitektur, testplan, vejledninger
-├── mockups/               statiske skærmskitser (fase 0)
-├── demo/                  demofil og generator
-├── public/                _headers, manifest.webmanifest, ikoner, favicon
-├── src/
-│   ├── model/ store/ xlsx/ storage/ sync/ search/
-│   ├── importexport/ backup/ stats/ security/
-│   └── ui/                komponenter, sider, tema, genveje
-├── tests/
-│   ├── unit/              Vitest
-│   ├── e2e/               Playwright
-│   └── fixtures/          testfiler (vCard, CSV, XLSX)
-├── index.html  vite.config.ts  tsconfig.json  package.json
-└── LAESMIG.md
+├── index.html     hele appen
+├── test.html      tests i browseren
+├── robots.txt     Disallow: /
+├── docs/          beslutninger, datamodel, arkitektur, testplan, vejledninger
+└── mockups/       statiske skærmskitser (fase 0)
 ```
 
 ---

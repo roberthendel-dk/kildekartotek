@@ -60,7 +60,7 @@ Kildedata skrives aldrig til localStorage, sessionStorage, IndexedDB, Cache Stor
 
 Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer), den lokale fil kan bruges som normalt, og ved Dropbox bliver ikke-gemte ændringer i hukommelsen med status *Ændringer afventer*, en liste over dem, *Prøv igen*, *Download nødkopi* og advarsel ved lukning af fanen.
 
-**B-08 · Hele projektmappen skrives ved hver lagring, i en Web Worker.** Ændringer samles og gemmes ca. 1,5 sekunder efter den sidste ændring. Serialisering sker i en worker, så brugerfladen ikke fryser. Mål: lagring under 2 sekunder med 5.000 kilder og 20.000 registreringer.
+**B-08 · Hele projektmappen skrives ved hver lagring.** Ændringer samles og gemmes ca. 1,5 sekunder efter den sidste ændring. Komprimeringen sker asynkront med browserens `CompressionStream`, så brugerfladen ikke fryser. Viser målingen i fase 6, at det ikke er nok, flyttes serialiseringen til en worker, der oprettes fra en blob i samme fil. Mål: lagring under 2 sekunder med 5.000 kilder og 20.000 registreringer.
 
 **B-09 · Konflikter flettes på række- og feltniveau.** Den sidst indlæste version er fælles basis. Ændringer i forskellige rækker eller forskellige felter i samme række flettes automatisk og vises i en kvittering. Samme felt ændret begge steder, eller en række slettet ét sted og ændret et andet, giver en konfliktdialog med versionerne side om side. Algoritmen står i `02-arkitektur.md`, afsnit 5.
 
@@ -93,15 +93,22 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 
 ### Teknik
 
-**B-21 · TypeScript, Vite og Preact.** Preact giver komponenter og effektiv opdatering af lange lister med en lille fodaftryk. Al tilstand ligger i et centralt datalager i hukommelsen, som både lister, profiler og søgning læser fra.
+**B-21 · Én HTML-fil uden byggetrin (ændret 10.12.2026).** Appen er én `index.html` med al HTML, CSS og JavaScript, i samme stil som brugerens øvrige værktøjer (fx 112-overblik). Ingen Node, ingen bundler, intet framework. Koden er delt i tydelige afsnit i filen (skema, XLSX, datalager, lagring, gem-flow, backup, validering, demodata, brugerflade), så adskillelsen fra §44 bevares inde i filen. Ved siden af ligger kun `test.html` (tests i browseren) og `robots.txt`. Senere faser kan tilføje `manifest.webmanifest`, ikoner og en service worker til PWA.
 
-**B-22 · Biblioteker bundtes lokalt:** SheetJS Community Edition (Apache 2.0, fra `cdn.sheetjs.com`-tarballen), Papa Parse (MIT), Lucide (ISC, kun anvendte ikoner), Chart.js (MIT) og ulid (MIT). vCard-parser og -generator skrives selv.
+**B-22 · Ingen eksterne biblioteker.** Appen læser og skriver selv XLSX (B-27). Ikoner er indbyggede SVG'er i Lucide-stil. CSV, vCard og diagrammer skrives også selv i senere faser. Der hentes intet fra CDN'er, så ingen tredjepart ser, at appen bruges.
 
-**B-23 · Hosting på Cloudflare Pages** med `_headers` til sikkerheds- og noindex-headere. Arbejdsbud på domæne: `kilder.roberthendel.dk` (A-04).
+**B-23 · Hosting på GitHub Pages** fra repoet `roberthendel-dk/kildekartotek`. GitHub Pages kan ikke sætte HTTP-headere, så beskyttelsen sker i HTML'en og ved siden af:
+- `<meta name="robots" content="noindex, nofollow, noarchive">` og `googlebot` tilsvarende på alle sider.
+- `robots.txt` med `Disallow: /`.
+- `<meta http-equiv="Content-Security-Policy">`, der kun tillader appens egen kode og forbindelser til Dropbox' API (inline-scripts er nødvendige i én fil).
+- `<meta name="referrer" content="no-referrer">`.
+Noindex og robots.txt er ikke adgangsbeskyttelse (§37). Data ligger aldrig på GitHub. Arbejdsbud på eget domæne: `kilder.roberthendel.dk` (A-04), som kan pege på GitHub Pages.
 
 **B-24 · Systemets fontstak.** Ingen eksterne eller selvhostede fonte. På Apple-enheder giver det San Francisco, som passer til Apple-inspirationen i §4.
 
 **B-25 · Kolonnenavne i Excel er snake_case uden æ, ø og å** (`aendret`, `primaer`), så de er robuste i CSV-eksport, formler og kode. Arknavne følger kravspecifikationen og må indeholde æ, ø og å.
+
+**B-27 · Egen XLSX-motor.** Appen læser og skriver `.xlsx` med egen kode: ZIP via browserens indbyggede `DecompressionStream`/`CompressionStream` (deflate-raw) og XML via `DOMParser`. Læseren forstår delte strenge, indlejrede strenge, formatteret tekst, tal, logiske værdier og formler med gemt værdi, så filer gemt af Excel, Numbers og LibreOffice kan åbnes. Skriveren bruger kun tekstceller (`inlineStr`) med talformatet Tekst (`@`) på alle kolonner, frosset overskriftsrække og autofilter. Den skriver aldrig formler. Kræver Safari 16.4+, Chrome/Edge 103+ eller Firefox 113+.
 
 
 ### Demodata
