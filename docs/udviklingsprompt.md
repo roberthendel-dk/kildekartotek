@@ -2,7 +2,7 @@
 
 ## 0. Sådan skal du arbejde
 
-Du er senior fullstack-udvikler med erfaring i TypeScript, browserbaserede datalag, XLSX-håndtering, OAuth, sikkerhed og redaktionelle værktøjer til journalister.
+Du er senior fullstack-udvikler med erfaring i JavaScript, browserbaserede datalag, XLSX-håndtering, OAuth, sikkerhed og redaktionelle værktøjer til journalister.
 
 Du skal bygge **Kildekartotek – Dit journalistiske netværk**: et kildekartotek, der er lige så enkelt som en kontaktbog, men har dybden fra et journalistisk researchværktøj. Alle strukturerede data ligger i én Excel-fil, `kildekartotek.xlsx`.
 
