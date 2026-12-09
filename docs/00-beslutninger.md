@@ -4,7 +4,7 @@ Kildekartotek 1.0.0 · fase 0 · december 2026
 
 Dette dokument går forud for alle andre kilder i repoet (se `docs/udviklingsprompt.md`, afsnit 0). Det samler de konflikter og risici, gennemgangen af `docs/kravspecifikation.md` har vist, og de beslutninger, der er truffet. Hver beslutning har et nummer (B-xx), så kode, tests og senere dokumenter kan henvise til den.
 
-Status: **Til godkendelse.** Spørgsmålene i afsnit 5 skal besvares, før fase 1 begynder. Ubesvarede punkter følger forslaget.
+Status: **Godkendt 10.12.2026.** Svarene på spørgsmålene står i afsnit 5 og er indarbejdet i beslutningerne.
 
 ---
 
@@ -72,7 +72,7 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 
 **B-13 · Datoer og tidspunkter gemmes som ISO 8601-tekst** (`2026-12-09`, `2026-12-09T14:32:05Z`), ikke som Excels serielle datoer, for at undgå tidszone- og formatfejl ved manuel redigering. Ufuldstændige datoer er tilladt, hvor det giver mening (`2019`, `2019-08`), fx i tilknytninger.
 
-**B-14 · Dropbox.** OAuth 2 med PKCE, adgangstypen *App folder*, og en Dropbox-app, der kun bruges til Kildekartotek. App key indtastes i appen og skjules derefter. "Husk login på denne enhed" er slået til som standard og gemmer refresh token i localStorage. Slås den fra, ligger tokenet kun i sessionStorage, og brugeren logger ind ved hver session. Konsekvensen (et stjålet refresh token giver adgang til filen) står i sikkerhedsbeskrivelsen.
+**B-14 · Dropbox.** OAuth 2 med PKCE, adgangstypen *App folder*, og en Dropbox-app, der kun bruges til Kildekartotek. App key indtastes i appen og skjules derefter. "Husk login på denne enhed" er **slået fra** som standard: Refresh token ligger kun i sessionStorage, og brugeren logger ind ved hver ny browsersession. Slår brugeren indstillingen til på en enhed, gemmes refresh token i localStorage på netop den enhed. Konsekvensen (et stjålet refresh token giver adgang til filen) står i sikkerhedsbeskrivelsen.
 
 ### Funktioner
 
@@ -97,11 +97,19 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 
 **B-22 · Biblioteker bundtes lokalt:** SheetJS Community Edition (Apache 2.0, fra `cdn.sheetjs.com`-tarballen), Papa Parse (MIT), Lucide (ISC, kun anvendte ikoner), Chart.js (MIT) og ulid (MIT). vCard-parser og -generator skrives selv.
 
-**B-23 · Hosting på Cloudflare Pages** med `_headers` til sikkerheds- og noindex-headere. Eksempeldomæne: `kilder.ditdomæne.dk`.
+**B-23 · Hosting på Cloudflare Pages** med `_headers` til sikkerheds- og noindex-headere. Arbejdsbud på domæne: `kilder.roberthendel.dk` (A-04).
 
 **B-24 · Systemets fontstak.** Ingen eksterne eller selvhostede fonte. På Apple-enheder giver det San Francisco, som passer til Apple-inspirationen i §4.
 
 **B-25 · Kolonnenavne i Excel er snake_case uden æ, ø og å** (`aendret`, `primaer`), så de er robuste i CSV-eksport, formler og kode. Arknavne følger kravspecifikationen og må indeholde æ, ø og å.
+
+
+### Demodata
+
+**B-26 · Demodata kan fjernes med ét klik.** Alle demorækker i alle ark har `import_id = demo`. Under *Indstillinger → Demodata* findes:
+- *Indlæs demodata* (kun i en tom eller ny fil).
+- *Slet alle demodata*: viser antal rækker pr. ark, tager en backup, fjerner permanent alle rækker med `import_id = demo` i alle ark og deres poster i `Ændringslog`, og fjerner relationer og favoritter, der peger på demorækker, også hvis brugeren selv har oprettet dem. Brugerens egne kilder, cases og organisationer røres ikke. Har brugeren ændret en demokilde, slettes den alligevel, men står på listen i bekræftelsen.
+- Mens filen indeholder demodata, vises et diskret mærke *Demodata* i topbjælken.
 
 ---
 
@@ -125,15 +133,15 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 - A-01: Kildekartotek bruges i første omgang af én journalist på Mac, pc og iPhone.
 - A-02: Kartoteket når op til ca. 5.000 kilder og 20.000 kontakt- og anvendelsesregistreringer.
 - A-03: Brugeren har en Dropbox-konto og kan oprette en Dropbox-app (gratis).
-- A-04: Domænet vælges senere. `kilder.ditdomæne.dk` bruges i dokumentationen.
+- A-04: Domænet er ikke valgt endnu. `kilder.roberthendel.dk` er arbejdsbud og bruges i dokumentationen. Domænet er en indstilling, ikke hardkodet.
 - A-05: Demodata bruger det fiktive område *Strandby Kommune* i *Region Sydkysten* og fiktive partier, foreninger og virksomheder.
 
 ---
 
-## 5. Spørgsmål til godkendelse
+## 5. Svar på spørgsmål (10.12.2026)
 
-1. **Én bruger i 1.0 (B-01):** Er det rigtigt, at du er eneste bruger i første version? Skal kolleger have læseadgang inden for overskuelig tid, rykker den fælles serverversion op i prioritet.
-2. **Dropbox-login (B-14):** Skal "Husk login på denne enhed" være slået til som standard?
-3. **Domæne:** Hvilket domæne skal appen ligge på (fx `kilder.roberthendel.dk`)?
-4. **Fiktiv geografi (A-05):** Er *Strandby Kommune* fint til demodata, eller vil du hellere have demodata i dit eget dækningsområde (Næstved, Faxe, Vordingborg, Slagelse, Sorø) med fiktive personer?
-5. **Mockups:** Godkendes retningen i `mockups/`?
+1. **Én bruger i 1.0:** Bekræftet. B-01 gælder.
+2. **Dropbox-login:** "Husk login på denne enhed" er slået fra som standard. B-14 er rettet.
+3. **Domæne:** Ikke valgt. `kilder.roberthendel.dk` bruges som arbejdsbud (A-04).
+4. **Fiktiv geografi:** *Strandby Kommune* godkendt. Demodata skal kunne fjernes nemt (B-26).
+5. **Mockups:** Retningen er godkendt.
