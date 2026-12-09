@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>03 · Avanceret kildevisning – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  .adv { max-width: 1180px; margin: 0 auto; padding: 20px 32px 60px; }
+  .adv-head { display: flex; gap: 14px; align-items: center; }
+  .adv-head .who { flex: 1; min-width: 0; }
+  .adv-head .p-name { font-size: 21px; }
+  .quick { display: flex; gap: 4px; }
+  .quick .icon-btn { width: 34px; height: 34px; background: var(--accent-soft); color: var(--accent-text); }
+  .cols { display: grid; grid-template-columns: 1fr 340px; gap: 22px; margin-top: 20px; align-items: start; }
+  .card-h { display: flex; align-items: center; gap: 8px; padding: 12px 14px 0; }
+  .card-h .h2 { margin: 0; flex: 1; }
+  .stack > * + * { margin-top: 16px; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; padding: 12px 14px; font-size: 13.5px; }
+  .kv dt { color: var(--text-3); }
+  .kv dd { margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; }
+  .suggest { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
+  .chip.sug { background: transparent; border: 1px dashed var(--accent); color: var(--accent-text); }
+  .use { display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .use:last-child { border-bottom: 0; }
+  .use .d { width: 52px; flex: none; color: var(--text-3); font-size: 12.5px; }
+  .use .t { font-weight: 560; font-size: 13.5px; }
+  .sim { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .sim:last-child { border-bottom: 0; }
+  .sim .why { font-size: 12.5px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="kilder"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content">
+      <div class="adv">
+        <div class="adv-head">
+          <div class="av m" style="--h:215">AK</div>
+          <div class="who">
+            <h1 class="p-name" style="margin:0">Anne-Marie Holm Kragelund</h1>
+            <div class="muted">Lektor i kommunaløkonomi · Strandby Universitet · <span class="tag">Ekspert</span> <span class="tag">Forsker</span> <span class="tag">Ekspertkilde</span></div>
+          </div>
+          <div class="quick">
+            <button class="icon-btn" title="Ring +45 00 00 01 23"><i data-i="phone"></i></button>
+            <button class="icon-btn" title="SMS"><i data-i="sms"></i></button>
+            <button class="icon-btn" title="E-mail"><i data-i="mail"></i></button>
+          </div>
+          <div class="seg" role="group" aria-label="Visning"><button>Simpel</button><button class="on">Avanceret</button></div>
+          <button class="icon-btn on" title="Favorit" aria-pressed="true"><i data-i="star" class="l"></i></button>
+          <button class="icon-btn" title="Flere handlinger"><i data-i="more" class="l"></i></button>
+        </div>
+
+        <nav class="tabs" style="margin-top:16px" aria-label="Profilfaner">
+          <a href="#">Overblik</a>
+          <a href="#" class="on">Journalistisk profil</a>
+          <a href="#">Anvendelse<span class="n">7</span></a>
+          <a href="#">Kontaktlog<span class="n">12</span></a>
+          <a href="#">Cases<span class="n">2</span></a>
+          <a href="#">Relationer<span class="n">4</span></a>
+          <a href="#">Noter<span class="n">3</span></a>
+          <a href="#">Dokumentation<span class="n">2</span></a>
+          <a href="#">Historik</a>
+        </nav>
+
+        <div class="cols">
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Ekspertise</h2><button class="btn ghost sm"><i data-i="plus"></i>Tilføj</button></div>
+              <div class="entry">
+                <p>Kommunaløkonomi, budgetforhandlinger og kommunale besparelser. Har særligt forsket i økonomien bag skolestrukturændringer og skolelukninger i mindre kommuner.</p>
+                <span class="basis ver"><i data-i="checkc"></i>Verificeret · forskningsprofil, 14.03.2026</span>
+              </div>
+              <div class="entry">
+                <p>Kan forklare kommunernes udligningssystem i et sprog, læserne forstår.</p>
+                <span class="basis"><i data-i="eye"></i>Journalistens observation · 02.10.2025</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Mulig fremtidig anvendelse</h2><button class="btn ghost sm"><i data-i="plus"></i>Tilføj</button></div>
+              <div class="entry"><p>Budgetforlig, kommunale prioriteringer, velfærdsøkonomi og konsekvenser af nye skoledistrikter.</p></div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Bindinger og begrænsninger</h2><button class="btn ghost sm"><i data-i="plus"></i>Tilføj</button></div>
+              <div class="entry">
+                <p>Medlem af Strandby Kommunes ekspertpanel for skolestruktur siden 2024. Bør ikke bruges som uafhængig ekspert om Strandby Kommunes egne beslutninger.</p>
+                <span class="basis"><i data-i="user"></i>Kildens egne oplysninger · 28.11.2026</span>
+              </div>
+              <div class="entry">
+                <p>Udtaler sig ikke om sundhedsøkonomi og regionernes økonomi.</p>
+                <span class="basis"><i data-i="user"></i>Kildens egne oplysninger</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Emneord og stofområder</h2><button class="btn ghost sm"><i data-i="plus"></i>Tilføj</button></div>
+              <div class="chips">
+                <span class="chip active">Uddannelse</span><span class="chip active">Politik</span>
+                <span class="chip">Kommunaløkonomi</span><span class="chip">Skolelukninger</span><span class="chip">Budgetforhandlinger</span><span class="chip">Folkeskole</span><span class="chip">Udligning</span>
+              </div>
+              <div class="suggest">
+                <i data-i="sparkle"></i>Foreslået ud fra seneste anvendelse:
+                <span class="chip sug"><i data-i="check"></i>Skoledistrikter</span>
+                <span class="chip sug"><i data-i="check"></i>Befolkningsprognoser</span>
+                <a href="#" class="small">Afvis</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Seneste anvendelse</h2><button class="btn sm"><i data-i="plus"></i>Registrér</button></div>
+              <div style="padding-top:6px">
+                <div class="use"><div class="d tnum">28.11.<br>2026</div><div><div class="t">Bøgeskolen kan spare 4 mio. – men hvad koster det?</div><span class="status ok">Publiceret</span> <span class="muted small">· Ekspertkilde · telefon</span></div></div>
+                <div class="use"><div class="d tnum">12.03.<br>2026</div><div><div class="t">Skolelukninger i tre landsbyer</div><span class="status info">Interviewet</span> <span class="muted small">· baggrund</span></div></div>
+                <div class="use"><div class="d tnum">02.10.<br>2025</div><div><div class="t">Budgetforlig 2026 forklaret</div><span class="status ok">Publiceret</span></div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Find lignende kilder</h2><a href="#" class="small">Ikke brugt for nylig</a></div>
+              <div style="padding-top:6px">
+                <div class="sim"><div class="av s" style="--h:160">HB</div><div><div class="t" style="font-weight:560">Henriette Bach</div><div class="why">3 fælles emneord: kommunaløkonomi, budgetforhandlinger, udligning · samme kommune</div></div></div>
+                <div class="sim"><div class="av s" style="--h:95">LM</div><div><div class="t" style="font-weight:560">Lars Erik Mølgaard</div><div class="why">Emneord: skolelukninger, folkeskole · stofområde: uddannelse · ikke brugt i 14 mdr.</div></div></div>
+                <div class="sim"><div class="av s" style="--h:250">MP</div><div><div class="t" style="font-weight:560">Mira Petersen</div><div class="why">Ekspertise: velfærdsøkonomi · rolle: ekspertkilde · Region Sydkysten</div></div></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-h"><h2 class="h2">Forskning</h2><button class="icon-btn" title="Redigér"><i data-i="pencil"></i></button></div>
+              <dl class="kv">
+                <dt>Forskningsområder</dt><dd>Kommunal økonomistyring, skolestruktur</dd>
+                <dt>Akademisk titel</dt><dd>Ph.d. i statskundskab</dd>
+                <dt>ORCID</dt><dd><a href="#">0000-0000-0000-0000</a></dd>
+                <dt>Formidlingssprog</dt><dd>Dansk, engelsk</dd>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mock-note">Mockup 03 · Avanceret visning, fanen Journalistisk profil · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

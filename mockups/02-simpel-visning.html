@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>02 · Simpel kontaktvisning – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  .crumb { display: flex; align-items: center; gap: 6px; padding: 14px 32px 0; max-width: 784px; margin: 0 auto; font-size: 13px; }
+  .grp { font-size: 12px; color: var(--text-3); font-weight: 560; margin: 18px 0 6px 2px; }
+  .lbl-sub { display: block; font-size: 11.5px; color: var(--text-3); }
+  .priv { font-size: 11.5px; color: var(--text-3); display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; }
+  .priv svg { width: 12px; height: 12px; }
+  .menu-wrap { position: relative; display: inline-block; }
+  .menu-wrap .menu { position: absolute; bottom: 36px; left: 0; z-index: 5; width: 460px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="kilder"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content">
+      <div class="crumb"><a href="#"><i data-i="chevl"></i></a><a href="#">Alle kilder</a></div>
+      <div class="profile" style="padding-top:14px">
+        <div class="p-head">
+          <div class="av l" style="--h:0">JN</div>
+          <div class="who">
+            <h1 class="p-name">Jens Peter Østergaard Nielsen</h1>
+            <div class="p-title">Byrådsmedlem (FL), formand for Børne- og skoleudvalget</div>
+            <div class="p-org">Strandby Kommune</div>
+          </div>
+          <div class="p-tools">
+            <div class="seg" role="group" aria-label="Visning"><button class="on">Simpel</button><button>Avanceret</button></div>
+            <button class="icon-btn on" title="Fjern fra favoritter" aria-pressed="true"><i data-i="star" class="l"></i></button>
+          </div>
+        </div>
+
+        <div class="p-actions">
+          <button class="act"><i data-i="phone" class="xl"></i>Ring</button>
+          <button class="act"><i data-i="sms" class="xl"></i>SMS</button>
+          <button class="act"><i data-i="mail" class="xl"></i>E-mail</button>
+        </div>
+
+        <div class="grp">Telefon</div>
+        <div class="card">
+          <div class="crow"><div class="k">Arbejdsmobil<span class="lbl-sub">Foretrukket</span></div><div class="v tnum"><a href="#">+45 00 00 04 51</a></div><div class="tools"><button class="icon-btn" title="Send SMS"><i data-i="sms"></i></button><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+          <div class="crow"><div class="k">Rådhuset, direkte</div><div class="v tnum"><a href="#">+45 00 00 04 00</a></div><div class="tools"><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+          <div class="crow"><div class="k">Privatmobil</div><div class="v tnum"><a href="#">+45 00 00 04 77</a><span class="priv"><i data-i="eye"></i>Privat · eksporteres ikke</span></div><div class="tools"><button class="icon-btn" title="Send SMS"><i data-i="sms"></i></button><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+        </div>
+
+        <div class="grp">E-mail</div>
+        <div class="card">
+          <div class="crow"><div class="k">Byrådet<span class="lbl-sub">Foretrukket</span></div><div class="v"><a href="#">jpon@strandby.example</a></div><div class="tools"><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+          <div class="crow"><div class="k">Partiet</div><div class="v"><a href="#">jens.peter@faelleslisten.example</a></div><div class="tools"><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+        </div>
+
+        <div class="grp">Andet</div>
+        <div class="card">
+          <div class="crow"><div class="k">LinkedIn</div><div class="v"><a href="#">linkedin.example/in/jpon</a></div><div class="tools"><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div></div>
+        </div>
+        <a href="#" class="more-link"><i data-i="chevd" style="transform:rotate(180deg)"></i>Vis færre kontaktoplysninger</a>
+
+        <div class="sec-actions">
+          <div class="menu-wrap">
+            <button class="btn sm" aria-expanded="true"><i data-i="copy"></i>Kopiér <i data-i="chevd"></i></button>
+            <div class="menu" role="menu">
+              <div class="mi hl">Fulde navn<span class="ex">Jens Peter Østergaard Nielsen</span></div>
+              <div class="mi">Efternavn<span class="ex">Nielsen</span></div>
+              <div class="mi">Navn og parti<span class="ex">Jens Peter Østergaard Nielsen (FL)</span></div>
+              <div class="mi">Titel, navn og parti<span class="ex">Byrådsmedlem Jens Peter Østergaard Nielsen (FL)</span></div>
+              <div class="mi">Navn og organisation<span class="ex">Jens Peter Østergaard Nielsen, Strandby Kommune</span></div>
+              <div class="sep"></div>
+              <div class="mi">Telefonnummer<span class="ex tnum">+45 00 00 04 51</span></div>
+              <div class="mi">E-mail<span class="ex">jpon@strandby.example</span></div>
+              <div class="mi">Samlede kontaktoplysninger</div>
+              <div class="sep"></div>
+              <div class="mi muted"><i data-i="sliders"></i>Tilpas formater …</div>
+            </div>
+          </div>
+          <button class="btn sm"><i data-i="logplus"></i>Registrér <i data-i="chevd"></i></button>
+          <button class="btn sm"><i data-i="download"></i>Kontaktfil</button>
+          <button class="btn ghost sm"><i data-i="pencil"></i>Redigér</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mock-note">Mockup 02 · Simpel kontaktvisning med alle kontaktoplysninger og kopieringsmenuen åben · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

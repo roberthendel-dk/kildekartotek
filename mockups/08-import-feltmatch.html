@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>08 · Import: feltmatch – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  .wiz { max-width: 1120px; margin: 0 auto; padding: 22px 28px 70px; }
+  .wiz h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -.015em; }
+  .steps { display: flex; gap: 4px; margin: 18px 0 18px; counter-reset: s; }
+  .steps li { list-style: none; flex: 1; font-size: 11.5px; color: var(--text-3); }
+  .steps li::before { counter-increment: s; content: ""; display: block; height: 4px; border-radius: 2px; background: var(--surface-3); margin-bottom: 6px; }
+  .steps li.done::before { background: var(--accent); opacity: .45; }
+  .steps li.cur::before { background: var(--accent); }
+  .steps li.cur { color: var(--text); font-weight: 600; }
+  .fileinfo { display: flex; gap: 14px; align-items: center; padding: 12px 14px; margin-bottom: 16px; }
+  .fileinfo .ic { width: 38px; height: 38px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; }
+  .fileinfo .meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-3); }
+  .map td { white-space: normal; vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+  .map .col { font-weight: 580; font-family: var(--mono); font-size: 12.5px; }
+  .map .ex { color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+  .map .select { height: 32px; font-size: 13px; }
+  .map .sub { display: flex; gap: 6px; margin-top: 6px; }
+  .map .sub .select { flex: 1; }
+  .state { font-size: 12px; display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
+  .state.auto { color: var(--success); }
+  .state.man { color: var(--accent-text); }
+  .state.ign { color: var(--text-3); }
+  .state.att { color: var(--warn); }
+  .foot { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+  .foot .grow { flex: 1; }
+  .side-note { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="import"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content">
+      <div class="wiz">
+        <div class="muted small"><a href="#">Import og eksport</a> › Importér kontakter</div>
+        <h1>Match kolonner med felter</h1>
+        <div class="muted">Kontrollér de foreslåede match. Kolonner, du ikke vælger, bliver ikke importeret.</div>
+
+        <ol class="steps" aria-label="Importens trin">
+          <li class="done">Vælg fil</li><li class="done">Format</li><li class="done">Eksempler</li><li class="done">Automatisk match</li>
+          <li class="cur" aria-current="step">Manuelt match</li><li>Datakvalitet</li><li>Dubletter</li><li>Konsekvenser</li>
+          <li>Tildel kategorier</li><li>Backup</li><li>Importér</li><li>Resultat</li>
+        </ol>
+
+        <div class="card fileinfo">
+          <div class="ic"><i data-i="file" class="l"></i></div>
+          <div style="flex:1">
+            <div style="font-weight:600">Kontakter_Outlook.csv</div>
+            <div class="meta"><span>Outlook CSV (dansk)</span><span>214 kontakter</span><span>Windows-1252</span><span>Semikolon</span><span>18 kolonner</span></div>
+          </div>
+          <label class="small" style="display:flex;gap:7px;align-items:center"><input type="checkbox" checked> Gem som importprofil «Outlook, arbejde»</label>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <table class="table map">
+            <thead><tr><th style="width:170px">Kolonne i filen</th><th>Eksempler</th><th style="width:330px">Felt i Kildekartotek</th><th style="width:110px">Status</th></tr></thead>
+            <tbody>
+              <tr><td class="col">Fornavn</td><td class="ex">Anne-Marie · Jens Peter · Karim</td><td><select class="select"><option>Fornavn</option></select><div class="side-note">"Jens Peter" foreslås delt i fornavn og mellemnavn. Vises i næste trin.</div></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Mellemnavn</td><td class="ex">Holm · Østergaard · —</td><td><select class="select"><option>Mellemnavne</option></select></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Efternavn</td><td class="ex">Kragelund · Nielsen · Haddad</td><td><select class="select"><option>Efternavn</option></select></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Firma</td><td class="ex">Strandby Universitet · Strandby Kommune</td><td><select class="select"><option>Organisation</option></select><div class="side-note">38 af 41 navne findes allerede som organisationer og kobles til dem.</div></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Stilling</td><td class="ex">Lektor · Byrådsmedlem · Pressechef</td><td><select class="select"><option>Titel</option></select></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Mobiltelefon</td><td class="ex tnum">+45 00 00 01 23 · 00000451</td><td><select class="select"><option>Telefon</option></select><div class="sub"><select class="select" aria-label="Tilknytning"><option>Arbejde</option></select><select class="select" aria-label="Type"><option>Mobil</option></select></div></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">Telefon (privat)</td><td class="ex tnum">00 00 04 77 · —</td><td><select class="select"><option>Telefon</option></select><div class="sub"><select class="select" aria-label="Tilknytning"><option>Privat</option></select><select class="select" aria-label="Type"><option>Fastnet</option></select></div><div class="side-note">Private numre markeres "eksporteres ikke" som standard.</div></td><td><span class="state man"><i data-i="pencil"></i>Manuelt</span></td></tr>
+              <tr><td class="col">Mail</td><td class="ex">amhk@example.org · presse@strandby.example</td><td><select class="select"><option>E-mail · arbejde</option></select></td><td><span class="state auto"><i data-i="checkc"></i>Automatisk</span></td></tr>
+              <tr><td class="col">E-mail 2</td><td class="ex">anne.marie@example.com · —</td><td><select class="select"><option>Vælg felt …</option></select></td><td><span class="state att"><i data-i="alert"></i>Ikke valgt</span></td></tr>
+              <tr><td class="col">Kategorier</td><td class="ex">Kilder; Skole · Presse</td><td><select class="select"><option>Emneord (del ved ;)</option></select></td><td><span class="state man"><i data-i="pencil"></i>Manuelt</span></td></tr>
+              <tr><td class="col">Noter</td><td class="ex">Ring efter kl. 16 · Interview 2023 om …</td><td><select class="select"><option>Journalistisk note (grundlag: ukendt)</option></select></td><td><span class="state man"><i data-i="pencil"></i>Manuelt</span></td></tr>
+              <tr><td class="col">Fødselsdag</td><td class="ex tnum">1971-04-02 · —</td><td><select class="select"><option>Importér ikke</option></select><div class="side-note">Ignoreres som standard (dataminimering).</div></td><td><span class="state ign"><i data-i="x"></i>Ignoreres</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="muted small" style="margin-top:8px">Viser 12 af 18 kolonner · <a href="#">Vis 6 tomme kolonner</a></div>
+
+        <div class="foot">
+          <button class="btn"><i data-i="chevl"></i>Tilbage</button>
+          <span class="grow"></span>
+          <span class="muted small">Intet er importeret endnu</span>
+          <button class="btn primary">Næste: Kontrollér datakvalitet <i data-i="chevr"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mock-note">Mockup 08 · Importguiden, trin 5: manuelt feltmatch · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

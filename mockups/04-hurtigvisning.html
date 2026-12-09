@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>04 · Hurtigvisning i tabel – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  .page-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px 12px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .page-head h1 { font-size: 19px; margin: 0 8px 0 0; }
+  .bulk { display: flex; align-items: center; gap: 8px; padding: 8px 20px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; border-bottom: 1px solid var(--border); }
+  .namecell { display: flex; align-items: center; gap: 9px; font-weight: 560; }
+  .wrap { position: relative; background: var(--surface); }
+  .qv { position: absolute; left: 300px; top: 130px; width: 340px; z-index: 6; padding: 16px; }
+  .qv::before { content: ""; position: absolute; left: -7px; top: 22px; width: 12px; height: 12px; background: var(--surface); border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
+  .qv .top { display: flex; gap: 12px; align-items: center; }
+  .qv .nm { font-weight: 640; font-size: 15.5px; }
+  .qv .ln { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); }
+  .qv .ln .v { flex: 1; }
+  .qv .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .qv .btns .btn { flex: 1; }
+  td.c { width: 32px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="kilder"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content" style="background:var(--surface)">
+      <div class="page-head">
+        <h1>Alle kilder</h1>
+        <div class="seg icons" role="group" aria-label="Layout">
+          <button title="Liste"><i data-i="list"></i></button>
+          <button class="on" title="Kompakt tabel"><i data-i="table"></i></button>
+          <button title="Kontaktkort"><i data-i="cards"></i></button>
+        </div>
+        <span class="chip active">Kildetype: Embedsmand, Pressekontakt <span class="x"><i data-i="x"></i></span></span>
+        <span class="chip outline"><i data-i="filter"></i>Filter</span>
+        <span style="flex:1"></span>
+        <button class="btn sm"><i data-i="sliders"></i>Kolonner</button>
+      </div>
+      <div class="bulk"><i data-i="checkc"></i><strong>2 markeret</strong> · <a href="#">Tilføj emneord</a> · <a href="#">Tilføj til samling</a> · <a href="#">Eksportér kontaktfil</a> · <a href="#">Arkivér</a> <span style="flex:1"></span><a href="#">Fjern markering</a></div>
+      <div class="wrap">
+        <table class="table">
+          <thead><tr><th class="c"><input type="checkbox" aria-label="Markér alle"></th><th>Navn ↑</th><th>Titel</th><th>Organisation</th><th>Kildetype</th><th>Telefon</th><th>E-mail</th><th>Seneste kontakt</th><th></th></tr></thead>
+          <tbody>
+            <tr><td class="c"><input type="checkbox" checked aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:160">HB</div>Henriette Bach</div></td><td>Økonomidirektør</td><td>Strandby Kommune</td><td>Embedsmand</td><td class="tnum">+45 00 00 02 10</td><td>hb@strandby.example</td><td class="tnum">03.12.2026</td><td></td></tr>
+            <tr><td class="c"><input type="checkbox" aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:200">OD</div>Ole Dahl</div></td><td>Kommunikationskonsulent</td><td>Strandby Havn</td><td>Pressekontakt</td><td class="tnum">+45 00 00 02 44</td><td>presse@strandbyhavn.example</td><td class="tnum">22.10.2026</td><td></td></tr>
+            <tr class="sel"><td class="c"><input type="checkbox" checked aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:30">KH</div>Karim Haddad</div></td><td>Pressechef</td><td>Strandby Kommune</td><td>Pressekontakt</td><td class="tnum">+45 00 00 02 01</td><td>presse@strandby.example</td><td class="tnum">01.12.2026</td><td></td></tr>
+            <tr><td class="c"><input type="checkbox" aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:320">LK</div>Lene Krog</div></td><td>Kontorchef, Skole og Dagtilbud</td><td>Strandby Kommune</td><td>Embedsmand</td><td class="tnum">+45 00 00 02 33</td><td>lkr@strandby.example</td><td class="tnum">17.09.2026</td><td></td></tr>
+            <tr><td class="c"><input type="checkbox" aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:250">MP</div>Mira Petersen</div></td><td>Afdelingsleder</td><td>Region Sydkysten</td><td>Embedsmand</td><td class="tnum">+45 00 00 03 12</td><td>mipe@sydkysten.example</td><td class="tnum">04.02.2025</td><td></td></tr>
+            <tr><td class="c"><input type="checkbox" aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:110">RS</div>Rasmus Skov</div></td><td>Presseansvarlig</td><td>Sydkystens Politi</td><td>Pressekontakt</td><td class="tnum">+45 00 00 01 14</td><td>presse@sydpoliti.example</td><td class="tnum">30.11.2026</td><td></td></tr>
+            <tr><td class="c"><input type="checkbox" aria-label="Markér"></td><td><div class="namecell"><div class="av s" style="--h:15">TW</div>Tanja Wolff</div></td><td>Direktør, Teknik og Miljø</td><td>Strandby Kommune</td><td>Embedsmand</td><td class="tnum">+45 00 00 02 50</td><td>tw@strandby.example</td><td class="tnum">—</td><td></td></tr>
+          </tbody>
+        </table>
+
+        <div class="qv card" role="dialog" aria-label="Hurtigvisning: Karim Haddad" style="box-shadow:var(--shadow-3)">
+          <div class="top">
+            <div class="av m" style="--h:30">KH</div>
+            <div style="flex:1"><div class="nm">Karim Haddad</div><div class="muted small">Pressechef · Strandby Kommune</div></div>
+            <button class="icon-btn" title="Luk (Esc)"><i data-i="x"></i></button>
+          </div>
+          <div style="margin-top:12px">
+            <div class="ln"><i data-i="phone" class="muted"></i><div class="v tnum"><a href="#">+45 00 00 02 01</a><div class="muted small">Pressetelefon · døgnbemandet</div></div><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div>
+            <div class="ln"><i data-i="mail" class="muted"></i><div class="v"><a href="#">presse@strandby.example</a></div><button class="icon-btn" title="Kopiér"><i data-i="copy"></i></button></div>
+          </div>
+          <div class="btns">
+            <button class="btn primary sm"><i data-i="phone"></i>Ring</button>
+            <button class="btn sm"><i data-i="mail"></i>E-mail</button>
+            <button class="btn sm">Åbn profil <i data-i="chevr"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mock-note">Mockup 04 · Kompakt tabel, massehandlinger og hurtigvisning · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

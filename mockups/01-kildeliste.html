@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>01 · Kildeliste med todelt visning – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="kilder"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content">
+      <div class="split">
+
+        <!-- Liste -->
+        <section class="list-pane" aria-label="Kilder">
+          <div class="list-head">
+            <h1>Alle kilder <span class="muted tnum">38 af 1.284</span></h1>
+            <div class="list-tools">
+              <div class="seg icons" role="group" aria-label="Layout">
+                <button class="on" title="Liste"><i data-i="list"></i></button>
+                <button title="Kompakt tabel"><i data-i="table"></i></button>
+                <button title="Kontaktkort"><i data-i="cards"></i></button>
+              </div>
+              <button class="btn ghost sm">Efternavn <i data-i="chevd"></i></button>
+              <span style="flex:1"></span>
+              <button class="icon-btn" title="Markér flere"><i data-i="checkc"></i></button>
+              <button class="icon-btn" title="Vælg kolonner"><i data-i="sliders"></i></button>
+            </div>
+            <div class="filters">
+              <span class="chip active">Stofområde: Uddannelse <span class="x"><i data-i="x"></i></span></span>
+              <span class="chip active">Kommune: Strandby <span class="x"><i data-i="x"></i></span></span>
+              <span class="chip outline"><i data-i="filter"></i>Filter</span>
+              <a href="#" class="small" style="align-self:center;margin-left:2px">Nulstil</a>
+            </div>
+          </div>
+          <div class="list-scroll">
+            <div class="letter">B</div>
+            <div class="lrow"><div class="av" style="--h:160">HB</div><div class="who"><div class="name">Henriette Bach</div><div class="sub">Økonomidirektør · Strandby Kommune</div></div><div class="meta tnum">3. dec.</div></div>
+            <div class="letter">H</div>
+            <div class="lrow"><div class="av" style="--h:30">KH</div><div class="who"><div class="name">Karim Haddad</div><div class="sub">Pressechef · Strandby Kommune</div></div><div class="meta tnum">1. dec.</div></div>
+            <div class="lrow sel" aria-selected="true"><div class="av" style="--h:215">AK</div><div class="who"><div class="name">Anne-Marie Holm Kragelund</div><div class="sub">Lektor · Strandby Universitet</div></div><div class="meta"><span class="star"><i data-i="star"></i></span></div></div>
+            <div class="letter">J</div>
+            <div class="lrow"><div class="av" style="--h:340">BJ</div><div class="who"><div class="name">Birgit Juhl-Sørensen</div><div class="sub">Skoleleder · Bøgeskolen</div></div><div class="meta tnum">12. nov.</div></div>
+            <div class="letter">L</div>
+            <div class="lrow"><div class="av" style="--h:280">SL</div><div class="who"><div class="name">Sofie Lund</div><div class="sub">Forælder · Bøgeskolen</div></div><div class="meta tnum">28. nov.</div></div>
+            <div class="letter">M</div>
+            <div class="lrow"><div class="av" style="--h:95">LM</div><div class="who"><div class="name">Lars Erik Mølgaard</div><div class="sub">Formand · Strandby Lærerkreds</div></div><div class="meta tnum">4. okt.</div></div>
+            <div class="letter">N</div>
+            <div class="lrow"><div class="av" style="--h:0">JN</div><div class="who"><div class="name">Jens Peter Østergaard Nielsen</div><div class="sub">Byrådsmedlem (FL) · Børne- og skoleudvalget</div></div><div class="meta"><span class="star"><i data-i="star"></i></span></div></div>
+            <div class="letter">P</div>
+            <div class="lrow"><div class="av" style="--h:250">MP</div><div class="who"><div class="name">Mira Petersen</div><div class="sub">Afdelingsleder · Region Sydkysten</div></div><div class="meta tnum">2025</div></div>
+            <div class="letter">S</div>
+            <div class="lrow"><div class="av" style="--h:190">BS</div><div class="who"><div class="name">Birthe Søndergaard</div><div class="sub">Formand · Strandby Handelsforening</div></div><div class="meta tnum">19. sep.</div></div>
+            <div class="letter">V</div>
+            <div class="lrow"><div class="av" style="--h:50">TV</div><div class="who"><div class="name">Thomas Vinther</div><div class="sub">Direktør · Vinther Byg ApS</div></div><div class="meta tnum">7. aug.</div></div>
+            <div class="lrow"><div class="av" style="--h:130">IW</div><div class="who"><div class="name">Ida Winther</div><div class="sub">Pendler · Vesterhavn–Strandby</div></div><div class="meta tnum">2. jun.</div></div>
+          </div>
+        </section>
+
+        <!-- Simpel kontaktvisning -->
+        <section style="overflow:auto;background:var(--bg)" aria-label="Valgt kilde">
+          <div class="profile">
+            <div class="p-head">
+              <div class="av l" style="--h:215">AK</div>
+              <div class="who">
+                <h2 class="p-name">Anne-Marie Holm Kragelund</h2>
+                <div class="p-title">Lektor i kommunaløkonomi</div>
+                <div class="p-org">Center for Kommunaløkonomi · Strandby Universitet</div>
+              </div>
+              <div class="p-tools">
+                <div class="seg" role="group" aria-label="Visning"><button class="on">Simpel</button><button>Avanceret</button></div>
+                <button class="icon-btn on" title="Fjern fra favoritter" aria-pressed="true"><i data-i="star" class="l"></i></button>
+              </div>
+            </div>
+
+            <div class="p-actions">
+              <button class="act"><i data-i="phone" class="xl"></i>Ring</button>
+              <button class="act"><i data-i="sms" class="xl"></i>SMS</button>
+              <button class="act"><i data-i="mail" class="xl"></i>E-mail</button>
+            </div>
+
+            <div class="card">
+              <div class="crow"><div class="k">Arbejdsmobil</div><div class="v tnum"><a href="#">+45 00 00 01 23</a></div><div class="tools"><button class="icon-btn" title="Send SMS"><i data-i="sms"></i></button><button class="icon-btn" title="Kopiér nummer"><i data-i="copy"></i></button></div></div>
+              <div class="crow"><div class="k">E-mail, arbejde</div><div class="v"><a href="#">amhk@example.org</a></div><div class="tools"><button class="icon-btn" title="Kopiér e-mail"><i data-i="copy"></i></button></div></div>
+            </div>
+            <a href="#" class="more-link"><i data-i="chevd"></i>Vis alle kontaktoplysninger (4)</a>
+
+            <div class="note-warn"><i data-i="info"></i><div><strong>Kontaktbetingelser:</strong> Foretrækker SMS før opkald. Underviser tirsdag–torsdag til kl. 12.</div></div>
+
+            <div class="sec-actions">
+              <button class="btn sm"><i data-i="copy"></i>Kopiér <i data-i="chevd"></i></button>
+              <button class="btn sm"><i data-i="logplus"></i>Registrér <i data-i="chevd"></i></button>
+              <button class="btn sm"><i data-i="download"></i>Kontaktfil</button>
+              <button class="btn ghost sm"><i data-i="pencil"></i>Redigér</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mock-note">Mockup 01 · Kildeliste med todelt visning og simpel kontaktvisning (desktop) · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

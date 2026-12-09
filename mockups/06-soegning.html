@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>06 · Global søgning – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  .palette { position: fixed; z-index: 11; top: 64px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 40px)); max-height: calc(100vh - 120px); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; }
+  .p-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .p-in input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 17px; }
+  .p-filters { display: flex; gap: 6px; padding: 9px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  .p-res { overflow: auto; padding: 6px; }
+  .p-grp { font-size: 12px; font-weight: 600; color: var(--text-3); padding: 10px 10px 4px; display: flex; }
+  .p-grp span { margin-left: auto; font-weight: 450; }
+  .hit { display: flex; gap: 11px; padding: 9px 10px; border-radius: 9px; align-items: flex-start; }
+  .hit.hl { background: var(--accent-soft); }
+  .hit .b { flex: 1; min-width: 0; }
+  .hit .t { font-weight: 580; }
+  .hit .s { color: var(--text-3); font-size: 12.5px; }
+  .why { font-size: 12.5px; color: var(--text-2); margin-top: 3px; display: flex; gap: 6px; align-items: baseline; }
+  .why .f { color: var(--text-3); white-space: nowrap; }
+  mark { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+  :root[data-theme="moerk"] mark { background: #6b5310; }
+  .hit .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--surface-3); display: grid; place-items: center; color: var(--text-2); flex: none; }
+  .hit .go { color: var(--text-3); align-self: center; }
+  .p-foot { display: flex; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); background: var(--surface-2); }
+  .p-foot span { display: inline-flex; gap: 5px; align-items: center; }
+  .fuzzy { font-size: 12.5px; color: var(--text-3); padding: 6px 10px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" data-sidebar data-active="overblik"></aside>
+  <div class="main">
+    <header class="topbar" data-topbar></header>
+    <div class="content"></div>
+  </div>
+</div>
+
+<div class="scrim"></div>
+<div class="palette card" role="dialog" aria-label="Søg" style="box-shadow:var(--shadow-3)">
+  <div class="p-in"><i data-i="search" class="xl muted"></i><input value="skolelukninger" aria-label="Søg"><span class="kbd">Esc</span></div>
+  <div class="p-filters">
+    <span class="chip active">Alt</span><span class="chip">Kilder 6</span><span class="chip">Cases 2</span><span class="chip">Organisationer 1</span><span class="chip">Artikler 3</span>
+    <span style="flex:1"></span><span class="chip outline"><i data-i="filter"></i>Avanceret søgning</span>
+  </div>
+  <div class="p-res" role="listbox">
+    <div class="fuzzy">Søger også efter <em>skolelukning</em>, <em>lukning af skole</em> og <em>skolestruktur</em> (synonymer).</div>
+    <div class="p-grp">Kilder<span>6 resultater</span></div>
+    <div class="hit hl" role="option" aria-selected="true">
+      <div class="av" style="--h:215">AK</div>
+      <div class="b"><div class="t">Anne-Marie Holm Kragelund</div><div class="s">Lektor · Strandby Universitet · Ekspertkilde</div>
+        <div class="why"><span class="f">Ekspertise:</span><span>… økonomien bag skolestrukturændringer og <mark>skolelukninger</mark> i mindre kommuner</span></div></div>
+      <span class="go"><i data-i="chevr"></i></span>
+    </div>
+    <div class="hit" role="option">
+      <div class="av" style="--h:280">SL</div>
+      <div class="b"><div class="t">Sofie Lund</div><div class="s">Forælder · Bøgeskolen · Caseperson</div>
+        <div class="why"><span class="f">Case:</span><span>Forældre til børn på lukningstruet skole · <span class="muted">ønsker genkontakt</span></span></div></div>
+    </div>
+    <div class="hit" role="option">
+      <div class="av" style="--h:0">JN</div>
+      <div class="b"><div class="t">Jens Peter Østergaard Nielsen</div><div class="s">Byrådsmedlem (FL) · Strandby Kommune · Beslutningstager</div>
+        <div class="why"><span class="f">Anvendt 12.03.2026:</span><span><mark>Skolelukninger</mark> i tre landsbyer · partskilde</span></div></div>
+    </div>
+    <div class="hit" role="option">
+      <div class="av" style="--h:340">BJ</div>
+      <div class="b"><div class="t">Birgit Juhl-Sørensen</div><div class="s">Skoleleder · Bøgeskolen</div>
+        <div class="why"><span class="f">Emneord:</span><span><mark>Skolelukninger</mark>, skoledistrikter</span></div></div>
+    </div>
+    <div class="p-grp">Cases<span>2 resultater</span></div>
+    <div class="hit" role="option">
+      <div class="ic"><i data-i="briefcase"></i></div>
+      <div class="b"><div class="t">Forældre til børn på lukningstruet skole <span class="muted small">CASE-0014</span></div><div class="s">3 kilder · <span class="status warn">Kræver opfølgning</span></div>
+        <div class="why"><span class="f">Problemstilling:</span><span>Hvad betyder en <mark>skolelukning</mark> for familier i landsbyerne?</span></div></div>
+    </div>
+    <div class="p-grp">Organisationer<span>1 resultat</span></div>
+    <div class="hit" role="option">
+      <div class="ic"><i data-i="building"></i></div>
+      <div class="b"><div class="t">Bøgeskolen</div><div class="s">Institution under Strandby Kommune · 4 kontaktpersoner</div>
+        <div class="why"><span class="f">Noter:</span><span>Nævnt i forslag om <mark>skolelukninger</mark> 2026</span></div></div>
+    </div>
+  </div>
+  <div class="p-foot"><span><span class="kbd">↑</span><span class="kbd">↓</span>Vælg</span><span><span class="kbd">↵</span>Åbn</span><span><span class="kbd">Mellemrum</span>Hurtigvisning</span><span><span class="kbd">⌘</span><span class="kbd">↵</span>Vis alle i kildelisten</span></div>
+</div>
+<div class="mock-note">Mockup 06 · Global søgning (⌘K) med matchforklaringer · <a href="index.html">Alle mockups</a></div>
+</body>
+</html>

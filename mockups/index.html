@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Mockups – Kildekartotek</title>
+<link rel="stylesheet" href="styles.css">
+<script src="shell.js" defer></script>
+<style>
+  body { overflow: auto; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 26px; }
+  .grid a { display: block; padding: 16px; color: var(--text); text-decoration: none; }
+  .grid a:hover { border-color: var(--accent); }
+  .grid .n { color: var(--accent-text); font-weight: 650; font-size: 13px; }
+  .grid .t { font-weight: 620; margin: 2px 0 4px; }
+  .grid .d { color: var(--text-3); font-size: 13px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 22px; color: var(--text-3); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="muted small">Kildekartotek 1.0 · fase 0</div>
+  <h1>Mockups</h1>
+  <p class="muted" style="margin:0;max-width:640px">Statiske skitser af otte nøgleskærme. De viser layout, hierarki og tone, ikke den endelige funktionalitet. Alle personer, organisationer, numre og adresser er fiktive.</p>
+  <div class="bar">Tema: <div class="seg" id="tema"><button data-t="auto">Automatisk</button><button data-t="lys">Lys</button><button data-t="moerk">Mørk</button></div></div>
+  <div class="grid">
+    <a class="card" href="01-kildeliste.html"><div class="n">01</div><div class="t">Kildeliste, todelt visning</div><div class="d">Liste til venstre, simpel kontaktvisning til højre, filtre og sortering.</div></a>
+    <a class="card" href="02-simpel-visning.html"><div class="n">02</div><div class="t">Simpel kontaktvisning</div><div class="d">Alle kontaktoplysninger foldet ud og kopieringsmenuen åben.</div></a>
+    <a class="card" href="03-avanceret-visning.html"><div class="n">03</div><div class="t">Avanceret visning</div><div class="d">Faner, journalistisk profil med grundlag, emneordsforslag og lignende kilder.</div></a>
+    <a class="card" href="04-hurtigvisning.html"><div class="n">04</div><div class="t">Hurtigvisning i tabel</div><div class="d">Kompakt tabel, massehandlinger og kontaktkort uden at forlade listen.</div></a>
+    <a class="card" href="05-hurtig-oprettelse.html"><div class="n">05</div><div class="t">Hurtig oprettelse</div><div class="d">Sidepanel med få felter, signaturindsættelse og dubletkontrol.</div></a>
+    <a class="card" href="06-soegning.html"><div class="n">06</div><div class="t">Global søgning</div><div class="d">⌘K-søgning på tværs af kilder, cases og organisationer med matchforklaringer.</div></a>
+    <a class="card" href="07-mobil.html"><div class="n">07</div><div class="t">Mobil</div><div class="d">Kildeliste, simpelt kontaktkort og avanceret visning på iPhone.</div></a>
+    <a class="card" href="08-import-feltmatch.html"><div class="n">08</div><div class="t">Import: feltmatch</div><div class="d">Importguidens trin 5 med automatiske og manuelle match.</div></a>
+  </div>
+</div>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const seg = document.getElementById('tema');
+    const mark = () => { const v = localStorage.getItem('kk-tema') || 'auto'; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === v)); };
+    seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; localStorage.setItem('kk-tema', b.dataset.t); applyTheme(); mark(); });
+    mark();
+  });
+</script>
+</body>
+</html>
