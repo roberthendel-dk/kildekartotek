@@ -93,7 +93,7 @@ interface StorageAdapter {
 - OAuth 2 Authorization Code med PKCE, `token_access_type=offline`, adgangstypen *App folder* (`/Apps/Kildekartotek/`).
 - Endpoints: `api.dropboxapi.com/oauth2/token`, `/2/files/get_metadata`, `content.dropboxapi.com/2/files/download`, `/2/files/upload` med `mode: {".tag": "update", "update": rev}`. Svarer Dropbox med konflikt (409 `path/conflict`), returnerer adapteren `konflikt`.
 - Backups i `/Apps/Kildekartotek/backup/kildekartotek-YYYYMMDD-HHmmss-<årsag>.xlsx`.
-- Tokens: access token i hukommelsen. Refresh token i sessionStorage som standard. I localStorage kun, hvis brugeren slår "Husk login på denne enhed" til (B-14). App key i localStorage, skjult i brugerfladen efter indtastning.
+- Tokens: access token i hukommelsen. Refresh token i localStorage, når "Husk login på denne enhed" er slået til (standard), ellers kun i sessionStorage (B-14). App key i localStorage, skjult i brugerfladen efter indtastning.
 - Kontrol for eksterne ændringer: `get_metadata` ved fokus på fanen og hvert 60. sekund, mens appen er åben.
 
 ### Webhotel og Microsoft Graph (stubs)

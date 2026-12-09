@@ -72,7 +72,7 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 
 **B-13 · Datoer og tidspunkter gemmes som ISO 8601-tekst** (`2026-12-09`, `2026-12-09T14:32:05Z`), ikke som Excels serielle datoer, for at undgå tidszone- og formatfejl ved manuel redigering. Ufuldstændige datoer er tilladt, hvor det giver mening (`2019`, `2019-08`), fx i tilknytninger.
 
-**B-14 · Dropbox.** OAuth 2 med PKCE, adgangstypen *App folder*, og en Dropbox-app, der kun bruges til Kildekartotek. App key indtastes i appen og skjules derefter. "Husk login på denne enhed" er **slået fra** som standard: Refresh token ligger kun i sessionStorage, og brugeren logger ind ved hver ny browsersession. Slår brugeren indstillingen til på en enhed, gemmes refresh token i localStorage på netop den enhed. Konsekvensen (et stjålet refresh token giver adgang til filen) står i sikkerhedsbeskrivelsen.
+**B-14 · Dropbox.** OAuth 2 med PKCE, adgangstypen *App folder*, og en Dropbox-app, der kun bruges til Kildekartotek. App key indtastes i appen og skjules derefter. "Husk login på denne enhed" er **slået til** som standard og gemmer refresh token i localStorage på enheden. Slår brugeren den fra, ligger tokenet kun i sessionStorage, og brugeren logger ind ved hver ny browsersession. Konsekvensen (et stjålet refresh token giver adgang til filen) står i sikkerhedsbeskrivelsen.
 
 ### Funktioner
 
@@ -141,7 +141,7 @@ Offline betyder derfor: Appen åbner (service worker cacher kun statiske filer),
 ## 5. Svar på spørgsmål (10.12.2026)
 
 1. **Én bruger i 1.0:** Bekræftet. B-01 gælder.
-2. **Dropbox-login:** "Husk login på denne enhed" er slået fra som standard. B-14 er rettet.
+2. **Dropbox-login:** "Husk login på denne enhed" er slået til som standard (B-14).
 3. **Domæne:** Ikke valgt. `kilder.roberthendel.dk` bruges som arbejdsbud (A-04).
 4. **Fiktiv geografi:** *Strandby Kommune* godkendt. Demodata skal kunne fjernes nemt (B-26).
 5. **Mockups:** Retningen er godkendt.
