@@ -4,7 +4,7 @@
 
 ### Automatiske tests (`test.html`)
 
-57 af 57 tests består. Fase 5 tilføjer:
+58 af 58 tests består. Fase 5 tilføjer:
 
 | # | Test | Resultat |
 |---|---|---|
@@ -12,6 +12,7 @@
 | 48 | Import: vCard 2.1 med quoted-printable, 3.0 med foldede linjer og flere kontakter | Bestået |
 | 49 | Import: automatisk feltmatch for Outlook (engelsk og dansk) og Google med etiketkolonner | Bestået |
 | 50 | Import: nye, dubletter, ugyldige rækker og massetildeling (§25 trin 6–12) | Bestået |
+| 50b | Import: forhåndsvisning viser hver kontakt, som den importeres, og ændrer intet i kartoteket | Bestået |
 | 51 | Import: sikker fortrydelse bevarer senere ændringer og fjerner resten | Bestået |
 | 52 | Import: importprofil gemmes og genkendes | Bestået |
 | 53 | Eksport: vCard 3.0 gyldigt, foldet, uden private oplysninger som standard, kan læses igen; vCard 4.0 | Bestået |
@@ -22,7 +23,7 @@
 
 ### Forløb i brugerfladen (Chromium, 1440 × 900 og 390 × 844)
 
-Dansk Outlook-CSV i Windows-tegnsæt med æ, ø og å → genkendt som "Outlook CSV (dansk)", alle 10 kolonner matchet automatisk, én advarsel (ugyldig e-mail), to mulige dubletter (samme navn; samme nummer som en anden række i filen), konsekvenser vist, kildetype og ny samling tildelt, backup taget, 3 kilder oprettet. Eksport af favoritter som vCard (3 kort), printvenlig liste med 43 kilder. Dubletside med begrundelser → sammenfletning side om side → 43 → 42 kilder. Importen fortrudt fra historikken. Ingen konsolfejl.
+Dansk Outlook-CSV i Windows-tegnsæt med æ, ø og å → genkendt som "Outlook CSV (dansk)", alle 10 kolonner matchet automatisk, én advarsel (ugyldig e-mail), to mulige dubletter (samme navn; samme nummer som en anden række i filen), konsekvenser vist, kildetype og ny samling tildelt, forhåndsvisning af hver kontakt med detaljer, én kontakt fravalgt (intet gemt før import), backup taget, 2 kilder oprettet. Eksport af favoritter som vCard (3 kort), printvenlig liste med 43 kilder. Dubletside med begrundelser → sammenfletning side om side → 43 → 42 kilder. Importen fortrudt fra historikken. Ingen konsolfejl.
 
 ### Ikke gennemført
 

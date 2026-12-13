@@ -776,6 +776,28 @@ document.getElementById('app').addEventListener('load', async () => {
     const h = store.hent('Importhistorik', res.importId);
     eq([h.antal_oprettet, h.antal_opdateret, h.antal_sprunget_over, h.status], ['2', '1', '2', 'gennemfoert']);
   });
+  test('Import: forhåndsvisning viser hver kontakt som den importeres og ændrer intet', () => {
+    demoKartotek();
+    const karim = kildeMed('Karim'); const ktlf = KK.kilder.kontakter(karim.id).find((c) => c.kanal === 'telefon');
+    const tb = IM.fraTekst(['Fornavn;Efternavn;Stilling;Firma;Mobil;Telefon (privat);E-mail',
+      'Mette;Bang;Lærer;Bøgeskolen;20 30 40 50;44 55 66 77;mette@boege.example',
+      `Karim;Haddad;Pressechef;Strandby Kommune;${ktlf.vaerdi};;karim.ny@strandby.example`,
+      'Kim;Ulv;;;20304050;;kim@@x'].join('\n'));
+    const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); IM.kvalitet(poster); IM.dubletter(poster);
+    const t = { emneord: ['Skoler'], typer: [store.raekker('Kildetyper').find((x) => x.noegle === 'fagperson').id], nySamling: 'Import test' };
+    const foer = [store.taeller, store.antalAendringer(), store.raekker('Kilder').length];
+    const [a, b, c] = poster.map((p) => IM.forhaandsvis(p, t));
+    eq(foer, [store.taeller, store.antalAendringer(), store.raekker('Kilder').length], 'Forhåndsvisningen ændrede kartoteket.');
+    eq([a.handling, a.navn, a.titel, a.orgNavn, a.orgKobles], ['opret', 'Mette Bang', 'Lærer', 'Bøgeskolen', true]);
+    eq(a.telefoner.map((x) => [x.vaerdi, x.privat]), [['20 30 40 50', false], ['44 55 66 77', true]]);
+    eq([a.emneord, a.typer, a.samling], [['Skoler'], ['Fagperson'], 'Import test']);
+    eq([b.handling, b.navn, b.emails.map((x) => x.vaerdi), b.telefoner.length], ['tilfoej', 'Karim Haddad', ['karim.ny@strandby.example'], 0], 'Tilføjelse viser forkert.');
+    eq(c.handling, 'spring'); ok(c.grund.includes('række 1'), 'Grund mangler');
+    poster[2].handling = 'opret';
+    const c2 = IM.forhaandsvis(poster[2], t);
+    ok(c2.emails.length === 0 && c2.noter.some((n) => n.includes('kim@@x')), 'Ugyldig e-mail ikke vist som note');
+  });
+
   test('Import: sikker fortrydelse bevarer senere ændringer og fjerner resten', () => {
     demoKartotek();
     const karim = kildeMed('Karim'); const ktlf = KK.kilder.kontakter(karim.id).find((c) => c.kanal === 'telefon');

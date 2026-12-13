@@ -741,6 +741,21 @@ h2.rod { color: var(--danger); }
 .flet-kort { display: flex; gap: 10px; padding: 12px; cursor: pointer; align-items: flex-start; }
 .flet-kort.on { border-color: var(--accent); background: var(--accent-soft); }
 .flet-tabel td { white-space: normal; }
+.fv-r { border-bottom: 1px solid var(--border); }
+.fv-r:last-child { border-bottom: 0; }
+.fv-r.sprunget .fv-navn strong { color: var(--text-3); text-decoration: line-through; }
+.fv-top { display: flex; align-items: center; gap: 10px; padding: 0 10px 0 14px; }
+.fv-knap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 4px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fv-knap:hover .fv-navn strong { color: var(--accent-text); }
+.fv-nr { width: 34px; flex: none; }
+.fv-navn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fv-navn .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.muted { color: var(--text-3); }
+.fv-detalje { padding: 0 14px 14px 58px; }
+.fv-detalje .kv { padding: 8px 0 0; }
+.fv-detalje .chips { gap: 4px; padding: 0; margin: 0; }
+.fv-detalje .kv dd { white-space: normal; }
+.fv-detalje .mini { margin-left: 6px; }
 #printomraade { display: none; }
 @media print {
   body > *:not(#printomraade) { display: none !important; }
@@ -762,6 +777,9 @@ h2.rod { color: var(--danger); }
   .felt-tabel tr { padding: 10px 14px; border-bottom: 1px solid var(--border); }
   .felt-tabel td { border: 0; padding: 2px 0; max-width: none; }
   .felt-tabel .select { min-width: 0; width: 100%; margin-top: 4px; }
+  .fv-detalje { padding-left: 14px; }
+  .fv-detalje .kv { grid-template-columns: 92px 1fr; }
+  .fv-knap .status { display: none; }
   .stepper li .t { display: none; }
   .stepper li.on .t { display: inline; }
 }
@@ -6224,7 +6242,45 @@ KK.indlaes = (() => {
     return store.raekker('Importprofiler').map((p) => { let km; try { km = JSON.parse(p.kolonnematch_json || '[]'); } catch { km = []; } const hit = km.filter((x) => tb.kolonner.includes(x.kolonne)).length; return { p, hit, alle: km.length && hit === km.length }; }).filter((x) => x.hit > 0).sort((a, b) => b.alle - a.alle || b.hit - a.hit).map((x) => x.p);
   }
 
-  return { dekod, csv, gaetSeparator, vcard, vcardKort, kontakttekst, laesFil, fraTekst, MAAL, foreslaaMatch, tilPoster, kvalitet, dubletter, konsekvenser, tilForm, koer, planFortryd, fortryd, gemProfil, profilMatch, profilTildeling, passendeProfiler };
+  /* ── Forhåndsvisning (før endelig import) – ændrer intet i kartoteket ── */
+  function forhaandsvis(p, t = {}) {
+    const UT = { mobil: 'mobil', fastnet: 'fastnet', direkte: 'direkte', omstilling: 'omstilling', andet: 'anden' };
+    const tlf = (x) => ({ vaerdi: x.vaerdi, etiket: [UT[x.undertype] || x.undertype, x.tilknytning === 'andet' ? '' : x.tilknytning].filter(Boolean).join(', '), privat: x.tilknytning === 'privat' });
+    const navn = (ark, ider) => ider.map((id) => store.hent(ark, id)?.navn).filter(Boolean);
+    const gyldigMail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.vaerdi);
+    const gyldigTlf = (x) => x.vaerdi.replace(/\D/g, '').length >= 3;
+    const advarsler = [...(p.advarsler || [])];
+    const ugyldige = [...p.emails.filter((e) => !gyldigMail(e)).map((e) => e.vaerdi), ...p.telefoner.filter((x) => !gyldigTlf(x)).map((x) => x.vaerdi)];
+    const samling = t.samlingId ? store.hent('Samlinger', t.samlingId)?.navn : t.nySamling || '';
+    const ud = { nr: p.nr, handling: p.handling, advarsler, fejl: p.fejl || [] };
+    if (p.handling === 'spring' || ud.fejl.length) return { ...ud, handling: 'spring', navn: p.navn || '(uden navn)', grund: ud.fejl[0] || (p.iFilen ? `Samme nummer eller e-mail som række ${p.iFilen}` : p.match?.length ? `Ligner ${M.visningsnavn(p.match[0].kilde)}` : 'Fravalgt') };
+    if (p.handling === 'tilfoej' && p.maalId && store.hent('Kilder', p.maalId)) {
+      const k = store.hent('Kilder', p.maalId);
+      const har = new Set(K.kontakter(k.id).map((c) => M.normaliserKontakt(c)));
+      const nyeTlf = p.telefoner.filter((x) => !har.has(M.normaliserKontakt({ kanal: 'telefon', vaerdi: x.vaerdi }))).map(tlf);
+      const nyeMail = p.emails.filter((x) => gyldigMail(x) && !har.has(M.normaliserKontakt({ kanal: 'email', vaerdi: x.vaerdi }))).map((x) => ({ vaerdi: x.vaerdi, privat: x.tilknytning === 'privat' }));
+      const tilk = K.tilknytninger(k.id);
+      const nyTitel = (p.titel || p.organisation) && !tilk.some((x) => U.normaliser(x.titel) === U.normaliser(p.titel) && U.normaliser(K.orgNavn(x)) === U.normaliser(p.organisation)) ? [p.titel, p.organisation].filter(Boolean).join(', ') : '';
+      const navne = new Set([M.visningsnavn(k), ...K.aliaser(k.id).map((a) => a.navn)].map(U.normaliser));
+      const nyeNavne = [...new Set([...p.aliaser, p.navn])].filter((a) => a && !navne.has(U.normaliser(a)));
+      const har2 = new Set(K.emneord(k.id).map((e) => U.normaliser(e.navn)));
+      const nyeEmner = [...p.emneord, ...(t.tilEksisterende ? t.emneord || [] : [])].filter((e) => !har2.has(U.normaliser(e)));
+      return { ...ud, navn: M.visningsnavn(k), maalId: k.id, fraFil: p.navn, telefoner: nyeTlf, emails: nyeMail, nyTitel, nyeNavne, emneord: [...new Set(nyeEmner)], typer: t.tilEksisterende ? navn('Kildetyper', t.typer || []) : [], roller: t.tilEksisterende ? navn('Kilderoller', t.roller || []) : [], samling: t.tilEksisterende ? samling : '', ingenNyt: !nyeTlf.length && !nyeMail.length && !nyTitel && !nyeNavne.length && !nyeEmner.length };
+    }
+    const org = p.organisation || t.organisation || '';
+    const orgFundet = org ? K.findOrganisation(org) : null;
+    return {
+      ...ud, handling: 'opret', navn: p.navn || [p.titel, org].filter(Boolean).join(', '), fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn,
+      titel: p.titel, afdeling: p.afdeling, organisation: org, orgKobles: !!orgFundet, orgNavn: orgFundet?.navn || org,
+      telefoner: p.telefoner.filter(gyldigTlf).map(tlf), emails: p.emails.filter(gyldigMail).map((x) => ({ vaerdi: x.vaerdi, privat: x.tilknytning === 'privat' })),
+      web: [...p.web, ...p.social], adresser: [['adr', false], ['padr', true]].filter(([a]) => p[a].gade || p[a].by || p[a].postnr).map(([a, privat]) => ({ tekst: [p[a].gade, [p[a].postnr, p[a].by].filter(Boolean).join(' '), p[a].land].filter(Boolean).join(', '), privat })),
+      geografi: [p.felter.by, p.felter.kommune || t.kommune, p.felter.region].filter(Boolean).join(', '),
+      emneord: [...new Set([...p.emneord, ...(t.emneord || [])])], typer: [...new Set([...navn('Kildetyper', p.typer), ...navn('Kildetyper', t.typer || [])])], roller: navn('Kilderoller', t.roller || []), stof: navn('Stofområder', t.stof || []),
+      aliaser: p.aliaser, noter: [...p.noter, ...(ugyldige.length ? [`Ugyldige oplysninger fra filen: ${ugyldige.join(', ')}`] : [])], samling, synlighed: t.synlighed || '',
+    };
+  }
+
+  return { dekod, csv, gaetSeparator, vcard, vcardKort, kontakttekst, laesFil, fraTekst, MAAL, foreslaaMatch, tilPoster, kvalitet, dubletter, konsekvenser, tilForm, forhaandsvis, koer, planFortryd, fortryd, gemProfil, profilMatch, profilTildeling, passendeProfiler };
 })();
 
 /* ── KK.eksport: vCard, CSV, Excel, JSON og print (§27) ── */
@@ -6550,7 +6606,7 @@ KK.udvekslingUI = (() => {
   const tal = (n, en, flere) => `${n.toLocaleString('da-DK')} ${n === 1 ? en : flere}`;
 
   /* ── Importguide (§25) – trin 1-12 fordelt på otte skærme ── */
-  const TRIN = [['1', 'Vælg fil'], ['2–3', 'Indhold'], ['4–5', 'Felter'], ['6', 'Kvalitet'], ['7', 'Dubletter'], ['8', 'Konsekvenser'], ['9', 'Tildeling'], ['10–12', 'Import']];
+  const TRIN = [['1', 'Vælg fil'], ['2–3', 'Indhold'], ['4–5', 'Felter'], ['6', 'Kvalitet'], ['7', 'Dubletter'], ['8', 'Konsekvenser'], ['9', 'Tildeling'], ['10', 'Forhåndsvisning'], ['11–12', 'Import']];
   let imp = null;
   const nyImport = () => ({ trin: 0, tb: null, kilde: null, match: [], poster: [], tildeling: { typer: [], roller: [], emneord: [], stof: [], kommune: '', organisation: '', samlingId: '', nySamling: '', synlighed: '', ansvarlig: '', tilEksisterende: false }, emneTekst: '', resultat: null, fejl: '', arbejder: false, profilNavn: '' });
   async function indlaes(fn) {
@@ -6571,10 +6627,10 @@ KK.udvekslingUI = (() => {
   const fod = (tilbage, frem, fremTekst = 'Næste', o = {}) => h('div', { class: 'imp-fod' }, tilbage !== null && h('button', { class: 'btn ghost', onclick: () => { imp.trin = tilbage; ui().render(); } }, ic('chevl'), 'Tilbage'), h('span', { class: 'grow' }), frem && h('button', { class: 'btn primary', disabled: o.disabled || null, onclick: frem }, fremTekst, ic('chevr')));
   function sideImport() {
     if (!imp) imp = nyImport();
-    const skaerm = [trinVaelg, trinIndhold, trinFelter, trinKvalitet, trinDubletter, trinKonsekvenser, trinTildeling, trinImport][imp.trin];
+    const skaerm = [trinVaelg, trinIndhold, trinFelter, trinKvalitet, trinDubletter, trinKonsekvenser, trinTildeling, trinForhaand, trinImport][imp.trin];
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Import'), h('p', { class: 'lead' }, 'Hent kontakter fra Outlook, Google, Apple Kontakter, Excel eller indsat tekst.')),
-        imp.trin > 0 && h('div', { class: 'knaprk' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (imp.trin < 7 && !(await ui().bekraeft('Start forfra?', 'Den igangværende import afbrydes. Intet er ændret i kartoteket endnu.', { ja: 'Start forfra' }))) return; imp = nyImport(); ui().render(); } }, 'Start forfra'))),
+        imp.trin > 0 && h('div', { class: 'knaprk' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (imp.trin < 8 && !(await ui().bekraeft('Start forfra?', 'Den igangværende import afbrydes. Intet er ændret i kartoteket endnu.', { ja: 'Start forfra' }))) return; imp = nyImport(); ui().render(); } }, 'Start forfra'))),
       stepper(), imp.fejl && h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, imp.fejl)), skaerm());
   }
   function trinVaelg() {
@@ -6711,7 +6767,67 @@ KK.udvekslingUI = (() => {
         h('div', { class: 'row' }, kui().felt('Synlighed', kui().sel(t, 'synlighed', [['', 'Som standard'], ['faelles', 'Fælles'], ['personlig', 'Personlig']])),
           brugere.length > 1 ? kui().felt('Ansvarlig journalist', kui().sel(t, 'ansvarlig', [['', 'Mig'], ...brugere.map((b) => [b.id, b.navn])])) : h('span')),
         h('label', { class: 'check', style: { marginTop: '6px' } }, h('input', { type: 'checkbox', checked: t.tilEksisterende, onchange: (e) => { t.tilEksisterende = e.target.checked; } }), 'Tildel også til eksisterende kilder, der får nye oplysninger')),
-      fod(5, () => { t.emneord = imp.emneTekst.split(/[,;]/).map((x) => x.trim()).filter(Boolean); imp.trin = 7; imp.resultat = null; ui().render(); }, 'Til import'));
+      fod(5, () => { t.emneord = imp.emneTekst.split(/[,;]/).map((x) => x.trim()).filter(Boolean); imp.trin = 7; imp.resultat = null; imp.vis = { filter: 'alle', aabne: new Set(), antal: 50, alleAabne: false }; ui().render(); }, 'Vis forhåndsvisning'));
+  }
+  /* Trin 10: forhåndsvisning af hver kontakt, præcis som den importeres. Intet er gemt endnu. */
+  const HANDL_TAG = { opret: ['Ny kilde', 'ok'], tilfoej: ['Tilføjes til eksisterende', 'info'], spring: ['Springes over', 'muted'] };
+  function trinForhaand() {
+    const t = imp.tildeling; const v = imp.vis || (imp.vis = { filter: 'alle', aabne: new Set(), antal: 50, alleAabne: false });
+    const fv = imp.poster.map((p) => ({ p, f: IM.forhaandsvis(p, t) }));
+    const antal = { alle: fv.length, opret: fv.filter((x) => x.f.handling === 'opret').length, tilfoej: fv.filter((x) => x.f.handling === 'tilfoej').length, spring: fv.filter((x) => x.f.handling === 'spring').length };
+    const vist = fv.filter((x) => v.filter === 'alle' || x.f.handling === v.filter);
+    const medtag = (p, ja) => { if (ja) p.handling = p.forrigeHandling || 'opret'; else { if (p.handling !== 'spring') p.forrigeHandling = p.handling; p.handling = 'spring'; } ui().render(); };
+    const n = antal.opret + antal.tilfoej;
+    return h('div', null,
+      h('div', { class: 'banner info' }, ic('eye', 'l'), h('div', { class: 't' }, h('strong', null, 'Forhåndsvisning. '), 'Sådan bliver kontakterne lagt ind. Intet er gemt endnu. Fravælg de kontakter, du ikke vil have med, og åbn en kontakt for at se alle detaljer.')),
+      h('div', { class: 'knaprk' },
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis' }, [['alle', 'Alle'], ['opret', 'Nye'], ['tilfoej', 'Tilføjes'], ['spring', 'Springes over']].map(([k, l]) => h('button', { class: v.filter === k ? 'on' : '', 'aria-pressed': String(v.filter === k), onclick: () => { v.filter = k; v.antal = 50; ui().render(); } }, `${l} (${antal[k]})`))),
+        h('span', { class: 'grow' }),
+        h('button', { class: 'btn ghost sm', onclick: () => { v.alleAabne = !v.alleAabne; v.aabne.clear(); ui().render(); } }, v.alleAabne ? 'Luk alle' : 'Åbn alle')),
+      vist.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, vist.slice(0, v.antal).map(({ p, f }) => {
+        const aaben = v.alleAabne ? !v.aabne.has(p.nr) : v.aabne.has(p.nr);
+        const [tag, cls] = HANDL_TAG[f.handling];
+        const kort = f.handling === 'spring' ? f.grund : f.handling === 'tilfoej' ? (f.ingenNyt ? 'Intet nyt at tilføje' : `Fra filen: ${f.fraFil}`) : [f.titel, f.orgNavn, f.telefoner[0]?.vaerdi, f.emails[0]?.vaerdi].filter(Boolean).join(' · ');
+        return h('div', { class: 'fv-r' + (f.handling === 'spring' ? ' sprunget' : '') },
+          h('div', { class: 'fv-top' },
+            h('input', { type: 'checkbox', class: 'opf-cb', checked: f.handling !== 'spring', disabled: (p.fejl.length > 0) || null, 'aria-label': `Medtag række ${p.nr}`, onchange: (e) => medtag(p, e.target.checked) }),
+            h('button', { class: 'fv-knap', 'aria-expanded': String(aaben), onclick: () => { if (v.aabne.has(p.nr)) v.aabne.delete(p.nr); else v.aabne.add(p.nr); ui().render(); } },
+              h('span', { class: 'muted small tnum fv-nr' }, `#${p.nr}`),
+              h('span', { class: 'fv-navn' }, h('strong', null, f.navn || '(uden navn)'), h('span', { class: 'muted small' }, kort)),
+              h('span', { class: `status ${cls}` }, tag), ic(aaben ? 'chevd' : 'chevr'))),
+          aaben && f.handling !== 'spring' && forhaandsDetalje(f));
+      })) : tom('Ingen kontakter i denne visning.'),
+      vist.length > v.antal && h('button', { class: 'mere-knap', onclick: () => { v.antal += 50; ui().render(); } }, `Vis flere (${vist.length - v.antal} mere)`),
+      fod(6, () => { imp.trin = 8; ui().render(); }, `Videre til import af ${tal(n, 'kontakt', 'kontakter')}`, { disabled: !n }));
+  }
+  function forhaandsDetalje(f) {
+    const tags = (l, cls = '') => l.length ? h('div', { class: 'chips' }, l.map((x) => h('span', { class: `chip ${cls}` }, x))) : null;
+    const privat = (x) => x.privat && h('span', { class: 'mini' }, 'Privat · eksporteres ikke');
+    const par = (label, ind) => ind && (!Array.isArray(ind) || ind.length) ? [h('dt', null, label), h('dd', null, ind)] : [];
+    if (f.handling === 'tilfoej') {
+      return h('div', { class: 'fv-detalje' }, h('p', { class: 'small', style: { margin: '0 0 8px' } }, 'Føjes til ', h('a', { href: `#/kilder/${encodeURIComponent(f.maalId)}`, target: '_blank' }, f.navn), '. Eksisterende oplysninger ændres ikke.'),
+        f.ingenNyt ? h('p', { class: 'muted small' }, 'Kilden har allerede alle oplysninger fra denne række.') : h('dl', { class: 'kv' },
+          ...par('Nye telefonnumre', f.telefoner.map((x) => h('div', null, x.vaerdi, h('span', { class: 'muted' }, ` ${x.etiket}`), privat(x)))),
+          ...par('Nye e-mails', f.emails.map((x) => h('div', null, x.vaerdi, privat(x)))),
+          ...par('Ny titel', f.nyTitel), ...par('Nye navne', f.nyeNavne.join(', ')), ...par('Nye emneord', tags(f.emneord) || ''),
+          ...par('Kildetyper', tags(f.typer) || ''), ...par('Kilderoller', tags(f.roller, 'active') || ''), ...par('Samling', f.samling)));
+    }
+    return h('div', { class: 'fv-detalje' },
+      h('dl', { class: 'kv' },
+        ...par('Navn', [f.fornavn && `Fornavn: ${f.fornavn}`, f.mellemnavne && `Mellemnavne: ${f.mellemnavne}`, f.efternavn && `Efternavn: ${f.efternavn}`].filter(Boolean).join(' · ') || h('span', { class: 'muted' }, `Uden navn – vises som "${f.navn}"`)),
+        ...par('Kaldenavn', f.kaldenavn),
+        ...par('Titel', [f.titel, f.afdeling].filter(Boolean).join(', ')),
+        ...par('Organisation', f.organisation && h('span', null, f.orgNavn, h('span', { class: 'muted' }, f.orgKobles ? ' · kobles til eksisterende organisation' : ' · gemmes som tekst'))),
+        ...par('Telefon', f.telefoner.map((x) => h('div', null, x.vaerdi, h('span', { class: 'muted' }, ` ${x.etiket}`), privat(x)))),
+        ...par('E-mail', f.emails.map((x) => h('div', null, x.vaerdi, privat(x)))),
+        ...par('Web', f.web.join(', ')),
+        ...par('Adresse', f.adresser.map((x) => h('div', null, x.tekst, privat(x)))),
+        ...par('Geografi', f.geografi),
+        ...par('Andre navne', f.aliaser.join(', ')),
+        ...par('Kildetyper', tags(f.typer) || ''), ...par('Kilderoller', tags(f.roller, 'active') || ''), ...par('Stofområder', tags(f.stof) || ''), ...par('Emneord', tags(f.emneord) || ''),
+        ...par('Samling', f.samling), ...par('Synlighed', { personlig: 'Personlig', faelles: 'Fælles' }[f.synlighed]),
+        ...par('Noter', f.noter.map((x) => h('div', { class: 'pre' }, x)))),
+      f.advarsler.length > 0 && h('div', null, f.advarsler.map((a) => h('div', { class: 'niv adv' }, a))));
   }
   async function koerImport() {
     imp.arbejder = true; imp.fejl = ''; ui().render();
@@ -6733,10 +6849,10 @@ KK.udvekslingUI = (() => {
       const n = imp.poster.filter((p) => p.handling !== 'spring' && !p.fejl.length).length;
       return h('div', null,
         h('div', { class: 'card', style: { padding: '18px' } },
-          h('ol', { class: 'imp-sidste' }, h('li', null, h('strong', null, '10. Backup. '), KK.sync.adapter?.backups ? 'Der tages en backup af kartoteket, før noget ændres.' : 'Denne lagringsmetode kan ikke tage automatiske backups. Download en kopi af din fil først, hvis du vil kunne gå tilbage.'),
-            h('li', null, h('strong', null, '11. Import. '), `${tal(n, 'kontakt', 'kontakter')} importeres eller føjes til eksisterende kilder.`), h('li', null, h('strong', null, '12. Resultat. '), 'Du ser resultatet og kan fortryde importen.')),
+          h('ol', { class: 'imp-sidste' }, h('li', null, h('strong', null, 'Backup. '), KK.sync.adapter?.backups ? 'Der tages en backup af kartoteket, før noget ændres.' : 'Denne lagringsmetode kan ikke tage automatiske backups. Download en kopi af din fil først, hvis du vil kunne gå tilbage.'),
+            h('li', null, h('strong', null, 'Import. '), `${tal(n, 'kontakt', 'kontakter')} importeres eller føjes til eksisterende kilder.`), h('li', null, h('strong', null, 'Resultat. '), 'Du ser resultatet og kan fortryde importen.')),
           h('div', { class: 'knaprk', style: { marginTop: '12px' } }, h('button', { class: 'btn primary', disabled: imp.arbejder || !n || null, onclick: koerImport }, imp.arbejder ? imp.status || 'Arbejder …' : 'Importér nu'))),
-        fod(6, null));
+        fod(7, null));
     }
     const vis = () => { KK.kildeUI.saetFiltre({ ...KK.soeg.TOMME_FILTRE() }); ui().gaaTil('kilder', r.oprettet[0] || r.opdateret[0]); };
     return h('div', null,
