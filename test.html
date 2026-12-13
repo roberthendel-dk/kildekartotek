@@ -1008,6 +1008,81 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(/manifest-src 'self'/.test(doc.querySelector('meta[http-equiv=Content-Security-Policy]').content), 'CSP mangler manifest-src');
   });
 
+  /* ── Fase 7: samlet accepttest (§49) for punkter, der ikke allerede har egen test ── */
+  test('§49 nr. 4: luk og genåbn – data er gemt i filen og læses igen', async () => {
+    demoKartotek();
+    const m = await mockMed((await sync.serialiser()).bytes);
+    await sync.aabn(m);
+    const id = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Genåbnet', mellemnavne: 'Mellem Navne', efternavn: 'Testesen', titel: 'Tester', organisation: 'Strandby Kommune', telefoner: [{ vaerdi: '20 99 88 77', type: 'mobil|arbejde' }], emails: [], typer: [], emneord: '' }));
+    ok(await sync.gem(), 'Lagring fejlede');
+    sync.frakobl(); store.indlaes(store.ny());
+    ok(!store.hent('Kilder', id), 'Kilden lå stadig i hukommelsen');
+    await sync.aabn(m);
+    const k = store.hent('Kilder', id);
+    eq([k?.mellemnavne, KK.kilder.primaer(id).titel, KK.kilder.kontakter(id)[0]?.vaerdi], ['Mellem Navne', 'Tester', '20 99 88 77']);
+    sync.frakobl();
+  });
+  test('§49 nr. 12–13 og 15–16: vCard med flere kontakter, mellemnavne bevares ved eksport og import, én kilde og en samling', () => {
+    demoKartotek();
+    const IM = KK.indlaes; const EK = KK.eksport;
+    const am = kildeMed('Anne-Marie');
+    const en = EK.vcard(EK.data([am.id], EK.standardValg()));
+    eq((en.match(/BEGIN:VCARD/g) || []).length, 1);
+    const s = store.raekker('Samlinger').find((x) => x.navn === 'Skolelukninger 2026');
+    const ider = KK.soeg.medlemmer(s.id);
+    const v = EK.vcard(EK.data(ider, EK.standardValg()));
+    eq((v.match(/BEGIN:VCARD/g) || []).length, ider.length, 'Ikke alle i samlingen kom med.');
+    store.indlaes(store.ny());
+    const tb = IM.fraTekst(v);
+    const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); IM.kvalitet(poster); IM.dubletter(poster);
+    const res = IM.koer({ poster, filnavn: 'samling.vcf' });
+    eq(res.oprettet.length, ider.length);
+    const ny = store.raekker('Kilder').find((k) => k.efternavn === 'Kragelund');
+    eq([ny.fornavn, ny.mellemnavne], ['Anne-Marie', 'Holm'], 'Mellemnavn tabt ved vCard-rundtur.');
+    const o = EK.tabelOutlook(EK.data([ny.id], EK.standardValg()));
+    eq(o.raekker[0][o.kol.indexOf('Middle Name')], 'Holm', 'Mellemnavn mangler i Outlook-eksport.');
+  });
+  test('§49 nr. 26: importerede felter kan ikke udløse kode eller formler', async () => {
+    demoKartotek();
+    const IM = KK.indlaes;
+    W.__xss = undefined;
+    const tb = IM.fraTekst('Fornavn;Efternavn;Stilling;Noter;Hjemmeside\n"<img src=x onerror=""window.__xss=1"">";"=HYPERLINK(""http://x"",""klik"")";"<script>window.__xss=2<\/script>";"@SUM(1)";"javascript:window.__xss=3"\n');
+    const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); IM.kvalitet(poster); IM.dubletter(poster);
+    ok(poster[0].advarsler.some((a) => a.includes('formel')), 'Ingen advarsel om formel');
+    const { oprettet: [id] } = IM.koer({ poster });
+    const k = store.hent('Kilder', id);
+    eq(k.fornavn, '<img src=x onerror="window.__xss=1">');
+    ok(!KK.kilder.kontakter(id).some((c) => c.kanal === 'web'), 'javascript:-adresse blev gemt som hjemmeside');
+    const vaert = W.document.createElement('div'); W.document.body.append(vaert);
+    vaert.append(KK.kildeUI.side({ side: 'kilder', id }));
+    await new Promise((r) => setTimeout(r, 50));
+    ok(!vaert.querySelector('img, script'), 'Indhold blev fortolket som HTML');
+    ok(vaert.textContent.includes('<img src=x'), 'Navnet vises ikke som tekst');
+    vaert.remove();
+    eq(W.__xss, undefined, 'Kode blev kørt.');
+    const d = await dbFra((await sync.serialiser()).bytes);
+    eq(d.ark.Kilder.indeks.get(id).efternavn, '=HYPERLINK("http://x","klik")', 'Formel ændret i Excel-filen.');
+    const csv = KK.eksport.csvTekst(['a'], [[k.efternavn]]);
+    ok(csv.includes(`"'=HYPERLINK`), 'Formel ikke neutraliseret i CSV');
+  });
+  test('§49 nr. 25: Excel-filen ligger aldrig på webadressen, og siden indeholder ingen kildedata', async () => {
+    for (const navn of ['kildekartotek.xlsx', 'data/kildekartotek.xlsx', 'Kildekartotek.xlsx']) eq((await fetch(navn, { cache: 'no-store' })).status, 404, `${navn}:`);
+    const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+    ok(!/kil_[0-9A-HJKMNP-TV-Z]{26}/.test(html), 'index.html indeholder kilde-id\'er');
+    ok(/noindex, nofollow, noarchive/.test(html) && /no-referrer/.test(html), 'Robots/referrer mangler');
+    const robots = await (await fetch('robots.txt', { cache: 'no-store' })).text();
+    ok(/Disallow: \//.test(robots), 'robots.txt tillader indeksering');
+  });
+
+  test('Ændringsloggen ryddes efter slettefristen', () => {
+    demoKartotek();
+    const gl = new Date(); gl.setMonth(gl.getMonth() - 30);
+    KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Log', mellemnavne: '', efternavn: 'Test', titel: '', organisation: '', telefoner: [], emails: [], typer: [], emneord: '' }));
+    const l = store.raekker('Ændringslog'); l[0].tidspunkt = gl.toISOString();
+    const n = l.length;
+    eq(KK.ui.rydAendringslog(), 1); eq(store.raekker('Ændringslog').length, n - 1);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

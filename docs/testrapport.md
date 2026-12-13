@@ -1,5 +1,51 @@
 # Testrapport
 
+## Version 1.0.0 – samlet resultat (13.12.2026)
+
+**67 af 67 automatiske tests består** (`test.html` i Chromium via Playwright). Alle brugerfladeforløb fra fase 2–6 er kørt igen i 1440 × 900 og 390 × 844 uden konsolfejl. Den automatiske tilgængelighedsgennemgang finder 0 fejl.
+
+Målt med 5.000 genererede kilder og 20.000 registreringer: søgeindeks 120 ms, søgning i gennemsnit 14,7 ms (langsomste 27,1 ms). Import af 2.000 kontakter: 0,4 s.
+
+Testene kører mod et testlager i hukommelsen og et falsk Dropbox-API, ikke mod en rigtig Dropbox-konto, fil på disk eller fysisk enhed. Det fremgår af kolonnen *Hvordan* nedenfor.
+
+### Accepttest (kravspecifikationens §49)
+
+| Nr. | Scenarie | Resultat | Hvordan |
+|---|---|---|---|
+| 1 | Opret en kilde med flere mellemnavne | Bestået | Automatisk test + forløb i brugerfladen |
+| 2 | Flere private og arbejdsrelaterede telefonnumre | Bestået | Automatisk test |
+| 3 | Flere e-mailadresser | Bestået | Automatisk test |
+| 4 | Luk og genåbn, kontrollér datalagring | Bestået mod testlager | Automatisk test: gem, tøm hukommelsen, åbn filen igen. **Med rigtig fil og Dropbox: ikke afprøvet** |
+| 5 | Find kilde via telefonnummer uden mellemrum | Bestået | Automatisk test |
+| 6 | Find ekspert via emneord | Bestået | Automatisk test + forløb |
+| 7 | Find erfaringskilde via tidligere case | Bestået | Automatisk test |
+| 8 | Registrér journalistisk anvendelse | Bestået | Automatisk test + forløb |
+| 9 | Knyt flere personer til samme case | Bestået | Automatisk test + forløb |
+| 10 | Knyt samme person til flere organisationer | Bestået | Automatisk test |
+| 11 | Importér en Outlook CSV-fil | Bestået | Automatiske tests (engelsk, dansk, 61 kolonner med linjeskift) + forløb + brugerens egen Outlook-fil (207 kontakter) |
+| 12 | Importér vCard med flere kontakter | Bestået | Automatisk test (vCard 2.1 og 3.0) |
+| 13 | Bevar mellemnavne ved import og eksport | Bestået | Automatisk test: vCard ud og ind igen, Outlook CSV |
+| 14 | Sammenflet en dublet uden tab af historik | Bestået | Automatisk test (intet peger på den fjernede kilde) + forløb |
+| 15 | Eksportér en kilde som kontaktfil | Bestået | Automatisk test + download i forløb. **Import i Apple Kontakter, iPhone, Outlook og Google: ikke afprøvet** |
+| 16 | Eksportér en hel samling som kontaktfil | Bestået | Automatisk test |
+| 17 | Private oplysninger eksporteres ikke som standard | Bestået | Automatisk test (vCard, CSV, JSON) |
+| 18 | Kontakter åbner altid i simpel visning | Bestået | Automatisk test |
+| 19 | Skift mellem simpel og avanceret visning | Bestået | Automatisk test + forløb |
+| 20 | Kontaktkortet på mobil | Bestået i Chromium 390 × 844 | Forløb og skærmbilleder. **På rigtig iPhone: ikke afprøvet** |
+| 21 | Håndtér mislykket lagring | Bestået | Automatisk test: "gemt" vises først efter vellykket skrivning, og ændringer bevares ved fejl |
+| 22 | Samtidige ændringer uden tavst datatab | Bestået mod testlager og falsk Dropbox-API | Automatiske tests: fletning og konflikt. **Med to rigtige enheder: ikke afprøvet** |
+| 23 | Gendan en sikkerhedskopi | Bestået | Automatisk test |
+| 24 | Kontrollér adgangsrettigheder | Ikke relevant i 1.0 | Én bruger (B-01). Adgang er adgang til filen eller Dropbox-kontoen. Dropbox-appen har kun adgang til sin egen mappe |
+| 25 | Uautoriserede kan ikke hente Excel-filen | Bestået for webadressen | Automatisk test: ingen Excel-fil og ingen kildedata på adressen, robots og referrer sat. Selve filen beskyttes af filsystem eller Dropbox |
+| 26 | Importerede felter kan ikke udløse kode eller formler | Bestået | Automatisk test: HTML vises som tekst, `javascript:` afvises, formler gemmes som tekst og neutraliseres i CSV |
+| 27 | Arkivering og sletning | Bestået | Automatisk test |
+
+### Kræver eksterne konti, hosting eller fysiske enheder
+
+Se `kendte-begraensninger.md`, afsnittet *Ikke afprøvet i udviklingsmiljøet*: rigtig Dropbox, Safari og iPhone, Excel og Numbers, kontaktprogrammer, installation som app og skærmlæsere.
+
+---
+
 ## Fase 6 – Statistik, vedligeholdelse, tastatur, PWA og tilgængelighed (13.12.2026)
 
 ### Automatiske tests (`test.html`)

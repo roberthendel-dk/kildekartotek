@@ -1,0 +1,87 @@
+# Brugervejledning
+
+Kildekartotek er din kontaktbog som journalist: lige så enkel som telefonens kontakter, men med plads til det, du ved om dine kilder, og hvordan du har brugt dem.
+
+## Kom i gang
+
+1. Åbn appen og vælg, hvor kartoteket skal ligge: **Dropbox**, **Fil på denne computer** eller **Upload og download** (se `vejledninger.md` afsnit 2).
+2. Vil du prøve først, så sæt flueben i **Fyld med demodata**. Alle personer i demodata er fiktive (Strandby Kommune). Fjern dem under **Indstillinger → Demodata → Slet demodata**, før du lægger dine egne kilder ind.
+3. Har du kontakter i Outlook, Google eller Apple Kontakter, så brug **Import** (se `vejledninger.md` afsnit 5).
+
+Status øverst til højre viser, om alt er gemt. Tryk på den for at se detaljer, gemme med det samme eller downloade en nødkopi.
+
+## Skærmen
+
+- **Menuen** til venstre (på mobil: bundmenuen og *Mere*).
+- **Søgefeltet** øverst søger i hele kartoteket (⌘K).
+- **Ny kilde** opretter en kilde (N).
+- **Overblik** viser opfølgninger, favoritter, senest anvendte kilder, aktive cases og det, der bør tjekkes. Vælg selv indholdet under **Tilpas**.
+
+## Kilder
+
+### Opret en kilde
+Tryk **Ny kilde**. Kun et navn eller en titel/organisation er nødvendigt. Du kan:
+- tilføje flere numre og e-mails og vælge typen (arbejdsmobil, privat osv.),
+- **indsætte en e-mailsignatur**, så felterne udfyldes,
+- vælge kildetype og et emneord,
+- trykke **Flere felter** for alle oplysninger, eller **Gem og opret næste**.
+
+Appen advarer, hvis kilden måske findes i forvejen.
+
+**Registrér aldrig identiteten på kilder, der er lovet fortrolighed eller anonymitet.**
+
+### Kontaktkortet
+En kilde åbner altid i **simpel visning**: navn, titel, store knapper til **Ring**, **SMS** og **E-mail**, foretrukne nummer og e-mail, og **Kopiér** med færdige formater (fx "Byrådsmedlem Jens Peter Østergaard Nielsen (FL)").
+
+**Avanceret** viser faner med journalistisk profil, anvendelse, kontaktlog, cases, relationer, noter, dokumentation og historik. Næste gang du åbner kilden, er den igen simpel.
+
+**Registrér ▾** på kortet: kontakt, journalistisk anvendelse, opfølgning, knyt til case eller ny relation.
+
+### Kildelisten
+- Skift mellem liste, tabel og kort. Sortér efter efternavn, fornavn, organisation, titel, seneste kontakt, seneste anvendelse m.m.
+- **Filtre** på kildetype, rolle, stofområde, emneord, geografi, organisation, samling og meget mere. Gem en søgning med bogmærket.
+- Markér flere kilder for at give dem en kildetype, rolle, emneord, samling eller favorit, eller arkivere, slette eller eksportere dem.
+- Tryk på øjet ved en kilde (eller mellemrum, når kilden har fokus) for hurtigvisning.
+
+### Søgning
+Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation, emneord, ekspertise, noter eller case. Stavefejl og æ/ae, ø/oe, å/aa går fint. Hvert resultat viser, *hvorfor* det blev fundet. Synonymer redigeres under **Indstillinger → Emneord**.
+
+**Find lignende kilder** på kontaktkortet foreslår kilder med samme type, rolle, emner eller organisation.
+
+### Arkiv og papirkurv
+- **Arkivér** skjuler kilder, du ikke bruger længere, men beholder dem.
+- **Læg i papirkurven** sletter efter slettefristen (standard 30 dage). Indtil da kan kilden gendannes. Find papirkurven i kildelistens visningsmenu.
+
+## Journalistisk arbejde
+
+| Funktion | Hvad den gør |
+|---|---|
+| **Kontaktlog** | Hvornår og hvordan du har talt med kilden, referat og resultat. En opfølgningsdato opretter automatisk en opfølgning. |
+| **Anvendelse** | Hvilke historier kilden har medvirket i, rolle, bidrag og status (overvejet → publiceret). Et link til artiklen opretter artiklen. Appen foreslår eksisterende emneord, som du selv godkender. |
+| **Aftaler** | Anonymitet, citatgodkendelse og "kun baggrund" registreres pr. kontakt eller historie, aldrig som en generel egenskab ved kilden. |
+| **Casebank** | Mulige cases med problemstilling, vinkler, status og de kilder, der hører til. |
+| **Organisationer** | Kontaktoplysninger, presseberedskab, presserum, kontaktpersoner og over- og underorganisationer. |
+| **Netværk** | Dokumenterede relationer mellem kilder, organisationer og cases. Verificerede relationer kræver en kildehenvisning. |
+| **Opfølgninger** | Grupperet i overskredne, i dag, næste 7 dage og senere. Hent dem som kalenderfil. |
+| **Indbakke** | Hurtige noter om mulige kilder og tips, der senere kan laves om til en kilde, case eller organisation. |
+| **Kildeefterlysninger** | "Jeg mangler en kilde til …" – appen foreslår kilder fra kartoteket. |
+| **Samlinger** | Egne grupper af kilder. Dynamiske samlinger bygger på en gemt søgning. |
+| **Historik** | Senest viste kilder og de seneste ændringer. |
+
+## Statistik
+**Statistik** viser, hvor mange kilder du har, hvor mange du har brugt, og hvor bredt: fordeling på roller, typer, geografi, stofområder og organisationer – for hele kartoteket eller kun de anvendte. Kontaktede, interviewede og publicerede kilder vises hver for sig. Nederst: de hyppigst anvendte, de sjældent anvendte og dem, du ikke har kontaktet i over et år.
+
+## Vedligeholdelse
+**Vedligeholdelse → Datakvalitet** viser mulige dubletter, kilder uden kontaktoplysninger, ikke verificerede numre, gamle titler, forældede numre og e-mails, cases der skal tjekkes, ubrugte og næsten ens emneord og brudte relationer. Appen ændrer aldrig noget selv – du trykker *Verificeret*, *Stadig korrekt*, *Tidligere titel* osv.
+
+**Filkontrol** viser resultatet af kontrollen af Excel-filen, fx hvis den er redigeret i Excel.
+
+**Dubletter** (i menuen) sammenfletter to kilder felt for felt. Alt tilknyttet flyttes, og det andet navn gemmes som alternativt navn.
+
+## Excel-filen
+Du må gerne åbne `kildekartotek.xlsx` i Excel eller Numbers, fx for at rette mange ting på én gang. Gør det, mens appen er lukket, eller lad appen flette ændringerne bagefter. Ret ikke i kolonnen `id`, og slet ikke ark eller kolonneoverskrifter. Arkstrukturen er beskrevet i `01-datamodel.md`.
+
+## Indstillinger
+Tema (lys/mørk/automatisk), installation som app, tastaturgenveje, lagring og backup, kopieringsformater, emneord og synonymer, papirkurv og historik, demodata.
+
+Se også: `tastaturgenveje.md`, `vejledninger.md`, `sikkerhed.md` og `kendte-begraensninger.md`.

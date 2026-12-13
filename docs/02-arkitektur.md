@@ -45,9 +45,17 @@ Kravspecifikationens §44 kræver adskilte funktioner. I én fil sker adskillels
 | `KK.sync` | Gem-flow, lagringsstatus, konfliktfletning, nødkopi. |
 | `KK.backup` | Backup før risikable handlinger, frekvens, opbevaring, gendannelse. |
 | `KK.demo` | Demodata: indlæs og slet (B-26). |
-| `KK.ui` | Navigation, sider, dialoger, tema. |
+| `KK.ui` | Navigation, sider, dialoger, tema, lagringsstatus. |
+| `KK.kilder` / `KK.kildeUI` | Kilder: formularer, gem, dubletkontrol, kopiformater / kildeliste, kontaktkort, paneler. |
+| `KK.soeg` / `KK.soegUI` | Søgemotor, filtre, gemte søgninger, samlinger, emneord / søgepalet og filterpanel. |
+| `KK.arbejde` / `KK.arbejdeUI` | Kontaktlog, anvendelse, cases, organisationer, relationer, opfølgninger, indbakke, overblik. |
+| `KK.indlaes` | Import: tegnsæt, CSV, vCard, Excel, feltmatch, kvalitet, dubletter, forhåndsvisning, fortrydelse. |
+| `KK.eksport` | vCard, CSV, Excel, JSON og printvenlig liste. |
+| `KK.flet` | Dubletpar og sammenfletning. |
+| `KK.udvekslingUI` | Importguide, eksportpanel og dubletside. |
+| `KK.statistik` / `KK.kvalitet` / `KK.fase6UI` | Statistik, datakvalitet, tastaturgenveje, app-installation. |
 
-Senere faser tilføjer `KK.soeg`, `KK.import`, `KK.eksport` og `KK.statistik`.
+Kildefilerne ligger som dele (`00-head.html`, `10-util-skema.js` …), der sættes sammen til `index.html` med `cat`. Det er det eneste "byggetrin", og resultatet er en almindelig HTML-fil.
 
 Regel: Kun `KK.lager` taler med netværk eller filsystem. Kun `KK.xlsx` kender til Excel-formatet. Brugerfladen læser og skriver altid gennem `KK.store`.
 
@@ -215,10 +223,10 @@ GitHub Pages kan ikke sætte HTTP-headere (B-23). I `<head>` på alle sider:
 `'unsafe-inline'` er nødvendig, fordi al kode ligger i én fil. Risikoen holdes nede ved, at data aldrig indsættes som HTML, og at CSP'en forhindrer, at noget sendes andre steder hen end til Dropbox.
 
 - Brugerfladen bygges med en lille `h()`-hjælper, der sætter tekst med `textContent`. Data indsættes aldrig med `innerHTML`. Fremhævning i søgeresultater bygges som elementer, ikke HTML-strenge.
-- Links fra data går gennem `sikkerUrl()`, der kun tillader `http:`, `https:`, `mailto:` og `tel:`.
+- Links fra data bliver kun til links, hvis de begynder med `http://` eller `https://`. Telefon og e-mail bruger `tel:`, `sms:` og `mailto:`.
 - Import: maksimal filstørrelse (25 MB), værdier behandles som tekst.
-- Formelinjektion: Ved CSV-eksport præfikses værdier, der starter med `=`, `+`, `-`, `@`, tab eller CR, med `'`. XLSX skrives altid med tekstceller.
-- En eventuel service worker (PWA, fase 6) cacher kun `index.html` og ikoner. Den cacher aldrig svar fra Dropbox.
+- Formelinjektion: Ved CSV-eksport præfikses værdier, der starter med `=`, `@`, tab eller CR, med `'` – og `+`/`-`, når værdien ikke er et telefonnummer. XLSX skrives altid med tekstceller.
+- Service workeren (`sw.js`) cacher kun `index.html`, manifest og ikoner. Den håndterer kun GET-forespørgsler til appens egen adresse og rører aldrig Dropbox. Siden hentes "netværk først", så nye versioner slår igennem. CSP'en har `manifest-src 'self'`.
 - Ingen tredjepartsscripts, ingen analytics, ingen fejlrapportering til eksterne tjenester.
 
 ---
@@ -228,7 +236,7 @@ GitHub Pages kan ikke sætte HTTP-headere (B-23). I `<head>` på alle sider:
 - Kildelisten renderer i portioner, så lange lister ikke fryser siden.
 - Søgning med debounce på 120 ms. Indekset ligger i hukommelsen.
 - Afledte felter (seneste kontakt, seneste anvendelse, primær titel) caches i lageret og opdateres ved ændring.
-- Målinger i fase 6 med en genereret fil på 5.000 kilder: indlæsning < 3 s, søgning < 100 ms, lagring < 2 s, åbning af kilde < 100 ms.
+- Målt med 5.000 genererede kilder og 20.000 registreringer: søgeindeks ca. 110 ms, søgning i gennemsnit ca. 15–20 ms. Import af 2.000 kontakter ca. 0,3 s (se `testrapport.md`).
 
 ---
 
@@ -236,11 +244,16 @@ GitHub Pages kan ikke sætte HTTP-headere (B-23). I `<head>` på alle sider:
 
 ```
 kildekartotek/
-├── index.html     hele appen
-├── test.html      tests i browseren
-├── robots.txt     Disallow: /
-├── docs/          beslutninger, datamodel, arkitektur, testplan, vejledninger
-└── mockups/       statiske skærmskitser (fase 0)
+├── index.html            hele appen
+├── sw.js                 service worker (kun appens egne filer)
+├── manifest.webmanifest  app-manifest
+├── ikoner/               app-ikoner
+├── robots.txt            Disallow: /
+├── test.html             tests i browseren
+├── tests/fixtures/       testfiler (fiktive data)
+├── eksempel/             eksempel-Excel-filer (fiktive data og tom skabelon)
+├── docs/                 vejledninger, beslutninger, datamodel, arkitektur, testrapport
+└── mockups/              statiske skærmskitser (fase 0)
 ```
 
 ---

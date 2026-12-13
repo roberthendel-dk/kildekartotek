@@ -889,7 +889,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.0.0-fase6';
+KK.VERSION = '1.0.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -2866,7 +2866,9 @@ KK.ui = (() => {
       KK.soegUI.indstillingEmneord(),
       h('div', { class: 'sek' }, h('h2', null, 'Papirkurv'), h('div', { class: 'card' },
         h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, 'Slettefrist'), h('span', null, 'Kilder i papirkurven slettes permanent efter dette antal dage. Der tages en backup først.')),
-          h('div', { class: 'k' }, vaelg('papirkurv_slettefrist_dage', [7, 14, 30, 60, 90, 365], 'dage'))))),
+          h('div', { class: 'k' }, vaelg('papirkurv_slettefrist_dage', [7, 14, 30, 60, 90, 365], 'dage'))),
+        h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, 'Historik'), h('span', null, 'Ændringsloggen ryddes for poster ældre end dette. Ældre værdier kan så ikke gendannes fra historikken.')),
+          h('div', { class: 'k' }, vaelg('aendringslog_slettefrist_maaneder', [6, 12, 24, 36, 60], 'måneder'))))),
       h('div', { class: 'sek' }, h('h2', null, 'Demodata'), h('div', { class: 'card' },
         h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, demo ? 'Kartoteket indeholder demodata' : 'Ingen demodata'), h('span', null, demo ? 'Fiktive kilder, organisationer og cases fra det fiktive Strandby Kommune. Kan slettes uden at røre dine egne data.' : store.raekker('Kilder').length ? 'Demodata kan kun indlæses i et tomt kartotek.' : 'Indlæs fiktive kilder, så du kan prøve appen.')),
           h('div', { class: 'k' }, demo ? h('button', { class: 'btn sm fare', onclick: sletDemo }, ic('trash'), 'Slet alle demodata') : !store.raekker('Kilder').length && h('button', { class: 'btn sm', onclick: indlaesDemo }, 'Indlæs demodata'))))),
@@ -3100,7 +3102,17 @@ KK.ui = (() => {
     else if (bem) toast(`Datakontrollen har ${bem} ${bem === 1 ? 'bemærkning' : 'bemærkninger'}. Se Vedligeholdelse.`, { ms: 6000 });
     KK.backup.automatisk().catch((e) => console.warn('Automatisk backup mislykkedes', e)).then(rydPapirkurv);
   }
+  /** Rydder ændringsloggen for poster ældre end slettefristen (B-12). */
+  function rydAendringslog() {
+    const mdr = Number(store.hentKV('Indstillinger', 'aendringslog_slettefrist_maaneder')) || 24;
+    const d = new Date(); d.setMonth(d.getMonth() - mdr);
+    const graense = d.toISOString();
+    const gamle = store.raekker('Ændringslog').filter((l) => l.tidspunkt && l.tidspunkt < graense).map((l) => l.id);
+    if (gamle.length) store.sletPermanent('Ændringslog', gamle, { udenLog: true });
+    return gamle.length;
+  }
   async function rydPapirkurv() {
+    try { rydAendringslog(); } catch (e) { console.warn('Ændringsloggen blev ikke ryddet', e); }
     const ider = KK.kilder.forfaldneIPapirkurv();
     if (!ider.length) return;
     try { await KK.backup.tag('foer-toemning-af-papirkurv'); KK.kilder.sletPermanent(ider); toast(`${ider.length} ${ider.length === 1 ? 'kilde' : 'kilder'} i papirkurven er slettet permanent efter slettefristen`); }
@@ -3141,7 +3153,7 @@ KK.ui = (() => {
     visStart();
   }
 
-  return { start, gemNu, render, planlaegRender, toast, dialog, bekraeft, fejlDialog, kopier, flydendeMenu, avatar, kontaktEtiket, UNDERTYPE, visStart, opretNy, efterAabning, gaaTil, loesKonflikter, diagnostik, statusTekst, get rute() { return rute; } };
+  return { start, gemNu, rydAendringslog, render, planlaegRender, toast, dialog, bekraeft, fejlDialog, kopier, flydendeMenu, avatar, kontaktEtiket, UNDERTYPE, visStart, opretNy, efterAabning, gaaTil, loesKonflikter, diagnostik, statusTekst, get rute() { return rute; } };
 })();
 
 document.addEventListener('DOMContentLoaded', () => KK.ui.start());
@@ -7317,7 +7329,7 @@ KK.fase6UI = (() => {
     ['Overalt', [[[MOD, 'K'], 'Søg i hele kartoteket'], [['/'], 'Søg i hele kartoteket'], [['N'], 'Ny kilde'], [[MOD, 'S'], 'Gem nu'], [['?'], 'Vis denne oversigt'], [['Esc'], 'Luk panel, dialog eller menu']]],
     ['Gå til', Object.entries(GAA).map(([t, [, navn]]) => [['G', t.toUpperCase()], navn])],
     ['I søgning og valglister', [[['↑', '↓'], 'Flyt mellem resultater'], [['Enter'], 'Åbn eller vælg'], [['Esc'], 'Luk søgningen']]],
-    ['I formularer og lister', [[['Tab'], 'Næste felt eller knap'], [['Mellemrum'], 'Markér afkrydsningsfelt'], [['Enter'], 'Aktivér knap eller link']]],
+    ['I formularer og lister', [[['Mellemrum'], 'Hurtigvisning af kilden i listen'], [['Tab'], 'Næste felt eller knap'], [['Mellemrum'], 'Markér afkrydsningsfelt'], [['Enter'], 'Aktivér knap eller link']]],
   ];
   function tastaturoversigt() {
     const kbd = (taster) => h('span', { class: 'kbd-saet' }, taster.map((t, i) => [i > 0 && h('span', { class: 'muted' }, t === '↓' ? ' ' : ' + '), h('kbd', null, t)]));
