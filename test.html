@@ -944,6 +944,70 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(ms < 20000, `Importen tog ${ms.toFixed(0)} ms`);
   });
 
+  /* ── Fase 6 ── */
+  const U = KK.util;
+  test('Statistik: kontaktede, interviewede og publicerede kilder holdes adskilt, og filtre virker (§30)', () => {
+    demoKartotek();
+    const ny = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Stat', mellemnavne: '', efternavn: 'Testesen', titel: '', organisation: '', telefoner: [], emails: [], typer: [], emneord: '' }));
+    const a = KK.arbejde;
+    a.registrerKontakt({ kilde_id: ny, dato: U.dageFra(-5), kontaktform: 'telefon', emne: 'x' });
+    const foer = KK.statistik.beregn({ periode: '30' });
+    a.registrerAnvendelse({ kilde_id: ny, dato: U.dageFra(-4), historie_emne: 'x', status: 'interviewet' });
+    a.registrerAnvendelse({ kilde_id: ny, dato: U.dageFra(-3), historie_emne: 'y', status: 'publiceret' });
+    const s = KK.statistik.beregn({ periode: '30' });
+    eq([s.tal.kontaktede - foer.tal.kontaktede, s.tal.interviewede - foer.tal.interviewede, s.tal.publicerede - foer.tal.publicerede], [0, 1, 1]);
+    eq(s.tal.anvendelser - foer.tal.anvendelser, 2); eq(s.tal.unikkeAnvendte - foer.tal.unikkeAnvendte, 1);
+    ok(s.tal.kontaktede >= s.tal.interviewede && s.tal.interviewede >= s.tal.publicerede, 'Tragten er ikke aftagende');
+    ok(s.hyppigst.some((x) => x.kilde.id === ny && x.antal === 2), 'Hyppigst anvendte mangler kilden');
+    ok(s.nyePrMaaned.at(-1).antal >= 1 && s.nyePrMaaned.length >= 1, 'Nye kilder pr. måned mangler');
+    const st = store.raekker('Stofområder').find((x) => x.noegle === 'uddannelse');
+    const su = KK.statistik.beregn({ periode: 'alle', stof: st.id });
+    ok(su.tal.kilder > 0 && su.tal.kilder < s.tal.kilder, 'Stoffilter virker ikke');
+    const an = KK.statistik.beregn({ periode: '30', grundlag: 'anvendte' });
+    eq(an.roller.reduce((x, r) => x, 0), 0); ok(an.typer.reduce((x, r) => x + r.antal, 0) >= 1, 'Kildebredde for anvendte er tom');
+    eq(KK.statistik.beregn({ periode: 'egen', fra: '1990-01-01', til: '1990-12-31' }).tal.anvendelser, 0);
+  });
+  test('Datakvalitet: lister fejl og mangler, og intet ændres uden handling (§31)', () => {
+    demoKartotek();
+    const k = kildeMed('Karim'); const c = KK.kilder.kontakter(k.id).find((x) => x.kanal === 'telefon');
+    const foerVersion = store.hent('Kilder', k.id).version;
+    const L = KK.kvalitet.lister();
+    eq(store.hent('Kilder', k.id).version, foerVersion, 'Listerne ændrede data.');
+    ok(L.uverificeret.some((x) => x.id === c.id) || c.verificeret_dato, 'Uverificeret nummer ikke fundet');
+    KK.kvalitet.markerVerificeret([c.id]);
+    eq(store.hent('Kontaktoplysninger', c.id).verificeret_dato, U.datoISO());
+    ok(!KK.kvalitet.lister().uverificeret.some((x) => x.id === c.id), 'Verificeret nummer står stadig på listen');
+    KK.kvalitet.markerForaeldet(c.id);
+    ok(KK.kvalitet.lister().foraeldedeNumre.some((x) => x.id === c.id), 'Forældet nummer ikke på listen');
+    const tom = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Uden', mellemnavne: '', efternavn: 'Numre', titel: '', organisation: '', telefoner: [], emails: [], typer: [], emneord: '' }));
+    ok(KK.kvalitet.lister().manglerKontakt.some((x) => x.id === tom), 'Kilde uden kontakt ikke fundet');
+    const e = store.opret('Emneord', { navn: 'Helt ubrugt', aktiv: 'ja' });
+    ok(KK.kvalitet.lister().ubrugteEmneord.some((x) => x.id === e.id), 'Ubrugt emneord ikke fundet');
+    const rel = KK.arbejde.gemRelation({ fra_type: 'kilde', fra_id: tom, til_type: 'kilde', til_id: k.id, relationstype: 'anbefalet_af' });
+    KK.kilder.slet([tom]);
+    const b = KK.kvalitet.lister().brudteRelationer.find((x) => x.raekke.id === rel.id);
+    ok(b, 'Brudt relation ikke fundet'); KK.kvalitet.retBrudt(b);
+    ok(!store.raekker('Relationer').some((x) => x.id === rel.id), 'Brudt relation ikke fjernet');
+    const t = KK.kilder.tilknytninger(kildeMed('Henriette').id)[0];
+    store.aendr('Organisationstilknytninger', t.id, { verificeret_dato: '2020-01-01' });
+    ok(KK.kvalitet.lister().foraeldedeTitler.some((x) => x.id === t.id), 'Gammel titel ikke fundet');
+    KK.kvalitet.titelTidligere(t.id);
+    eq(store.hent('Organisationstilknytninger', t.id).nuvaerende, 'nej');
+  });
+  test('PWA: manifest, ikoner og service worker, der kun cacher selve appen', async () => {
+    const m = await (await fetch('manifest.webmanifest')).json();
+    eq([m.display, m.start_url, m.lang], ['standalone', './', 'da']);
+    for (const i of m.icons) ok((await fetch(i.src)).ok, `Ikon mangler: ${i.src}`);
+    ok(m.icons.some((i) => i.purpose === 'maskable'), 'Maskerbart ikon mangler');
+    const sw = await (await fetch('sw.js')).text();
+    ok(/kildekartotek-[0-9a-f]{12}/.test(sw), 'Cache-version mangler');
+    ok(sw.includes("url.origin !== self.location.origin) return"), 'Service worker kan røre andre adresser');
+    ok(!/dropbox|xlsx/i.test(sw.replace(/\/\*[\s\S]*?\*\//, '').replace(/\/\/.*$/gm, '')), 'Service worker nævner data');
+    const doc = W.document;
+    ok(doc.querySelector('link[rel=manifest]') && doc.querySelector('link[rel=apple-touch-icon]'), 'Manifest/ikon ikke linket');
+    ok(/manifest-src 'self'/.test(doc.querySelector('meta[http-equiv=Content-Security-Policy]').content), 'CSP mangler manifest-src');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

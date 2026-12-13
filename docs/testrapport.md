@@ -1,5 +1,33 @@
 # Testrapport
 
+## Fase 6 – Statistik, vedligeholdelse, tastatur, PWA og tilgængelighed (13.12.2026)
+
+### Automatiske tests (`test.html`)
+
+62 af 62 tests består. Fase 6 tilføjer:
+
+| # | Test | Resultat |
+|---|---|---|
+| 60 | Statistik: kontaktede, interviewede og publicerede kilder holdes adskilt, og filtre på periode, stofområde og grundlag virker (§30) | Bestået |
+| 61 | Datakvalitet: lister fejl og mangler, intet ændres uden handling, og handlingerne virker (§31) | Bestået |
+| 62 | PWA: manifest, ikoner og service worker, der kun cacher selve appen (§39) | Bestået |
+
+### Forløb i brugerfladen (Chromium, 1440 × 900 og 390 × 844)
+
+Statistik med nøgletal, tragt (kontaktede → interviewede → publicerede), nye kilder pr. måned med tabelvisning, kildebredde for hele kartoteket og for anvendte kilder, hyppigst/sjældent anvendte og ikke kontaktet længe. Vedligeholdelse: 11 kvalitetstjek; "Verificeret" på ét nummer → 85 → 84. Tastatur: ? åbner oversigten (21 genveje), G S går til Statistik og flytter fokus til overskriften, første Tab rammer "Gå til indhold". Service worker registreret; cachen indeholder kun index.html, manifest og ikoner. Ingen konsolfejl.
+
+### Tilgængelighed (automatiseret gennemgang af 17 visninger)
+
+- Knapper, links og faner uden tilgængeligt navn: 0.
+- Formularfelter uden label: 0 (15 rettet i denne fase: kopieringsformater, hurtig oprettelse, importtekst).
+- Dublerede id'er: 0.
+- Tekstkontrast under 4,5:1 for tekstfarverne på baggrundsfladerne: 0 i lys og mørk tilstand (`--text-3` i lys tilstand gjort mørkere: 4,25 → over 4,5).
+- Statusmarkeringer har altid tekst eller ikon ud over farve; `prefers-reduced-motion` og `forced-colors` respekteres.
+
+### Ikke gennemført
+
+Installation som app på iPhone (Safari → Føj til hjemmeskærm) og Android/Chrome skal afprøves på de rigtige enheder. Gennemgang med VoiceOver/NVDA.
+
 ## Fase 5 – Import, eksport og dubletter (13.12.2026)
 
 ### Automatiske tests (`test.html`)
