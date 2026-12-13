@@ -2855,13 +2855,21 @@ KK.ui = (() => {
       h('p', { class: 'muted small' }, `${ad.type} · ${ad.sti}`, h('br'), sync.sidstGemt ? `Seneste lagring: ${U.fmtTidspunkt(sync.sidstGemt.toISOString())}` : 'Ingen lagring i denne session.'),
       liste.length ? h('div', null, h('div', { class: 'h3' }, 'Ændringer, der ikke er gemt'), h('ul', { style: { margin: '0 0 6px', paddingLeft: '18px' } },
         [...grupper].map(([ark, navne]) => h('li', null, `${ark}: ${navne.length} ${navne.length === 1 ? 'række' : 'rækker'}`, navne.filter(Boolean).length ? ` (${navne.filter(Boolean).slice(0, 5).join(', ')})` : ''))))
-        : h('p', null, 'Alle ændringer er gemt i filen.'));
+        : h('p', null, 'Alle ændringer er gemt i filen. Du kan stadig gemme igen nu, fx før du lukker computeren.'),
+      h('p', { class: 'muted small' }, `Genvej: ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'Ctrl+S'}`));
     const knapper = [{ tekst: 'Download nødkopi', vaerdi: 'noed', ghost: true }];
-    if (liste.length) knapper.push({ tekst: ad.kanSkriveDirekte ? 'Gem nu' : 'Download fil', vaerdi: 'gem', primaer: true });
-    knapper.push({ tekst: 'Luk', vaerdi: null, primaer: !liste.length });
+    knapper.push({ tekst: 'Luk', vaerdi: null, ghost: true });
+    knapper.push({ tekst: ad.kanSkriveDirekte ? 'Gem nu' : 'Download fil', vaerdi: 'gem', primaer: true });
     const v = await dialog({ titel: 'Lagring', indhold, knapper });
     if (v === 'noed') sync.noedkopi();
-    if (v === 'gem') sync.gem({ tvungen: true });
+    if (v === 'gem') gemNu();
+  }
+  /** Gemmer straks – også når alt allerede er gemt (fx før man lukker computeren). */
+  async function gemNu() {
+    if (!sync.adapter) return;
+    const ok = await sync.gem({ tvungen: true });
+    if (ok && sync.adapter.kanSkriveDirekte) toast(`Gemt i filen kl. ${U.fmtTid(sync.sidstGemt || new Date())}`);
+    else if (!ok) toast(sync.besked || 'Filen kunne ikke gemmes. Se Lagring.', { fejl: true, ms: 6000 });
   }
   async function loesKonflikter(konflikter) {
     const navnFor = (k) => { const r = k.lokal || k.fjern; return k.ark === 'Kilder' ? r?.visningsnavn || M.visningsnavn(r) : r?.navn || r?.titel || r?.arbejdstitel || k.noegle; };
@@ -3032,6 +3040,7 @@ KK.ui = (() => {
       if (e.key === '/') { e.preventDefault(); KK.soegUI.palet(); }
     });
     document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's' && store.db && sync.adapter) { e.preventDefault(); gemNu(); return; }
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k' && store.db && sync.adapter) { e.preventDefault(); KK.soegUI.palet(); }
     });
     addEventListener('resize', U.debounce(() => { if (store.db && sync.adapter) renderTopbar(); }, 150));
@@ -3044,7 +3053,7 @@ KK.ui = (() => {
     visStart();
   }
 
-  return { start, render, planlaegRender, toast, dialog, bekraeft, fejlDialog, kopier, flydendeMenu, avatar, kontaktEtiket, UNDERTYPE, visStart, opretNy, efterAabning, gaaTil, loesKonflikter, diagnostik, statusTekst, get rute() { return rute; } };
+  return { start, gemNu, render, planlaegRender, toast, dialog, bekraeft, fejlDialog, kopier, flydendeMenu, avatar, kontaktEtiket, UNDERTYPE, visStart, opretNy, efterAabning, gaaTil, loesKonflikter, diagnostik, statusTekst, get rute() { return rute; } };
 })();
 
 document.addEventListener('DOMContentLoaded', () => KK.ui.start());
