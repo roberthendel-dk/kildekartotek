@@ -713,6 +713,190 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const ark of ['Indbakke', 'Kildeefterlysninger', 'Opfølgninger', 'Cases', 'Relationer']) eq(store.raekker(ark, { medSlettede: true }).length, 0, `${ark} efter sletning af demodata:`);
   });
 
+  /* ── Fase 5: import, eksport og dubletter ── */
+  const IM = KK.indlaes; const EK = KK.eksport; const FL = KK.flet;
+  const importer = (tb, tildeling = {}, fn) => { const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); IM.kvalitet(poster); IM.dubletter(poster); fn?.(poster); return { poster, res: IM.koer({ poster, tildeling, filnavn: tb.filnavn || 'test', format: tb.formatNavn || '' }) }; };
+  test('Import: CSV med anførselstegn, linjeskift, semikolon og Windows-tegnsæt', () => {
+    const r = IM.csv('Navn;Note\n"Hansen; Per";"Linje 1\nLinje 2 med ""citat"""\n', ';');
+    eq(r, [['Navn', 'Note'], ['Hansen; Per', 'Linje 1\nLinje 2 med "citat"']]);
+    eq(IM.gaetSeparator('a;b;c\n1;2,5;3\n4;5;6'), ';'); eq(IM.gaetSeparator('a,b\n1,2'), ','); eq(IM.gaetSeparator('a\tb\n1\t2'), '\t');
+    const cp = new Uint8Array([0x53, 0xf8, 0x72, 0x65, 0x6e, 0x20, 0xc6, 0x62, 0x6c, 0x65]);
+    eq(IM.dekod(cp), { tekst: 'Søren Æble', tegnsaet: 'windows-1252' });
+    eq(IM.dekod(new Uint8Array([0xef, 0xbb, 0xbf, 0xc3, 0xb8])).tekst, 'ø');
+  });
+  test('Import: vCard 2.1 med quoted-printable, 3.0 med foldede linjer og flere kontakter', () => {
+    const v = 'BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:J=C3=B8rgensen;S=C3=B8ren;Peter;;\r\nTEL;CELL;WORK:+45 20 30 40 50\r\nTEL;HOME:33 44 55 66\r\nEND:VCARD\r\n'
+      + 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:Østergaard;Anne;;;\r\nFN:Anne Østergaard\r\nORG:Strandby Kommune;Skole og Dagtilbud\r\nTITLE:Kontorchef\\, skoler\r\nEMAIL;TYPE=INTERNET,WORK:anne@strandby.example\r\nitem1.EMAIL;TYPE=INTERNET:anne.privat@example.org\r\nADR;TYPE=WORK:;;Rådhuspladsen 1;Strandby;;4000;Danmark\r\nNOTE:En meget lang note der er foldet over flere linjer fordi den er l\r\n ængere end 75 tegn\r\nCATEGORIES:Skoler,Budget\r\nEND:VCARD\r\n';
+    const tb = IM.fraTekst(v);
+    eq(tb.raekker.length, 2); eq(tb.format, 'vcard');
+    const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner));
+    eq([poster[0].fornavn, poster[0].mellemnavne, poster[0].efternavn], ['Søren', 'Peter', 'Jørgensen']);
+    eq(poster[0].telefoner.map((t) => [t.undertype, t.tilknytning]), [['mobil', 'arbejde'], ['fastnet', 'privat']]);
+    eq([poster[1].titel, poster[1].organisation, poster[1].afdeling], ['Kontorchef, skoler', 'Strandby Kommune', 'Skole og Dagtilbud']);
+    eq(poster[1].emails.map((e) => e.tilknytning), ['arbejde', 'andet']);
+    eq(poster[1].adr, { gade: 'Rådhuspladsen 1', postnr: '4000', by: 'Strandby', land: 'Danmark' });
+    ok(poster[1].noter[0].endsWith('længere end 75 tegn'), 'Foldet note forkert: ' + poster[1].noter[0]);
+    eq(poster[1].emneord, ['Skoler', 'Budget']);
+  });
+  test('Import: automatisk feltmatch for Outlook (engelsk og dansk) og Google med etiketkolonner', () => {
+    const navn = (kol) => IM.foreslaaMatch(kol).map((m) => m.maal);
+    eq(navn(['First Name', 'Middle Name', 'Last Name', 'Title', 'Company', 'Job Title', 'Mobile Phone', 'Home Phone', 'E-mail Address', 'Categories']), ['fornavn', 'mellemnavne', 'efternavn', '', 'organisation', 'titel', 'tlf:mobil|arbejde', 'tlf:fastnet|privat', 'mail:arbejde', 'emneord']);
+    eq(navn(['Fornavn', 'Efternavn', 'Firma', 'Stilling', 'Mobiltelefon', 'Mail-adresse']), ['fornavn', 'efternavn', 'organisation', 'titel', 'tlf:mobil|arbejde', 'mail:arbejde']);
+    const g = IM.fraTekst('First Name,Last Name,Organization Name,Phone 1 - Label,Phone 1 - Value,Phone 2 - Label,Phone 2 - Value,E-mail 1 - Label,E-mail 1 - Value,Labels\nMia,Holt,Dagbladet,Mobile,+45 21 22 23 24,Home,+45 31 32 33 34,* Home,mia@privat.example,* myContacts ::: Kultur\n');
+    eq(g.formatNavn, 'Google Kontakter CSV');
+    const p = IM.tilPoster(g, IM.foreslaaMatch(g.kolonner))[0];
+    eq(p.telefoner.map((t) => [t.vaerdi, t.undertype, t.tilknytning]), [['+45 21 22 23 24', 'mobil', 'andet'], ['+45 31 32 33 34', 'fastnet', 'privat']]);
+    eq(p.emails.map((e) => e.tilknytning), ['privat']); eq(p.emneord, ['Kultur']);
+  });
+  test('Import: nye, dubletter, ugyldige rækker og massetildeling (§25 trin 6–12)', () => {
+    demoKartotek();
+    const karim = kildeMed('Karim'); const ktlf = KK.kilder.kontakter(karim.id).find((c) => c.kanal === 'telefon');
+    const foer = store.raekker('Kilder').length;
+    const tb = IM.fraTekst(['Fornavn;Efternavn;Stilling;Firma;Mobil;Telefon (privat);E-mail;Kategorier',
+      'Mette;Bang;Lærer;Bøgeskolen;20 30 40 50;44 55 66 77;mette@boege.example;Folkeskole',
+      `Karim;Haddad;Pressechef;Strandby Kommune;${ktlf.vaerdi.replace(/\s/g, '')};;karim.ny@strandby.example;`,
+      ';;;;;;;x', 'Søren;Ulv;;;20304050;;;', 'Nina;Kold;;;12;;nina@@x;'].join('\n'));
+    const t = store.raekker('Kildetyper').find((x) => x.noegle === 'fagperson');
+    const { poster, res } = importer(tb, { typer: [t.id], emneord: ['Import 2026'], nySamling: 'Fra skolen' });
+    eq(poster.map((p) => p.handling), ['opret', 'tilfoej', 'spring', 'spring', 'opret'], 'Forkerte standardhandlinger.');
+    eq([res.oprettet.length, res.opdateret.length, res.sprunget], [2, 1, 2]);
+    eq(store.raekker('Kilder').length, foer + 2);
+    const m = store.raekker('Kilder').find((k) => k.efternavn === 'Bang');
+    ok(m.import_id === res.importId, 'Kilde ikke mærket med import');
+    const ks = KK.kilder.kontakter(m.id);
+    eq(ks.find((c) => c.vaerdi === '44 55 66 77').eksport_tilladt, 'nej', 'Privat nummer ikke markeret.');
+    ok(KK.kilder.typer(m.id).some((x) => x.id === t.id), 'Kildetype ikke tildelt');
+    eq(KK.kilder.emneord(m.id).map((e) => e.navn).sort(), ['Folkeskole', 'Import 2026']);
+    eq(KK.kilder.primaer(m.id).organisation, 'Bøgeskolen', 'Organisation ikke koblet.');
+    ok(KK.soeg.medlemmer(store.raekker('Samlinger').find((x) => x.navn === 'Fra skolen').id).includes(m.id), 'Ikke i samling');
+    ok(KK.kilder.kontakter(karim.id).some((c) => c.vaerdi === 'karim.ny@strandby.example'), 'Ny e-mail ikke føjet til eksisterende');
+    eq(store.hent('Kilder', karim.id).version, karim.version, 'Eksisterende kilde blev ændret.');
+    const nina = kildeMed('Nina');
+    ok(store.raekker('Noter').some((n) => n.objekt_id === nina.id && n.tekst.includes('nina@@x')) && store.raekker('Noter').some((n) => n.objekt_id === nina.id && n.tekst.includes('12')), 'Ugyldige oplysninger gik tabt');
+    const h = store.hent('Importhistorik', res.importId);
+    eq([h.antal_oprettet, h.antal_opdateret, h.antal_sprunget_over, h.status], ['2', '1', '2', 'gennemfoert']);
+  });
+  test('Import: sikker fortrydelse bevarer senere ændringer og fjerner resten', () => {
+    demoKartotek();
+    const karim = kildeMed('Karim'); const ktlf = KK.kilder.kontakter(karim.id).find((c) => c.kanal === 'telefon');
+    const tb = IM.fraTekst(['Fornavn,Efternavn,Mobil,E-mail', 'Aksel,Ager,11223344,aksel@x.example', 'Bodil,Bæk,55667788,', 'Carl,Corn,99887766,', `Karim,Haddad,${ktlf.vaerdi},karim.ny@x.example`].join('\n'));
+    const { res } = importer(tb, { nySamling: 'Testimport' });
+    const sid = store.raekker('Samlinger').find((x) => x.navn === 'Testimport').id;
+    store.aendr('Kilder', kildeMed('Bodil').id, { kommune: 'Strandby' });
+    KK.arbejde.registrerKontakt({ kilde_id: kildeMed('Carl').id, dato: '2026-12-10', emne: 'Ringede' });
+    const andreFoer = store.raekker('Kilder').filter((k) => !k.import_id).length;
+    const plan = IM.fortryd(res.importId);
+    eq(plan.bevaret, 2);
+    ok(!kildeMed('Aksel'), 'Uberørt importeret kilde blev ikke fjernet');
+    ok(kildeMed('Bodil') && kildeMed('Carl'), 'Ændret eller brugt kilde blev fjernet');
+    ok(KK.kilder.kontakter(kildeMed('Carl').id).length === 1, 'Bevaret kilde mistede sit nummer');
+    ok(!KK.kilder.kontakter(karim.id).some((c) => c.vaerdi === 'karim.ny@x.example'), 'Tilføjet e-mail blev ikke fjernet');
+    eq(store.raekker('Kilder').filter((k) => !k.import_id).length, andreFoer, 'Andre kilder blev berørt.');
+    ok(store.hent('Samlinger', sid), 'Samling med bevarede kilder blev slettet');
+    eq(store.hent('Importhistorik', res.importId).status, 'delvist_fortrudt');
+    let f = false; try { IM.fortryd('imp_findes_ikke'); } catch { f = true; } ok(f, 'Ukendt import kunne fortrydes');
+  });
+  test('Import: importprofil gemmes og genkendes', () => {
+    demoKartotek();
+    const tb = IM.fraTekst('Kolonne A;Kolonne B;Kolonne C\nLis;Lund;lis@x.example\n');
+    const match = [{ kol: 0, maal: 'fornavn' }, { kol: 1, maal: 'efternavn' }, { kol: 2, maal: 'mail:privat' }];
+    IM.gemProfil('Min eksport', tb, match, { emneord: ['Kultur'] });
+    const p = IM.passendeProfiler(tb)[0];
+    eq(p.navn, 'Min eksport'); eq(IM.profilMatch(p, tb), match); eq(IM.profilTildeling(p).emneord, ['Kultur']);
+  });
+  test('Eksport: vCard 3.0 er gyldigt, foldet, uden private oplysninger som standard og kan læses igen', () => {
+    demoKartotek();
+    const k = kildeMed('Anne-Marie');
+    store.opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k.id, kanal: 'telefon', undertype: 'mobil', tilknytning: 'privat', vaerdi: '+45 99 88 77 66', eksport_tilladt: 'nej' });
+    store.opret('Noter', { objekt_type: 'kilde', objekt_id: k.id, tekst: 'Fortrolig note', grundlag: 'ukendt' });
+    const ider = [k.id, kildeMed('Karim').id];
+    const v = EK.vcard(EK.data(ider, EK.standardValg()));
+    eq((v.match(/BEGIN:VCARD\r\nVERSION:3.0\r\n/g) || []).length, 2);
+    ok(v.includes('N:Kragelund;Anne-Marie;Holm;;') && v.includes('FN:Anne-Marie Holm Kragelund'), 'Navn forkert');
+    ok(!v.includes('99 88 77 66') && !v.includes('Fortrolig'), 'Private oplysninger eller noter kom med');
+    ok(v.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75), 'Linjer ikke foldet');
+    ok(!/[^\r]\n/.test(v), 'Ikke CRLF');
+    const med = EK.vcard(EK.data([k.id], { ...EK.standardValg(), privat: true, journalistisk: true }));
+    ok(med.includes('99 88 77 66') && med.includes('TEL;TYPE=CELL,HOME:') && med.includes('Fortrolig note'), 'Tilvalg virkede ikke');
+    const tb = IM.fraTekst(v);
+    const tilbage = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner));
+    eq(tilbage.map((p) => p.efternavn), ['Kragelund', 'Haddad']);
+    eq(tilbage[0].telefoner.length, KK.kilder.kontakter(k.id).filter((c) => c.kanal === 'telefon' && !EK.erPrivat(c)).length, 'Telefonnumre gik tabt ved rundtur.');
+    const v4 = EK.vcard(EK.data([k.id], EK.standardValg()), '4.0');
+    ok(v4.includes('VERSION:4.0') && /TEL;VALUE=uri;TYPE="cell,work"(;PREF=1)?:tel:\+45/.test(v4) && /UID:urn:uuid:[0-9a-f-]{36}/.test(v4), 'vCard 4.0 forkert');
+  });
+  test('Eksport: CSV beskytter mod formler, Outlook/Google-format, Excel og JSON uden noter som standard', async () => {
+    demoKartotek();
+    const k = kildeMed('Karim');
+    store.aendr('Kilder', k.id, { kaldenavn: '=HYPERLINK("http://x")' });
+    eq(EK.sikkerCelle('=1+1'), "'=1+1"); eq(EK.sikkerCelle('@SUM(A1)'), "'@SUM(A1)"); eq(EK.sikkerCelle('+45 20 30 40 50'), '+45 20 30 40 50'); eq(EK.sikkerCelle('-2+3'), "'-2+3");
+    const d = EK.data([k.id], EK.standardValg());
+    const o = EK.tabelOutlook(d); const csv = EK.csvTekst(o.kol, o.raekker);
+    ok(csv.startsWith('﻿First Name,Middle Name,Last Name,Nickname,Company'), 'Outlook-overskrift forkert');
+    ok(csv.includes(`"'=HYPERLINK(""http://x"")"`), 'Formel ikke neutraliseret');
+    const tb = IM.fraTekst(csv.slice(1));
+    const tilbage = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner))[0];
+    eq([tilbage.fornavn, tilbage.efternavn, tilbage.titel], ['Karim', 'Haddad', 'Pressechef']);
+    const g = EK.tabelGoogle(d); ok(g.kol.includes('Phone 1 - Value') && g.raekker[0].at(-1).startsWith('* myContacts'), 'Google-format forkert');
+    const ark = await KK.xlsx.laes(await EK.xlsx(d));
+    eq(ark[0].raekker[1][2], 'Haddad');
+    const am = kildeMed('Anne-Marie');
+    const j = JSON.parse(EK.json([am.id], EK.standardValg()));
+    eq(j.ark.Kilder.length, 1); ok(!j.ark.JournalistiskeProfiler && !j.ark.Kontakthistorik, 'Journalistiske data i JSON som standard');
+    ok(JSON.parse(EK.json([am.id], { ...EK.standardValg(), journalistisk: true })).ark.JournalistiskeProfiler.length > 0, 'Tilvalgt profil mangler');
+    const n = store.raekker('Eksportlog').length; EK.log('vcf3', 'test', 1, EK.standardValg()); eq(store.raekker('Eksportlog').length, n + 1);
+  });
+  test('Dubletter: begrundede par, og "ikke samme person" huskes (§26)', () => {
+    demoKartotek();
+    const ida = kildeMed('Ida'); const tlf = KK.kilder.kontakter(ida.id).find((c) => c.kanal === 'telefon');
+    const ny = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Ida', mellemnavne: 'Marie', efternavn: 'Winther', titel: '', organisation: '', telefoner: [{ vaerdi: tlf.vaerdi.replace(/\s/g, ''), type: 'mobil|privat' }], emails: [], typer: [], emneord: '' }));
+    const p = FL.par().find((x) => [x.a.id, x.b.id].includes(ny));
+    ok(p && p.grunde.includes('Samme telefonnummer') && p.grunde.includes('Samme navn uden mellemnavne'), `Forkert begrundelse: ${p?.grunde}`);
+    FL.ignorer(ida.id, ny);
+    ok(!FL.par().some((x) => [x.a.id, x.b.id].includes(ny)), 'Ignoreret par vises stadig');
+  });
+  test('Sammenfletning: felter vælges, alt tilknyttet flyttes, og intet dubleres eller peger på den fjernede (§26)', () => {
+    demoKartotek();
+    const a = kildeMed('Sofie'); const at = KK.kilder.kontakter(a.id).find((c) => c.kanal === 'telefon');
+    const bId = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Sofie', mellemnavne: '', efternavn: 'Lund-Berg', titel: 'Forælder', organisation: 'Bøgeskolens forældrekreds', telefoner: [{ vaerdi: at?.vaerdi || '11111111', type: 'mobil|privat' }, { vaerdi: '61 62 63 64', type: 'mobil|arbejde' }], emails: [{ vaerdi: 'sofie@ny.example', type: 'arbejde' }], typer: [], emneord: 'Skolelukninger' }));
+    store.aendr('Kilder', bId, { kommune: 'Vesterhavn' });
+    const c1 = store.raekker('Casekilder').find((r) => r.kilde_id === a.id);
+    if (c1) KK.arbejde.knytKildeTilCase(c1.case_id, bId, 'Dublet');
+    KK.arbejde.registrerKontakt({ kilde_id: bId, dato: '2026-12-11', emne: 'Fra B' });
+    KK.kilder.favoritter([a.id, bId], true);
+    KK.arbejde.gemRelation({ fra_type: 'kilde', fra_id: a.id, til_type: 'kilde', til_id: bId, relationstype: 'anbefalet_af' });
+    const s = FL.sammenlign(a.id, bId);
+    ok(s.forskelle.some((f) => f.felt === 'efternavn'), 'Efternavn ikke vist som forskel');
+    const r = FL.flet(a.id, bId, { efternavn: 'bevar', kommune: 'fjern' });
+    ok(!store.hent('Kilder', bId), 'Fjernet kilde findes stadig');
+    const nyA = store.hent('Kilder', a.id);
+    eq([nyA.efternavn, nyA.kommune], ['Lund', 'Vesterhavn']);
+    const ks = KK.kilder.kontakter(a.id);
+    eq(new Set(ks.filter((c) => c.kanal === 'telefon').map((c) => c.normaliseret)).size, ks.filter((c) => c.kanal === 'telefon').length, 'Ens numre findes to gange.');
+    ok(ks.some((c) => c.vaerdi === '61 62 63 64') && ks.some((c) => c.vaerdi === 'sofie@ny.example'), 'Numre eller e-mails gik tabt');
+    eq(ks.filter((c) => c.kanal === 'telefon' && c.primaer === 'ja').length, 1, 'Mere end ét primært nummer.');
+    ok(store.raekker('Kontakthistorik').some((x) => x.kilde_id === a.id && x.emne === 'Fra B'), 'Kontaktlog ikke flyttet');
+    if (c1) eq(store.raekker('Casekilder').filter((x) => x.case_id === c1.case_id && x.kilde_id === a.id).length, 1, 'Case-tilknytning dubleret.');
+    eq(store.raekker('Favoritter').filter((x) => x.objekt_id === a.id).length, 1, 'Favorit dubleret.');
+    ok(!store.raekker('Relationer').some((x) => x.fra_id === a.id && x.til_id === a.id), 'Relation til sig selv bevaret');
+    ok(KK.kilder.aliaser(a.id).some((x) => x.navn === 'Sofie Lund-Berg'), 'Det andet navn ikke gemt som alternativt navn');
+    ok(navneI(SG.soeg('Lund-Berg')).includes('Sofie'), 'Kilden findes ikke på det flettede navn');
+    for (const navn of KK.skema.navne) { if (KK.skema.ark[navn].kv || navn === 'Ændringslog') continue; for (const x of store.raekker(navn, { medSlettede: true })) for (const v of Object.values(x)) ok(v !== bId, `${navn} peger stadig på den fjernede kilde`); }
+    ok(r.raekker > 0, 'Intet blev flyttet');
+    ok(store.raekker('Ændringslog').some((l) => l.handling === 'flet' && l.raekke_id === a.id), 'Sammenfletning ikke logget');
+  });
+  test('Ydeevne: import af 2.000 kontakter', () => {
+    demoKartotek();
+    const linjer = ['Fornavn,Efternavn,Mobil,E-mail,Firma'];
+    for (let i = 0; i < 2000; i++) linjer.push(`Person${i},Efternavn${i % 50},${String(30000000 + i)},p${i}@x.example,Firma ${i % 40}`);
+    const t0 = performance.now();
+    const { res } = importer(IM.fraTekst(linjer.join('\n')));
+    const ms = performance.now() - t0;
+    eq(res.oprettet.length, 2000);
+    vis(`  Import af 2.000 kontakter: ${(ms / 1000).toFixed(1)} s`, true);
+    ok(ms < 20000, `Importen tog ${ms.toFixed(0)} ms`);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
