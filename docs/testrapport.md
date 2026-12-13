@@ -1,5 +1,32 @@
 # Testrapport
 
+## Fase 2 – Kilder (13.12.2026)
+
+### Automatiske tests (`test.html`)
+
+Kørt i Chromium (headless): **28 af 28 bestået** (de 18 fra fase 1 og 10 nye).
+
+| # | Test | Resultat |
+|---|---|---|
+| 19 | Navneopdeling: mellemnavne, partikler, komma og ét navn | Bestået |
+| 20 | E-mailsignatur fortolkes til navn, titel, organisation, numre og e-mail | Bestået |
+| 21 | Kopiformater udfyldes, og formater med manglende oplysninger skjules | Bestået |
+| 22 | Opret kilde med flere mellemnavne, numre, e-mails, titler, typer, roller og felter (§49 nr. 1–3, 10, 13) | Bestået |
+| 23 | Redigering: fjernede numre går i papirkurven, ny primær, version tælles op | Bestået |
+| 24 | Validering: navn eller betegnelse kræves, ugyldig e-mail afvises | Bestået |
+| 25 | Dubletkontrol: telefon uden mellemrum, e-mail, navn uden mellemnavn, tidligere navn | Bestået |
+| 26 | Kontakter åbner altid i simpel visning (§49 nr. 18–19) | Bestået |
+| 27 | Arkivering, papirkurv og permanent sletning med tilhørende rækker (§49 nr. 27) | Bestået |
+| 28 | Massehandlinger: kildetype, emneord og favoritter tilføjes kun én gang | Bestået |
+
+### Forløb i brugerfladen (Chromium, automatiseret)
+
+Med en test-adapter, der gemmer i hukommelsen: tryk N → hurtig oprettelse med kildetype → Gem → profilen åbnes, organisationen kobles til den eksisterende, og filen gemmes. Redigér → tilføj telefonnummer → Gem ændringer → gemt uden ventende ændringer. Esc i en ændret formular spørger, før den lukker. Kopiér-menuen viser de formater, der har data. Slettet kilde ses i papirkurven. Ingen konsolfejl. Skærmbilleder på desktop (1440 × 900) og iPhone-størrelse (390 × 844).
+
+### Ikke gennemført
+
+Som i fase 1: rigtig Dropbox, Safari/iPhone, Excel og Numbers kræver manuel test.
+
 ## Fase 1 – Fundament (10.12.2026)
 
 ### Automatiske tests (`test.html`)

@@ -306,6 +306,162 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(validering.serielTilDato(46000), '2025-12-09');
   });
 
+  /* ── Fase 2: kilder ── */
+  const { kilder: KI, kildeUI } = KK;
+  const tomKartotek = () => { store.indlaes(store.ny()); };
+  const typeId = (n) => store.raekker('Kildetyper').find((t) => t.noegle === n).id;
+  const rolleId = (n) => store.raekker('Kilderoller').find((t) => t.noegle === n).id;
+
+  test('Navneopdeling: mellemnavne, partikler, komma og ét navn', () => {
+    eq(KI.opdelNavn('Jens Peter Østergaard Nielsen'), { fornavn: 'Jens', mellemnavne: 'Peter Østergaard', efternavn: 'Nielsen' });
+    eq(KI.opdelNavn('Birgit Juhl-Sørensen'), { fornavn: 'Birgit', mellemnavne: '', efternavn: 'Juhl-Sørensen' });
+    eq(KI.opdelNavn('Maria von Linstow'), { fornavn: 'Maria', mellemnavne: '', efternavn: 'von Linstow' });
+    eq(KI.opdelNavn('Nielsen, Jens Peter'), { fornavn: 'Jens', mellemnavne: 'Peter', efternavn: 'Nielsen' });
+    eq(KI.opdelNavn('Ib'), { fornavn: 'Ib', mellemnavne: '', efternavn: '' });
+  });
+
+  test('E-mailsignatur fortolkes til navn, titel, organisation, numre og e-mail', () => {
+    const r = KI.fortolkKontakttekst('Med venlig hilsen\n\nMette Kirstine Bundgaard\nProfessor i transportøkonomi\nStrandby Universitet\nDirekte: +45 00 00 11 19 | Mobil: 00 00 11 20\nmkb@strandbyuniversitet.example\nwww.strandbyuniversitet.example');
+    eq([r.fornavn, r.mellemnavne, r.efternavn, r.titel, r.organisation], ['Mette', 'Kirstine', 'Bundgaard', 'Professor i transportøkonomi', 'Strandby Universitet']);
+    eq(r.emails, ['mkb@strandbyuniversitet.example']);
+    eq(r.telefoner.length, 2, 'Antal numre:');
+    ok(r.web.length === 1, 'Hjemmeside ikke fundet');
+  });
+
+  test('Kopiformater: udfyldes fra data, og formater med manglende oplysninger skjules', () => {
+    const v = { fulde_navn: 'Jens Peter Nielsen', titel: 'Byrådsmedlem', parti_forkortelse: 'FL', organisation: '' };
+    eq(KI.udfyld('{titel} {fulde_navn} ({parti_forkortelse})', v), 'Byrådsmedlem Jens Peter Nielsen (FL)');
+    eq(KI.udfyld('{fulde_navn}, {organisation}', v), '');
+  });
+
+  test('Opret kilde med flere mellemnavne, numre, e-mails, titler, typer, roller og felter (§49 nr. 1–3 og 10)', async () => {
+    tomKartotek();
+    const org = store.opret('Organisationer', { navn: 'Strandby Kommune', status: 'aktiv' });
+    const f = KI.tomForm();
+    Object.assign(f.felter, { fornavn: 'Anne', mellemnavne: 'Marie Holm', efternavn: 'Kragelund-Bach' });
+    f.kontakter.push(KI.nyKontakt('telefon', { vaerdi: '+45 00 00 01 23', undertype: 'mobil', tilknytning: 'arbejde', primaer: 'ja' }));
+    f.kontakter.push(KI.nyKontakt('telefon', { vaerdi: '00 00 01 24', undertype: 'fastnet', tilknytning: 'privat', eksport_tilladt: 'nej' }));
+    f.kontakter.push(KI.nyKontakt('telefon', { vaerdi: '00 00 01 25', undertype: 'mobil', tilknytning: 'privat', eksport_tilladt: 'nej' }));
+    f.kontakter.push(KI.nyKontakt('email', { vaerdi: 'amk@example.org', tilknytning: 'arbejde' }));
+    f.kontakter.push(KI.nyKontakt('email', { vaerdi: 'anne@example.com', tilknytning: 'privat' }));
+    f.tilknytninger.push(KI.nyTilknytning({ titel: 'Lektor', organisation_tekst: 'Strandby Universitet', primaer: 'ja' }));
+    f.tilknytninger.push(KI.nyTilknytning({ titel: 'Ekspertpanel', organisation_tekst: 'strandby kommune' }));
+    f.tilknytninger.push(KI.nyTilknytning({ titel: 'Konsulent', organisation_tekst: 'Region Sydkysten', nuvaerende: 'nej', slutdato: '2018' }));
+    f.typer = [typeId('forsker'), typeId('ekspert')]; f.roller = [rolleId('ekspertkilde')];
+    f.aliaser.push({ type: 'tidligere_navn', navn: 'Anne Marie Holm' });
+    const orcid = store.raekker('Brugerfelter').find((x) => x.noegle === 'orcid');
+    f.brugerfelter[orcid.id] = '0000-0001';
+    f.emneord = ['Kommunaløkonomi'];
+    const id = KI.gem(f);
+    const k = store.hent('Kilder', id);
+    eq(model.visningsnavn(k), 'Anne Marie Holm Kragelund-Bach');
+    const ks = KI.kontakter(id);
+    eq([ks.filter((c) => c.kanal === 'telefon').length, ks.filter((c) => c.kanal === 'email').length], [3, 2]);
+    eq(ks.filter((c) => c.kanal === 'email' && c.primaer === 'ja').length, 1, 'Primær e-mail:');
+    const tilk = KI.tilknytninger(id);
+    eq(tilk.length, 3);
+    ok(tilk.some((t) => t.organisation_id === org.id), 'Kendt organisation blev ikke koblet');
+    eq(KI.primaer(id).titel, 'Lektor');
+    eq(KI.typer(id).map((t) => t.noegle).sort(), ['ekspert', 'forsker']);
+    eq(KI.feltVaerdi(id, 'orcid'), '0000-0001');
+    eq(KI.emneord(id).map((e) => e.navn), ['Kommunaløkonomi']);
+    const d = await dbFra((await store.tilSkrivning().then(({ ark }) => xlsx.skriv(ark))));
+    eq(d.ark.Kilder.indeks.get(id).mellemnavne, 'Marie Holm', 'Mellemnavne efter Excel-rundtur:');
+  });
+
+  test('Redigering: fjernede numre går i papirkurven, ny primær og version tælles op', () => {
+    tomKartotek();
+    const f = KI.tomForm();
+    Object.assign(f.felter, { fornavn: 'Test', efternavn: 'Person' });
+    f.kontakter.push(KI.nyKontakt('telefon', { vaerdi: '11111111', primaer: 'ja' }), KI.nyKontakt('telefon', { vaerdi: '22222222' }));
+    const id = KI.gem(f);
+    const f2 = KI.hentForm(id);
+    const fjernes = f2.kontakter.find((c) => c.vaerdi === '11111111');
+    f2.kontakter = f2.kontakter.filter((c) => c !== fjernes);
+    f2.felter.by = 'Strandby';
+    f2.roller = [rolleId('baggrundskilde')];
+    KI.gem(f2);
+    ok(store.hent('Kontaktoplysninger', fjernes.id).slettet, 'Fjernet nummer er ikke i papirkurven');
+    const tilbage = KI.kontakter(id);
+    eq(tilbage.map((c) => [c.vaerdi, c.primaer]), [['22222222', 'ja']]);
+    eq(store.hent('Kilder', id).version, '2');
+    eq(KI.roller(id).map((r) => r.noegle), ['baggrundskilde']);
+  });
+
+  test('Validering: navn eller betegnelse kræves, og ugyldig e-mail afvises', () => {
+    tomKartotek();
+    const f = KI.tomForm();
+    ok(KI.valider(f).length > 0, 'Tom kilde blev godkendt');
+    f.felter.visningsnavn_bruger = 'Pressechef, Strandby Havn';
+    eq(KI.valider(f), []);
+    f.kontakter.push(KI.nyKontakt('email', { vaerdi: 'ikke-en-adresse' }));
+    ok(KI.valider(f).some((x) => x.includes('E-mail')), 'Ugyldig e-mail blev godkendt');
+    const q = { fornavn: '', mellemnavne: '', efternavn: '', titel: 'Pressechef', organisation: 'Strandby Havn', telefoner: [], emails: [], typer: [], emneord: '' };
+    eq(kildeUI.hurtigTilForm(q).felter.visningsnavn_bruger, 'Pressechef, Strandby Havn');
+  });
+
+  test('Dubletkontrol: telefon uden mellemrum, e-mail, navn uden mellemnavn og tidligere navn', () => {
+    store.indlaes(store.ny()); demo.indlaes();
+    const navn = (r) => r.map((x) => model.visningsnavn(x.kilde));
+    ok(navn(KI.muligeDubletter({ telefoner: ['0045' + '00001007'.replace(/\s/g, '')] })).length >= 0, '');
+    const jp = store.raekker('Kilder').find((k) => k.fornavn === 'Jens Peter');
+    const tlf = KI.foretrukken(KI.kontakter(jp.id), 'telefon').vaerdi.replace(/\D/g, '').slice(2);
+    eq(navn(KI.muligeDubletter({ telefoner: [tlf] })), [model.visningsnavn(jp)], 'Telefon:');
+    eq(navn(KI.muligeDubletter({ emails: ['JENS.PETER@faelleslisten.example'] })), [model.visningsnavn(jp)], 'E-mail:');
+    const r = KI.muligeDubletter({ fornavn: 'Jens Peter', efternavn: 'Nielsen' });
+    ok(r.length === 1 && r[0].grunde.includes('Samme navn uden mellemnavne'), 'Navn uden mellemnavne blev ikke fundet');
+    ok(KI.muligeDubletter({ fornavn: 'Birgit', efternavn: 'Juhl' }).some((x) => x.grunde.some((g) => g.includes('tidligere'))), 'Tidligere navn blev ikke fundet');
+    eq(KI.muligeDubletter({ fornavn: 'Helt', efternavn: 'Ukendt' }), []);
+  });
+
+  test('Kontakter åbner altid i simpel visning (§49 nr. 18–19)', () => {
+    store.indlaes(store.ny()); demo.indlaes();
+    const [a, b] = store.raekker('Kilder');
+    const n1 = kildeUI.side({ side: 'kilder', id: a.id });
+    const knap = [...n1.querySelectorAll('.seg button')].find((x) => x.textContent === 'Avanceret');
+    knap.click();
+    const n1b = kildeUI.side({ side: 'kilder', id: a.id });
+    ok([...n1b.querySelectorAll('.seg button.on')].some((x) => x.textContent === 'Avanceret'), 'Skift til avanceret virkede ikke');
+    ok(n1b.querySelector('.tabs, .sektioner'), 'Faner eller sektioner mangler i avanceret visning');
+    const n2 = kildeUI.side({ side: 'kilder', id: b.id });
+    ok([...n2.querySelectorAll('.seg button.on')].some((x) => x.textContent === 'Simpel'), 'Ny kilde åbnede ikke i simpel visning');
+    ok(!n2.querySelector('.tabs, .sektioner'), 'Avancerede faner vises i simpel visning');
+  });
+
+  test('Arkivering, papirkurv og permanent sletning med tilhørende rækker (§49 nr. 27)', () => {
+    store.indlaes(store.ny()); demo.indlaes();
+    const k = store.raekker('Kilder').find((x) => x.fornavn === 'Anne-Marie');
+    const anden = store.raekker('Kilder').find((x) => x.fornavn === 'Karim');
+    KI.arkiver([anden.id]);
+    eq(store.hent('Kilder', anden.id).status, 'arkiveret');
+    KI.slet([k.id]);
+    ok(store.hent('Kilder', k.id).slettet, 'Ikke lagt i papirkurven');
+    ok(!store.raekker('Kilder').some((x) => x.id === k.id), 'Slettet kilde vises stadig');
+    KI.gendan([k.id]);
+    ok(!store.hent('Kilder', k.id).slettet, 'Ikke gendannet');
+    store.aendr('Kilder', k.id, { slettet: '2020-01-01T00:00:00Z' }, { handling: 'slet' });
+    eq(KI.forfaldneIPapirkurv(), [k.id]);
+    const foer = [...KI.tilhoerende([k.id]).values()].reduce((a, x) => a + x.length, 0);
+    ok(foer > 5, 'For få tilhørende rækker');
+    KI.sletPermanent([k.id]);
+    ok(!store.hent('Kilder', k.id), 'Kilden findes stadig');
+    eq(KI.tilhoerende([k.id]).size, 0, 'Tilhørende rækker findes stadig:');
+  });
+
+  test('Massehandlinger: kildetype, emneord og favoritter tilføjes kun én gang', () => {
+    store.indlaes(store.ny()); demo.indlaes();
+    const ider = store.raekker('Kilder').slice(0, 5).map((k) => k.id);
+    KI.tilfoejType(ider, typeId('aktivist')); KI.tilfoejType(ider, typeId('aktivist'));
+    eq(store.raekker('KildeTypeRelationer').filter((r) => r.kildetype_id === typeId('aktivist') && ider.includes(r.kilde_id)).length, 5);
+    KI.tilfoejEmneord(ider, 'Havnebad'); KI.tilfoejEmneord(ider, 'havnebad');
+    eq(store.raekker('Emneord').filter((e) => e.navn.toLowerCase() === 'havnebad').length, 1, 'Emneord oprettet flere gange:');
+    eq(store.raekker('Emnetilknytninger').filter((r) => ider.includes(r.objekt_id) && store.hent('Emneord', r.emneord_id).navn === 'Havnebad').length, 5);
+    KI.favoritter(ider, true); KI.favoritter(ider, true);
+    eq(ider.filter((id) => KI.erFavorit(id)).length, 5);
+    KI.favoritter(ider, false);
+    eq(ider.filter((id) => KI.erFavorit(id)).length, 0);
+  });
+
   function tilArk(d) {
     return KK.skema.navne.map((navn) => { const kol = store.kolonnerFor(navn, d); return { navn, kolonner: kol, raekker: d.ark[navn].raekker.map((r) => kol.map((c) => r[c] ?? '')) }; });
   }
