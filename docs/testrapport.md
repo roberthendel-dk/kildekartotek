@@ -1,5 +1,17 @@
 # Testrapport
 
+## Version 1.2.0 – grupper i organisationer (13.12.2026)
+
+**73 af 73 automatiske tests består.** Nye tests:
+
+| Test | Resultat |
+|---|---|
+| Person knyttes til en oprettet organisation (også via andet navn) og kobles fra, når teksten ændres (1.1.1) | Bestået |
+| Gruppeforslag: borgmester, byrådsmedlem og udvalgsformand → Politikere; kontorchef, udvalgssekretær og rådgiver i en kommune → Administration; intet forslag i virksomheder eller for fx lærere. Bevidst tom gruppe bevares. Opdeling, egne grupper og filteret *Gruppe i organisation* | Bestået |
+| En 1.0-fil opgraderes nu gennem begge migreringer (skemaversion 1 → 3) uden bemærkninger | Bestået |
+
+Brugerfladeforløb (Chromium, 1440 × 900 og 390 × 844): Strandby Kommune viser kontaktpersonerne under *Politikere*, *Administration* og *Uden gruppe*. *Grupper …* retter grupperne for alle på én gang (fx en egen gruppe "Direktion"). *Vis i kildelisten* filtrerer til de tre politikere. I editoren foreslås gruppen, når titlen skrives. Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.1.0 – funktioner og myndigheder (13.12.2026)
 
 **71 af 71 automatiske tests består.** Nye tests:

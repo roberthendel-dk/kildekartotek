@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.2.0 – 13. december 2026
+
+### Grupper i organisationer – fx politikere og administration
+- Nyt felt **Gruppe** på personens titel og organisation (*Redigér → Titler og organisationer*). Vælg fx *Politikere*, *Administration*, *Ledelse* eller skriv en egen gruppe.
+- Gruppen foreslås, mens du skriver titlen: borgmester, byrådsmedlem, udvalgsformand m.fl. → *Politikere*. Direktører, chefer, konsulenter, sekretærer m.fl. i en kommune eller region → *Administration*. Er titlen tom, bruges kildetypen (politiker/embedsmand). Du kan altid overskrive forslaget.
+- Organisationssiden deler kontaktpersonerne op i grupper. **Grupper …** retter alle på én gang og foreslår grupper til dem, der ikke har en. Intet ændres, før du trykker *Gem grupper*.
+- **Vis i kildelisten** ved hver gruppe og et nyt filter *Gruppe i organisation*, fx alle politikere i Strandby Kommune.
+- Import foreslår grupper for nye personer. Demodata er delt op.
+- Skemaversion 3. Ældre filer opgraderes automatisk med backup først. Eksisterende personer får ingen gruppe, før du vælger det.
+
 ## 1.1.1 – 13. december 2026
 
 ### Knyt en person til en oprettet organisation

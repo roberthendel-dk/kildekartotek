@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.1.0 · skemaversion 2
+Kildekartotek 1.2.0 · skemaversion 3
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -194,6 +194,7 @@ Hjemmeside, hovednummer, pressetelefon, e-mails og adresse ligger i Kontaktoplys
 | `organisation_id` | `org_…` eller tom. |
 | `organisation_tekst` | Navn, hvis organisationen ikke er oprettet (hurtig oprettelse, import). |
 | `titel` · `afdeling` · `funktion` | |
+| `gruppe` | Gruppe i organisationen, fx "Politikere", "Administration", "Ledelse" eller en egen gruppe. Fri tekst. Tom = uden gruppe. Foreslås ud fra titel og kildetype. *Skemaversion 3.* |
 | `startdato` · `slutdato` | Ufuldstændige datoer tilladt. |
 | `nuvaerende` | `ja` / `nej` |
 | `primaer` | `ja` / `nej`. Højst én primær pr. kilde. Giver primær titel og organisation. |

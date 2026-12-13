@@ -1152,13 +1152,13 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 1, 'Migrering ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post/.test(x.besked)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 2, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe/.test(x.besked)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1181,6 +1181,34 @@ document.getElementById('app').addEventListener('load', async () => {
     f = KK.kilder.hentForm(sofie.id); f.tilknytninger[0].organisation_tekst = 'Forældrerådet'; KK.kilder.gem(f);
     const t = KK.kilder.tilknytninger(sofie.id)[0];
     eq([t.organisation_id || '', t.organisation_tekst], ['', 'Forældrerådet'], 'Ændret tekst blev stadig koblet til den gamle organisation.');
+  });
+
+  test('Grupper i organisationer: politikere og administration foreslås ud fra titel, kan filtreres og gemmes', () => {
+    demoKartotek();
+    const K = KK.kilder; const A = KK.arbejde;
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    const havn = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Havn');
+    eq([K.gaetGruppe('Borgmester', sk), K.gaetGruppe('Byrådsmedlem (V)', sk), K.gaetGruppe('Formand for Teknik- og Miljøudvalget', sk), K.gaetGruppe('Kontorchef, Skole og Dagtilbud', sk), K.gaetGruppe('Udvalgssekretær', sk), K.gaetGruppe('Borgmesterens særlige rådgiver', sk), K.gaetGruppe('Pressechef', havn), K.gaetGruppe('Lærer', sk), K.gaetGruppe('Regionsrådsmedlem', 'Region Sydkysten')],
+      ['Politikere', 'Politikere', 'Politikere', 'Administration', 'Administration', 'Administration', '', '', 'Politikere']);
+    const g = A.kontaktgrupper(sk.id);
+    eq(g.map((x) => x.gruppe), ['Politikere', 'Administration', ''], 'Demodata er ikke delt op');
+    ok(g[0].personer.some((x) => x.kilde.efternavn === 'Lind') && g[1].personer.some((x) => x.kilde.efternavn === 'Bach'), 'Forkert opdeling');
+    // Ny tilknytning uden gruppe får et forslag; en bevidst tom gruppe forbliver tom
+    const f = K.tomForm(); f.felter.fornavn = 'Test'; f.felter.efternavn = 'Testesen';
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Viceborgmester', organisation_tekst: 'Strandby Kommune', primaer: 'ja' }));
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Byrådsmedlem', organisation_tekst: 'Region Sydkysten', gruppe: '' }));
+    const id = K.gem(f);
+    eq(K.tilknytninger(id).map((t) => t.gruppe || '').sort(), ['', 'Politikere']);
+    // Bulk: forslag og gem
+    const t = K.tilknytninger(id).find((x) => x.organisation_id === sk.id);
+    A.saetGrupper([{ id: t.id, gruppe: '' }]);
+    ok(A.gruppeforslag(sk.id).some((x) => x.tilknytning.id === t.id && x.forslag === 'Politikere'), 'Intet forslag for personen uden gruppe');
+    eq(A.saetGrupper([{ id: t.id, gruppe: 'Udvalg for klima' }]), 1);
+    eq(A.kontaktgrupper(sk.id).map((x) => x.gruppe), ['Politikere', 'Administration', 'Udvalg for klima', '']);
+    // Filter: politikere i Strandby Kommune
+    const fl = { ...KK.soeg.TOMME_FILTRE(), organisation: [sk.id], gruppe: ['politikere'] };
+    const hits = KK.soeg.filtrer(store.raekker('Kilder'), fl).map((k) => k.efternavn).sort();
+    eq(hits, ['Al-Sayed', 'Lind', 'Nielsen'], 'Filter på gruppe forkert');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
