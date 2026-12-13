@@ -120,6 +120,8 @@ Fælles lagring på et webhotel (kravspecifikationens §34 C) findes ikke i vers
 10. **Forhåndsvisning:** Se hver kontakt, som den bliver lagt ind, og fravælg dem, du ikke vil have med.
 11–12. **Import og resultat:** Backup, import og resultat.
 
+**Myndigheder og funktioner:** Rækker uden personnavn, men med organisation – og rækker, hvor "navnet" er en myndighed eller funktion (fx "Aktindsigtspostkasse" / "Greve Kommune" eller firmaet "Københavns Vestegns Politi: Vagtchefen") – foreslås som funktioner. I forhåndsvisningen kan du skifte mellem *Importér som person* og *Importér som funktion* for hver kontakt.
+
 **Bemærk:** Outlooks "Home Phone" og privat e-mail markeres som private og eksporteres ikke som standard. Er det arbejdsnumre, så ret koblingen i trin 4–5.
 
 ### Fortryd en import

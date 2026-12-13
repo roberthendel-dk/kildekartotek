@@ -2,7 +2,7 @@
 
 **Dit journalistiske netværk.** Et kildekartotek til journalister, der er lige så enkelt som en kontaktbog, men har dybden fra et researchværktøj. Alle data ligger i én Excel-fil, som du selv ejer.
 
-Udviklet af RH · version 1.0.0 · 13. december 2026
+Udviklet af RH · version 1.1.0 · 13. december 2026
 
 **Appen:** https://roberthendel-dk.github.io/kildekartotek/
 
@@ -49,9 +49,9 @@ Tryk **?** i appen for tastaturgenveje.
 | `index.html` | Hele appen i én fil. Ingen eksterne biblioteker, ingen server, ingen database. |
 | `sw.js`, `manifest.webmanifest`, `ikoner/` | Installation som app. Service workeren cacher kun selve programmet. |
 | `robots.txt` | Beder søgemaskiner om ikke at indeksere siden. |
-| `eksempel/kildekartotek-eksempel.xlsx` | Eksempel på databasen med fiktive demodata (40 kilder i Strandby Kommune). |
+| `eksempel/kildekartotek-eksempel.xlsx` | Eksempel på databasen med fiktive demodata (40 personer og 4 funktioner i Strandby Kommune). |
 | `eksempel/kildekartotek-tom.xlsx` | Tom database med alle ark, kolonner og standardlister. |
-| `test.html` | 67 automatiske tests, der kører i browseren. Åbn den via en lokal server. |
+| `test.html` | 71 automatiske tests, der kører i browseren. Åbn den via en lokal server. |
 | `tests/fixtures/` | Testfiler med fiktive data. |
 | `docs/` | Dokumentation (se ovenfor). |
 | `mockups/` | Skitser fra fase 0. |
@@ -66,4 +66,4 @@ python3 -m http.server 8000
 
 ## Version
 
-1.0.0 – se [versionshistorikken](docs/versionshistorik.md).
+1.1.0 – se [versionshistorikken](docs/versionshistorik.md).

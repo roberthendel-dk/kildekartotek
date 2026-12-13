@@ -30,6 +30,16 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Registrér aldrig identiteten på kilder, der er lovet fortrolighed eller anonymitet.**
 
+### Myndigheder og funktioner
+Har du et nummer eller en adresse uden en bestemt person – fx politiets vagtchef, en pressetelefon, en aktindsigtspostkasse eller Arbejdstilsynets hovedmail – så opret den som **Myndighed / funktion** (vælg øverst i *Ny kilde*). Skriv organisationen og evt. funktionen; lad funktionen stå tom, hvis det er organisationens hovednummer eller -mail.
+
+En funktion kan have:
+- **Ring ikke i tidsrummet**, fx "06.30–07.30, 14.30–15.30 (vagtskifte)". Kortet viser det, og trykker du *Ring* i et af tidsrummene, spørger appen først.
+- **Bemanding og åbningstider**, fx "Døgnbemandet".
+- **Sikker post** på e-mailadresser.
+
+Funktioner står i kildelisten med et bygningsikon og samles på organisationens side under *Funktioner og hovedkontakter*, hvor du også kan oprette nye. Filtrér på *Kun funktioner og myndigheder* under **Filtre**. Felterne for tidsrum og bemanding findes også på personer under *Redigér → Tilgængelighed*.
+
 ### Kontaktkortet
 En kilde åbner altid i **simpel visning**: navn, titel, store knapper til **Ring**, **SMS** og **E-mail**, foretrukne nummer og e-mail, og **Kopiér** med færdige formater (fx "Byrådsmedlem Jens Peter Østergaard Nielsen (FL)").
 

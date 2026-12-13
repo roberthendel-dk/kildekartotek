@@ -1,5 +1,21 @@
 # Testrapport
 
+## Version 1.1.0 – funktioner og myndigheder (13.12.2026)
+
+**71 af 71 automatiske tests består.** Nye tests:
+
+| Test | Resultat |
+|---|---|
+| Funktion oprettes uden personnavn, får navnet "funktion, organisation", vises under organisationen og ikke som kontaktperson, findes i søgning og filter, og kan skiftes til person | Bestået |
+| "Ring ikke"-tidsrum genkendes i forskellige skrivemåder, også hen over midnat | Bestået |
+| Import genkender myndigheder og funktioner og kan skifte mellem person og funktion i forhåndsvisningen | Bestået |
+| Eksport som virksomhedskort (vCard 3.0/4.0, Outlook), vCard-rundtur, og en 1.0-fil opgraderes til skemaversion 2 uden bemærkninger i datakontrollen | Bestået |
+
+Brugerfladeforløb (Chromium, 1440 × 900 og 390 × 844): Ny funktion (Arbejdstilsynet, hovedpostkasse, sikker post) → kontaktkort med bygningsikon og organisationslink. Vagtchefen med uret sat til 14.45: rød advarsel "Ring ikke lige nu (14.30–15.30)", og Ring spørger først. Organisationssiden viser *Funktioner og hovedkontakter*. Alle tidligere forløb kørt igen. Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
+Brugerens egen Outlook-fil (207 kontakter, ikke i repoet): præcis de fire forventede rækker foreslås som funktioner (aktindsigtspostkasse, Arbejdstilsynet, presseafdeling og vagtchef), ingen personer fejlagtigt.
+
+
 ## Version 1.0.0 – samlet resultat (13.12.2026)
 
 **67 af 67 automatiske tests består** (`test.html` i Chromium via Playwright). Alle brugerfladeforløb fra fase 2–6 er kørt igen i 1440 × 900 og 390 × 844 uden konsolfejl. Den automatiske tilgængelighedsgennemgang finder 0 fejl.

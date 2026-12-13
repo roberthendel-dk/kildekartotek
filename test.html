@@ -814,7 +814,8 @@ document.getElementById('app').addEventListener('load', async () => {
     const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); const k = IM.kvalitet(poster); IM.dubletter(poster);
     eq(k.fejl, 0, 'Rækker blev afvist.');
     eq([poster[0].navn, poster[0].titel, poster[0].organisation, poster[0].telefoner[0].undertype], ['Ada Ager', 'Medlem af Kommunalbestyrelsen', 'Strandby Kommune', 'mobil']);
-    eq([poster[1].navn, poster[1].noter[0]], ['Strandby Politi: Vagtchefen', 'Ring ikke ved vagtskifte:\n\nKl. 06.30 - 07.30\nKl. 14.30 - 15.30']);
+    eq([poster[1].kildeart, poster[1].funktion, poster[1].organisation], ['funktion', 'Vagtchefen', 'Strandby Politi']);
+    eq([poster[1].navn, poster[1].noter[0]], ['Vagtchefen, Strandby Politi', 'Ring ikke ved vagtskifte:\n\nKl. 06.30 - 07.30\nKl. 14.30 - 15.30']);
     eq([poster[2].titel, poster[2].padr.gade], ['Kommunikationsansvarlig', 'Vej 1']);
     eq([poster[3].handling, poster[3].navn], ['opret', 'kontakt@kommune.example']);
     eq([poster[4].telefoner[0].tilknytning, poster[4].web], ['privat', ['https://cille.example']]);
@@ -1081,6 +1082,85 @@ document.getElementById('app').addEventListener('load', async () => {
     const l = store.raekker('Ændringslog'); l[0].tidspunkt = gl.toISOString();
     const n = l.length;
     eq(KK.ui.rydAendringslog(), 1); eq(store.raekker('Ændringslog').length, n - 1);
+  });
+
+  /* ── Version 1.1: funktioner – myndigheder uden en bestemt person ── */
+  test('Funktion: oprettes uden personnavn, får navn efter funktion og organisation og vises under organisationen', () => {
+    demoKartotek();
+    const pol = store.raekker('Organisationer').find((o) => o.navn === 'Sydkystens Politi');
+    const q = { ...{ kildeart: 'funktion', funktion: 'Døgnvagt', organisation: 'Sydkystens Politi', ring_ikke: '06.30–07.30', bemanding: 'Døgnbemandet' }, fornavn: '', mellemnavne: '', efternavn: '', titel: '', telefoner: [{ vaerdi: '00 00 30 99', type: 'fastnet|arbejde' }], emails: [{ vaerdi: 'vagt@politi.example', type: 'arbejde', sikker: true }], typer: [], emneord: '' };
+    const id = KK.kilder.gem(KK.kildeUI.hurtigTilForm(q));
+    const k = store.hent('Kilder', id);
+    eq([k.kildeart, k.funktion, k.fornavn || '', model.visningsnavn(k)], ['funktion', 'Døgnvagt', '', 'Døgnvagt, Sydkystens Politi']);
+    eq(KK.kilder.primaer(id).organisation, 'Sydkystens Politi');
+    ok(KK.kilder.kontakter(id).some((c) => c.kanal === 'email' && c.sikker_post === 'ja'), 'Sikker post ikke gemt');
+    ok(KK.kilder.funktionerFor(pol.id).some((x) => x.id === id), 'Funktionen vises ikke under organisationen');
+    ok(!KK.arbejde.kontaktpersoner(pol.id).nuvaerende.some((x) => x.kilde.id === id), 'Funktionen står som kontaktperson');
+    ok(navneI(SG.soeg('døgnvagt politi')).includes(undefined) || SG.soeg('døgnvagt politi', { typer: ['kilde'] })[0]?.id === id, 'Funktionen findes ikke ved søgning');
+    eq(SG.filtrer(store.raekker('Kilder'), { ...SG.TOMME_FILTRE(), kildeart: 'funktion' }).every((x) => x.kildeart === 'funktion'), true);
+    ok(!SG.filtrer(store.raekker('Kilder'), { ...SG.TOMME_FILTRE(), kildeart: 'person' }).some((x) => x.id === id), 'Personfilter viser funktioner');
+    let f = false; try { KK.kilder.gem(KK.kildeUI.hurtigTilForm({ ...q, funktion: '', organisation: '' })); } catch { f = true; } ok(f, 'Funktion uden funktion og organisation blev gemt');
+    const d = KK.kilder.hentForm(id); d.felter.kildeart = 'person'; d.felter.fornavn = 'Ole'; d.felter.efternavn = 'Vagt'; KK.kilder.gem(d);
+    eq([store.hent('Kilder', id).kildeart || '', model.visningsnavn(store.hent('Kilder', id))], ['', 'Ole Vagt'], 'Skift til person virker ikke.');
+  });
+  test('Funktion: "ring ikke"-tidsrum genkendes, også hen over midnat', () => {
+    const K = KK.kilder;
+    eq(K.tidsrum('Kl. 06.30 - 07.30, 14.30–15.30 og 22.30 til 23.30').map((t) => t.tekst), ['06.30–07.30', '14.30–15.30', '22.30–23.30']);
+    const k = { ring_ikke: '06.30–07.30, 23.00-01.00' };
+    const kl = (t, m) => { const d = new Date(2026, 11, 13, t, m); return K.ringIkkeNu(k, d)?.tekst || null; };
+    eq([kl(6, 45), kl(7, 30), kl(12, 0), kl(23, 30), kl(0, 30), kl(1, 0)], ['06.30–07.30', null, null, '23.00–01.00', '23.00–01.00', null]);
+  });
+  test('Funktion: import genkender myndigheder og funktioner og kan skifte til person i forhåndsvisningen', () => {
+    demoKartotek();
+    const IM = KK.indlaes;
+    const tb = IM.fraTekst(['First Name,Middle Name,Last Name,Company,Job Title,E-mail Address,Business Phone,Notes',
+      'Aktindsigtspostkasse,,Greve Kommune,Greve Kommune,,aktind@greve.example,,',
+      'Arbejdstilsynet,,,,,at@at.example,,',
+      'Københavns Vestegns Politi,,Presseafdelingen,Københavns Vestegns Politi: Pressetelefon,,presse@politi.example,+45 40 26 37 04,',
+      ',,,Københavns Vestegns Politi: Vagtchefen,,,+4550850044,Ring ikke ved vagtskifte',
+      'Lars,,Andersen,Københavns Vestegns Politi,Kommunikationsansvarlig,lan@politi.example,,',
+      'Søren,,Kirkegaard,,,sk@x.example,,'].join('\n'));
+    const p = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); IM.kvalitet(p); IM.dubletter(p);
+    eq(p.map((x) => [x.kildeart || 'person', x.funktion || '', x.organisation || '']), [
+      ['funktion', 'Aktindsigtspostkasse', 'Greve Kommune'], ['funktion', '', 'Arbejdstilsynet'], ['funktion', 'Presseafdelingen', 'Københavns Vestegns Politi'],
+      ['funktion', 'Vagtchefen', 'Københavns Vestegns Politi'], ['person', '', 'Københavns Vestegns Politi'], ['person', '', '']]);
+    eq(p.filter((x) => x.fejl.length).length, 0, 'Funktioner blev afvist.');
+    IM.skiftArt(p[0], 'person');
+    eq([p[0].kildeart || '', p[0].fornavn, p[0].efternavn], ['', 'Aktindsigtspostkasse', 'Greve Kommune']);
+    IM.skiftArt(p[0], 'funktion');
+    eq([p[0].kildeart, p[0].funktion], ['funktion', 'Aktindsigtspostkasse']);
+    eq(IM.forhaandsvis(p[3]).kildeart, 'funktion');
+    const res = IM.koer({ poster: p });
+    const vagt = store.raekker('Kilder').find((k) => k.funktion === 'Vagtchefen');
+    eq(model.visningsnavn(vagt), 'Vagtchefen, Københavns Vestegns Politi');
+    eq(res.oprettet.length, 6);
+    ok(store.raekker('Kilder').some((k) => k.kildeart === 'funktion' && model.visningsnavn(k) === 'Arbejdstilsynet'), 'Arbejdstilsynet ikke oprettet som funktion');
+  });
+  test('Funktion: eksport som virksomhedskort, og ældre filer opgraderes uden bemærkninger', async () => {
+    demoKartotek();
+    const EK = KK.eksport;
+    const vagt = store.raekker('Kilder').find((k) => k.funktion === 'Vagtchef');
+    const v3 = EK.vcard(EK.data([vagt.id], EK.standardValg()));
+    ok(v3.includes('N:;;;;') && v3.includes('X-ABShowAs:COMPANY') && v3.includes('ORG:Sydkystens Politi') && v3.includes('TITLE:Vagtchef') && v3.includes('Ring ikke: 06.30'), 'vCard 3.0 for funktion forkert');
+    ok(EK.vcard(EK.data([vagt.id], EK.standardValg()), '4.0').includes('KIND:org'), 'vCard 4.0 mangler KIND:org');
+    const o = EK.tabelOutlook(EK.data([vagt.id], EK.standardValg()));
+    eq([o.raekker[0][o.kol.indexOf('First Name')], o.raekker[0][o.kol.indexOf('Company')], o.raekker[0][o.kol.indexOf('Job Title')]], ['', 'Sydkystens Politi', 'Vagtchef']);
+    const tb = KK.indlaes.fraTekst(v3); const pp = KK.indlaes.tilPoster(tb, KK.indlaes.foreslaaMatch(tb.kolonner));
+    eq([pp[0].kildeart, pp[0].funktion, pp[0].organisation], ['funktion', 'Vagtchef', 'Sydkystens Politi'], 'Funktion overlevede ikke vCard-rundtur.');
+    // Version 1.0-fil: uden de nye kolonner og med skemaversion 1
+    const { bytes } = await sync.serialiser();
+    const ark = await xlsx.laes(bytes);
+    const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
+    for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
+    fjern('Kontaktoplysninger', 'sikker_post');
+    const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
+    const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
+    const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
+    const { d, rapport, migreringer } = await sync.fortolk(gammel);
+    eq(migreringer.length, 1, 'Migrering ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post/.test(x.besked)), 'Datakontrollen klager over de nye kolonner');
+    KK.migrering.koer(d, migreringer);
+    ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

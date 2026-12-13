@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.1.0 – 13. december 2026
+
+### Myndigheder og funktioner uden en person
+- Ny slags kontakt: **funktion** – et nummer eller en adresse hos en myndighed eller organisation uden en bestemt person, fx politiets vagtchef, en pressetelefon, en aktindsigtspostkasse eller Arbejdstilsynets hovedmail.
+- Vælg *Person* eller *Myndighed / funktion*, når du opretter eller redigerer. En funktion har funktion (med standardforslag), organisation, numre, e-mails, tidsrum hvor man ikke må ringe, bemanding/åbningstider og markering af sikker post.
+- Kontaktkortet viser bemanding og advarer, når man ikke må ringe – og spørger, før der ringes i et forbudt tidsrum.
+- Organisationssiden viser *Funktioner og hovedkontakter* med direkte Ring- og E-mail-knapper og en knap til at oprette en ny funktion. Funktioner står ikke blandt kontaktpersonerne.
+- Kildelisten kan filtreres på personer eller funktioner, og funktioner vises med et bygningsikon.
+- Import genkender myndigheder og funktioner (fx "Københavns Vestegns Politi: Vagtchefen", "Aktindsigtspostkasse / Greve Kommune", "Arbejdstilsynet") og foreslår dem som funktioner. Det kan ændres pr. kontakt i forhåndsvisningen.
+- Eksport: funktioner bliver virksomhedskort i vCard (Apple Kontakter, Outlook og Google). Tidsrum og bemanding kommer med i noten.
+- Statistikkens kildebredde tæller kun personer.
+- Skemaversion 2. Filer fra 1.0 opgraderes automatisk med backup først.
+
 ## 1.0.0 – 13. december 2026
 
 Første færdige version. Én bruger, data i én Excel-fil på computeren eller i Dropbox.
@@ -9,7 +22,7 @@ Første færdige version. Én bruger, data i én Excel-fil på computeren eller 
 ### Fase 7 – Samlet test og levering
 - Accepttest af alle 27 scenarier i kravspecifikationens §49 (se `testrapport.md`).
 - Ændringsloggen ryddes nu automatisk efter den valgte slettefrist (*Indstillinger → Papirkurv → Historik*).
-- Eksempelfiler: `eksempel/kildekartotek-eksempel.xlsx` (fiktive demodata) og `eksempel/kildekartotek-tom.xlsx`.
+- Eksempelfiler: `eksempel/kildekartotek-eksempel.xlsx` (fiktive demodata, også funktioner) og `eksempel/kildekartotek-tom.xlsx`.
 - Vejledninger, sikkerhedsbeskrivelse, brugervejledning, tastaturoversigt og liste over kendte begrænsninger.
 
 ### Fase 6 – Statistik, vedligeholdelse, tastatur, app og tilgængelighed

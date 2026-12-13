@@ -864,6 +864,23 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
   .stat-gitter { grid-template-columns: 1fr; }
 }
 @media (forced-colors: active) { .hb-fyld, .sd-soejle { background: CanvasText; } }
+
+/* ── Funktioner (myndigheder uden en person) ── */
+.av.funktion { border-radius: 10px; background: var(--surface-3); color: var(--text-2); }
+.av.funktion svg { width: 55%; height: 55%; }
+.art-valg { margin-bottom: 14px; width: 100%; display: flex; }
+.art-valg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.art-valg svg { width: 15px; height: 15px; }
+.tag.funktion-tag { margin-left: 8px; vertical-align: middle; background: var(--surface-3); color: var(--text-2); }
+.note-warn.nu { background: var(--danger-soft); }
+.note-warn.nu svg { color: var(--danger); }
+.note-info { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin-top: 10px; border-radius: var(--radius); background: var(--accent-soft); font-size: 13.5px; }
+.note-info svg { color: var(--accent-text); margin-top: 2px; flex: none; }
+.mini.sikker { display: inline-flex; align-items: center; gap: 3px; color: var(--success); }
+.mini.sikker svg { width: 12px; height: 12px; }
+.funk-raekke { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); padding-right: 10px; }
+.funk-raekke:last-child { border-bottom: 0; }
+.funk-raekke .lrow { flex: 1; min-width: 0; border-bottom: 0; }
 </style>
 </head>
 <body>
@@ -889,7 +906,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.0.0';
+KK.VERSION = '1.1.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1077,13 +1094,13 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 1;
+  const SKEMAVERSION = 2;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
-    def('Kilder', 'kil_', 'fornavn mellemnavne efternavn kaldenavn visningsnavn_bruger visningsnavn sorteringsnavn by kommune region land geografi_note sprog kontaktbetingelser oensker_genkontakt foelsom status synlighed ejer_id ansvarlig_journalist_id seneste_kontakt seneste_anvendelse', { afledt: ['visningsnavn', 'sorteringsnavn', 'seneste_kontakt', 'seneste_anvendelse'] }),
+    def('Kilder', 'kil_', 'fornavn mellemnavne efternavn kaldenavn visningsnavn_bruger visningsnavn sorteringsnavn by kommune region land geografi_note sprog kontaktbetingelser oensker_genkontakt foelsom status synlighed ejer_id ansvarlig_journalist_id seneste_kontakt seneste_anvendelse kildeart funktion ring_ikke bemanding', { afledt: ['visningsnavn', 'sorteringsnavn', 'seneste_kontakt', 'seneste_anvendelse'] }),
     def('Navnealiaser', 'ali_', 'objekt_type objekt_id type navn gyldig_til note'),
-    def('Kontaktoplysninger', 'kon_', 'objekt_type objekt_id kanal undertype tilknytning betegnelse vaerdi landekode normaliseret adresse_gade adresse_postnr adresse_by adresse_land primaer sms status verificeret_dato kildehenvisning bemaerkning synlighed eksport_tilladt sortering', { afledt: ['normaliseret'] }),
+    def('Kontaktoplysninger', 'kon_', 'objekt_type objekt_id kanal undertype tilknytning betegnelse vaerdi landekode normaliseret adresse_gade adresse_postnr adresse_by adresse_land primaer sms status verificeret_dato kildehenvisning bemaerkning synlighed eksport_tilladt sortering sikker_post', { afledt: ['normaliseret'] }),
     def('Organisationer', 'org_', 'navn organisationstype forkortelse cvr overordnet_id geografisk_omraade kommune region land aabningstider presseberedskab presserum_url dagsorden_url noter status synlighed'),
     def('Organisationstilknytninger', 'til_', 'kilde_id organisation_id organisation_tekst titel afdeling funktion startdato slutdato nuvaerende primaer dokumentation verificeret_dato'),
     def('Kildetyper', 'typ_', 'noegle navn beskrivelse aktiv sortering'),
@@ -1148,7 +1165,7 @@ KK.skema = (() => {
     '*.aftale_anonymitet': JN, '*.aftale_citat': JN, '*.aftale_baggrund': JN,
     '*.objekt_type': Object.keys(TYPE_ARK), '*.fra_type': ['kilde', 'organisation', 'case'], '*.til_type': ['kilde', 'organisation', 'case'],
     '*.grundlag': ['verificeret', 'kildens_oplysninger', 'journalistens_observation', 'ukendt'],
-    'Kilder.status': ['aktiv', 'arkiveret'], 'Organisationer.status': ['aktiv', 'arkiveret'],
+    'Kilder.status': ['aktiv', 'arkiveret'], 'Kilder.kildeart': ['person', 'funktion'], '*.sikker_post': JN, 'Organisationer.status': ['aktiv', 'arkiveret'],
     'Navnealiaser.type': ['tidligere_navn', 'alternativ_stavemaade', 'kaldenavn', 'forkortelse', 'andet'],
     'Kontaktoplysninger.kanal': ['telefon', 'email', 'web', 'social', 'adresse', 'andet'],
     'Kontaktoplysninger.tilknytning': ['arbejde', 'privat', 'andet'],
@@ -1188,6 +1205,7 @@ KK.skema = (() => {
     relationstype: ['Ansat hos', 'Tidligere ansat hos', 'Medlem af', 'Formand for', 'Bestyrelsesmedlem i', 'Anbefalet af', 'Pressemedarbejder for', 'Kontaktperson for', 'Tilknyttet case'],
     interviewform: ['Telefon', 'Fysisk', 'Video', 'E-mail', 'Skriftligt', 'Andet'],
     kontaktkategori: ['LinkedIn', 'Facebook', 'Instagram', 'X', 'Bluesky', 'Threads', 'Mastodon', 'TikTok', 'Signal', 'WhatsApp'],
+    funktion: ['Vagtchef', 'Døgnvagt', 'Pressetelefon', 'Presseafdeling', 'Kommunikationsafdeling', 'Aktindsigt', 'Hovedpostkasse', 'Hovednummer', 'Omstilling', 'Sekretariat', 'Borgerservice', 'Kundeservice', 'Redaktion', 'Vagthavende'],
     indbakketype: ['Læsertip', 'Potentiel kilde', 'Interessant person', 'Kontaktoplysninger', 'Signatur', 'Henvisning', 'Link', 'Mulig case'],
   };
   // Dynamiske kildefelter (§13): [nøgle, navn, felttype, kildetyper, gruppe]
@@ -1453,6 +1471,7 @@ KK.model = (() => {
   function visningsnavn(k) {
     if (!k) return '';
     if (k.visningsnavn_bruger) return k.visningsnavn_bruger;
+    if (k.kildeart === 'funktion') return k.visningsnavn || k.funktion || 'Unavngivet funktion';
     const n = [k.fornavn, k.mellemnavne, k.efternavn].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
     return n || 'Unavngivet kilde';
   }
@@ -1488,8 +1507,15 @@ KK.model = (() => {
     const max = (m, k, d) => { if (k && d && (!m.has(k) || m.get(k) < d)) m.set(k, d); };
     for (const r of A.Kontakthistorik.raekker) if (!r.slettet) { max(senesteKontakt, r.kilde_id, r.dato); max(caseKontakt, r.case_id, r.dato); }
     for (const r of A.Kildeanvendelse.raekker) if (!r.slettet) max(senesteAnv, r.kilde_id, r.dato);
+    // Funktioner hedder "funktion, organisation" (fx "Vagtchef, Sydkystens Politi")
+    const orgFor = new Map();
+    for (const t of A.Organisationstilknytninger.raekker) {
+      if (t.slettet || t.nuvaerende === 'nej') continue;
+      const navn = (t.organisation_id && A.Organisationer.indeks.get(t.organisation_id)?.navn) || t.organisation_tekst || '';
+      if (navn && (!orgFor.has(t.kilde_id) || t.primaer === 'ja')) orgFor.set(t.kilde_id, navn);
+    }
     for (const k of A.Kilder.raekker) {
-      sæt(k, 'visningsnavn', visningsnavn(k));
+      sæt(k, 'visningsnavn', k.kildeart === 'funktion' && !k.visningsnavn_bruger ? ([k.funktion, orgFor.get(k.id)].filter(Boolean).join(', ') || 'Unavngivet funktion') : visningsnavn(k));
       sæt(k, 'sorteringsnavn', sorteringsnavn(k));
       sæt(k, 'seneste_kontakt', senesteKontakt.get(k.id) || '');
       sæt(k, 'seneste_anvendelse', senesteAnv.get(k.id) || '');
@@ -1651,7 +1677,7 @@ KK.store = (() => {
     const a = db.ark[ark];
     a.raekker.push(r); a.indeks.set(r.id, r); marker(ark, r.id);
     if (!udenLog && !def.log) log('opret', ark, r.id);
-    if (!udsatAfled && ['Kilder', 'Kontaktoplysninger', 'Emneord', 'Kontakthistorik', 'Kildeanvendelse'].includes(ark)) KK.model.afled(db);
+    if (!udsatAfled && ['Kilder', 'Kontaktoplysninger', 'Emneord', 'Kontakthistorik', 'Kildeanvendelse', 'Organisationstilknytninger', 'Organisationer'].includes(ark)) KK.model.afled(db);
     notify('aendring');
     return r;
   }
@@ -1864,14 +1890,36 @@ KK.validering = (() => {
 /* ── KK.migrering: skemaversioner ────────────────────────────────── */
 KK.migrering = (() => {
   // Migreringer: { fra: n, beskrivelse, koer(db) } – tilføjer kun, sletter aldrig.
-  const MIGRERINGER = [];
+  const MIGRERINGER = [
+    {
+      fra: 1, beskrivelse: 'Funktioner og myndigheder uden en person: kildeart, funktion, ring ikke, bemanding og sikker post (version 1.1)',
+      nyeKolonner: { Kilder: ['kildeart', 'funktion', 'ring_ikke', 'bemanding'], Kontaktoplysninger: ['sikker_post'] },
+      koer(d) {
+        const U = KK.util; const t = U.nu();
+        const a = d.ark.Kategorier;
+        const har = new Set(a.raekker.filter((r) => r.liste === 'funktion').map((r) => r.noegle));
+        KK.skema.KATEGORIER.funktion.forEach((n, i) => {
+          const noegle = U.slug(n); if (har.has(noegle)) return;
+          const r = { id: 'kat_' + U.ulid(), oprettet: t, aendret: t, version: '1', liste: 'funktion', noegle, navn: n, aktiv: 'ja', sortering: String(i + 1) };
+          a.raekker.push(r); a.indeks.set(r.id, r);
+        });
+      },
+    },
+  ];
+  /** Fjerner bemærkninger om kolonner, som en kommende migrering selv tilføjer. */
+  function skjulNyeKolonner(d, liste) {
+    for (const m of liste) for (const [ark, kol] of Object.entries(m.nyeKolonner || {})) {
+      for (const x of d.info.manglendeKol.filter((y) => y.ark === ark)) x.kolonner = x.kolonner.filter((k) => !kol.includes(k));
+    }
+    d.info.manglendeKol = d.info.manglendeKol.filter((x) => x.kolonner.length);
+  }
   function tjek(d) {
     const v = Number(d.ark.Metadata.indeks.get('skemaversion')?.vaerdi || KK.skema.SKEMAVERSION);
     if (v > KK.skema.SKEMAVERSION) throw new KKFejl(`Filen er lavet med en nyere version af Kildekartotek (skemaversion ${v}). Opdatér siden, eller brug den nyeste version af appen.`);
     return MIGRERINGER.filter((m) => m.fra >= v);
   }
   function koer(d, liste) { for (const m of liste) m.koer(d); }
-  return { tjek, koer, MIGRERINGER };
+  return { tjek, koer, skjulNyeKolonner, MIGRERINGER };
 })();
 
 /* ── KK.lager: lagringsadaptere ──────────────────────────────────── */
@@ -2176,6 +2224,7 @@ KK.sync = (() => {
     const d = store.fraXlsx(raa);
     if (!d.info.erKildekartotek) throw new KKFejl('Filen ligner ikke en Kildekartotek-fil (arkene Kilder og Metadata mangler). Vælg en anden fil, eller opret en ny. Kontakter fra andre programmer importeres under Import og eksport.', { aarsag: 'forkert-fil' });
     const migreringer = KK.migrering.tjek(d);
+    KK.migrering.skjulNyeKolonner(d, migreringer);
     const rapport = KK.validering.kontroller(d);
     const summer = await store.kontrolsummer(d);
     const meta = d.ark.Metadata.indeks;
@@ -2578,6 +2627,17 @@ KK.demo = (() => {
       opret('Relationer', { fra_type: 'kilde', fra_id: K(4), til_type: 'organisation', til_id: org.fl, relationstype: 'medlem_af', verificering: 'verificeret', kildehenvisning: 'Partiets hjemmeside' });
       opret('Relationer', { fra_type: 'kilde', fra_id: K(3), til_type: 'organisation', til_id: org.sk, relationstype: 'pressemedarbejder_for', verificering: 'verificeret' });
       opret('Relationer', { fra_type: 'kilde', fra_id: K(32), til_type: 'kilde', til_id: K(5), relationstype: 'anbefalet_af', beskrivelse: 'Anbefalede Birgit Juhl-Sørensen som kilde', verificering: 'ikke_verificeret' });
+      // Funktioner: myndigheder og organisationer uden en bestemt person
+      const funk = (funktion, orgK, felter, kontakter) => {
+        const k = opret('Kilder', { kildeart: 'funktion', funktion, status: 'aktiv', synlighed: 'faelles', land: 'DK', kommune: 'Strandby', ejer_id: bru, ansvarlig_journalist_id: bru, ...felter });
+        opret('Organisationstilknytninger', { kilde_id: k.id, organisation_id: org[orgK], nuvaerende: 'ja', primaer: 'ja' });
+        kontakter.forEach(([kanal, vaerdi, ekstra], i) => opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k.id, kanal, vaerdi, undertype: kanal === 'telefon' ? 'fastnet' : '', tilknytning: 'arbejde', primaer: i === 0 || !kontakter.slice(0, i).some((x) => x[0] === kanal) ? 'ja' : 'nej', status: 'aktiv', eksport_tilladt: 'ja', sms: kanal === 'telefon' ? 'nej' : '', ...(ekstra || {}) }));
+        return k;
+      };
+      funk('Vagtchef', 'pol', { ring_ikke: '06.30–07.30, 14.30–15.30, 22.30–23.30 (vagtskifte)', bemanding: 'Døgnbemandet' }, [['telefon', '+45 00 00 30 00', { betegnelse: 'Vagtchef' }]]);
+      funk('Pressetelefon', 'pol', { bemanding: 'Hverdage 7–22, weekend 9–17' }, [['telefon', '+45 00 00 30 10', { betegnelse: 'Pressetelefon' }], ['email', 'presse@sydkystenspoliti.example']]);
+      funk('Aktindsigt', 'sk', { bemanding: 'Svar inden for 7 arbejdsdage' }, [['email', 'aktindsigt@strandbykommune.example', { sikker_post: 'ja' }]]);
+      funk('', 'sk', { bemanding: 'Hverdage 8–15, fredag 8–13' }, [['telefon', '+45 00 00 10 00', { betegnelse: 'Hovednummer' }], ['email', 'post@strandbykommune.example', { sikker_post: 'ja' }]]);
       // Indbakke og kildeefterlysninger
       opret('Indbakke', { type: 'potentiel_kilde', titel: 'Lærer fra Bøgeskolen skrev på Facebook om klassestørrelser', tekst: 'Hedder vist Mette. Skrev i gruppen "Forældre i Strandby".', status: 'ny', bruger_id: bru });
       opret('Indbakke', { type: 'tip', titel: 'Tip: Havnebadet lukker måske igen i sommer', url: 'https://sydkystenavis.example/tip/havnebad', status: 'ny', bruger_id: bru });
@@ -2698,7 +2758,7 @@ KK.ui = (() => {
     if (k.kanal === 'adresse') return 'Adresse' + t;
     return 'Kontakt';
   }
-  const avatar = (k, cls = '') => h('div', { class: `av ${cls}`, style: { '--h': String(U.hue(k.id)) }, 'aria-hidden': 'true' }, k.fornavn && k.efternavn && !k.visningsnavn_bruger ? (k.fornavn[0] + k.efternavn[0]).toUpperCase() : U.initialer(M.visningsnavn(k)));
+  const avatar = (k, cls = '') => h('div', { class: `av ${cls}${k.kildeart === 'funktion' ? ' funktion' : ''}`, style: { '--h': String(U.hue(k.id)) }, 'aria-hidden': 'true' }, k.kildeart === 'funktion' ? ic('building') : k.fornavn && k.efternavn && !k.visningsnavn_bruger ? (k.fornavn[0] + k.efternavn[0]).toUpperCase() : U.initialer(M.visningsnavn(k)));
 
   /* ── Navigation ── */
   const MENU = [
@@ -3300,6 +3360,22 @@ KK.kilder = (() => {
     return String(skabelon).replace(/\{(\w+)\}/g, (_, n) => v[n] || '').replace(/[ \t]+/g, ' ').trim();
   }
 
+  /* Tidsrum, hvor man ikke må ringe: "06.30–07.30, 14.30-15.30" → [{fra, til, tekst}] i minutter */
+  function tidsrum(tekst) {
+    const ud = []; const re = /(\d{1,2})[.:](\d{2})\s*(?:-|–|—|til)\s*(\d{1,2})[.:](\d{2})/g; let m;
+    while ((m = re.exec(String(tekst || '')))) { const fra = +m[1] * 60 + +m[2]; const til = +m[3] * 60 + +m[4]; if (fra < 1440 && til <= 1440) ud.push({ fra, til, tekst: `${m[1].padStart(2, '0')}.${m[2]}–${m[3].padStart(2, '0')}.${m[4]}` }); }
+    return ud;
+  }
+  /** Returnerer tidsrummet, hvis man lige nu ikke må ringe til kilden. */
+  function ringIkkeNu(k, nu = new Date()) {
+    const min = nu.getHours() * 60 + nu.getMinutes();
+    return tidsrum(k?.ring_ikke).find((t) => (t.fra <= t.til ? min >= t.fra && min < t.til : min >= t.fra || min < t.til)) || null;
+  }
+  /** Funktioner (kontakter uden en person) hos en organisation. */
+  function funktionerFor(orgId) {
+    return store.raekker('Organisationstilknytninger').filter((t) => t.organisation_id === orgId && t.nuvaerende !== 'nej').map((t) => store.hent('Kilder', t.kilde_id)).filter((k, i, l) => k && !k.slettet && k.kildeart === 'funktion' && l.indexOf(k) === i).sort((a, b) => M.visningsnavn(a).localeCompare(M.visningsnavn(b), 'da'));
+  }
+
   /* Dubletkontrol (§26) */
   function muligeDubletter({ fornavn = '', mellemnavne = '', efternavn = '', telefoner = [], emails = [] }, udenId = null) {
     const res = new Map();
@@ -3329,8 +3405,8 @@ KK.kilder = (() => {
   }
 
   /* Formular ↔ data */
-  const KILDEFELTER = ['fornavn', 'mellemnavne', 'efternavn', 'kaldenavn', 'visningsnavn_bruger', 'by', 'kommune', 'region', 'land', 'geografi_note', 'sprog', 'kontaktbetingelser', 'oensker_genkontakt', 'foelsom', 'status', 'synlighed'];
-  const KONTAKTFELTER = ['kanal', 'undertype', 'tilknytning', 'betegnelse', 'vaerdi', 'landekode', 'adresse_gade', 'adresse_postnr', 'adresse_by', 'adresse_land', 'primaer', 'sms', 'status', 'verificeret_dato', 'kildehenvisning', 'bemaerkning', 'eksport_tilladt'];
+  const KILDEFELTER = ['fornavn', 'mellemnavne', 'efternavn', 'kaldenavn', 'visningsnavn_bruger', 'by', 'kommune', 'region', 'land', 'geografi_note', 'sprog', 'kontaktbetingelser', 'oensker_genkontakt', 'foelsom', 'status', 'synlighed', 'kildeart', 'funktion', 'ring_ikke', 'bemanding'];
+  const KONTAKTFELTER = ['kanal', 'undertype', 'tilknytning', 'betegnelse', 'vaerdi', 'landekode', 'adresse_gade', 'adresse_postnr', 'adresse_by', 'adresse_land', 'primaer', 'sms', 'status', 'verificeret_dato', 'kildehenvisning', 'bemaerkning', 'eksport_tilladt', 'sikker_post'];
   const TILKNYTNINGSFELTER = ['organisation_tekst', 'titel', 'afdeling', 'funktion', 'startdato', 'slutdato', 'nuvaerende', 'primaer', 'dokumentation', 'verificeret_dato'];
   const nyKontakt = (kanal = 'telefon', o = {}) => ({ kanal, undertype: kanal === 'telefon' ? 'mobil' : '', tilknytning: 'arbejde', vaerdi: '', landekode: kanal === 'telefon' ? store.hentKV('Indstillinger', 'standard_landekode') || '+45' : '', status: 'aktiv', sms: kanal === 'telefon' ? 'ukendt' : '', eksport_tilladt: 'ja', primaer: 'nej', ...o });
   const nyTilknytning = (o = {}) => ({ organisation_tekst: '', titel: '', nuvaerende: 'ja', primaer: 'nej', ...o });
@@ -3355,10 +3431,16 @@ KK.kilder = (() => {
     return f;
   }
   /** Fejl, der forhindrer lagring (tomt array = ok). */
+  const erFunktion = (k) => k?.kildeart === 'funktion' || k?.felter?.kildeart === 'funktion';
   function valider(f) {
     const fejl = [];
-    const navn = [f.felter.fornavn, f.felter.mellemnavne, f.felter.efternavn, f.felter.visningsnavn_bruger].some((x) => String(x || '').trim());
-    if (!navn) fejl.push('Skriv mindst et navn eller en midlertidig betegnelse.');
+    if (erFunktion(f)) {
+      const org = f.tilknytninger.some((t) => String(t.organisation_tekst || '').trim());
+      if (!String(f.felter.funktion || '').trim() && !org && !String(f.felter.visningsnavn_bruger || '').trim()) fejl.push('Skriv en funktion eller en organisation, fx "Vagtchef" hos "Sydkystens Politi".');
+    } else {
+      const navn = [f.felter.fornavn, f.felter.mellemnavne, f.felter.efternavn, f.felter.visningsnavn_bruger].some((x) => String(x || '').trim());
+      if (!navn) fejl.push('Skriv mindst et navn eller en midlertidig betegnelse.');
+    }
     for (const c of f.kontakter) {
       const v = String(c.vaerdi || '').trim();
       if (!v && c.kanal !== 'adresse') continue;
@@ -3390,7 +3472,8 @@ KK.kilder = (() => {
     if (fejl.length) throw new KKFejl(fejl.join(' '));
     return store.batch(() => {
       const felter = { ...f.felter };
-      if (!felter.fornavn && !felter.efternavn && !felter.visningsnavn_bruger) felter.visningsnavn_bruger = f.felter.mellemnavne;
+      if (erFunktion(f)) { Object.assign(felter, { kildeart: 'funktion', fornavn: '', mellemnavne: '', efternavn: '', kaldenavn: '' }); }
+      else { felter.kildeart = ''; felter.funktion = ''; if (!felter.fornavn && !felter.efternavn && !felter.visningsnavn_bruger) felter.visningsnavn_bruger = f.felter.mellemnavne; }
       let id = f.id;
       if (id) store.aendr('Kilder', id, felter);
       else id = store.opret('Kilder', { ...felter, ejer_id: store.brugerId, ansvarlig_journalist_id: store.brugerId }).id;
@@ -3517,7 +3600,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -3589,6 +3672,8 @@ KK.soeg = (() => {
         ff.push({ l: nu ? 'Titel' : 'Tidligere titel', tekst: t.titel, v: nu ? 50 : 35 });
         ff.push({ l: nu ? 'Organisation' : 'Tidligere organisation', tekst: [K.orgNavn(t), t.afdeling].filter(Boolean).join(' · '), v: nu ? 50 : 35 });
       }
+      if (k.kildeart === 'funktion') ff.push({ l: 'Funktion', tekst: [k.funktion, 'funktion myndighed'].filter(Boolean).join(' '), v: 80 });
+      if (k.bemanding || k.ring_ikke) ff.push({ l: 'Tilgængelighed', tekst: [k.bemanding, k.ring_ikke].filter(Boolean).join(' · '), v: 10 });
       ff.push({ l: 'Geografi', tekst: [k.by, k.kommune, k.region, k.geografi_note].filter(Boolean).join(' · '), v: 30 });
       ff.push({ l: 'Kildetype', tekst: K.typer(k.id).map((t) => t.navn).join(', '), v: 40 });
       ff.push({ l: 'Kilderolle', tekst: K.roller(k.id).map((t) => t.navn).join(', '), v: 40 });
@@ -3743,7 +3828,7 @@ KK.soeg = (() => {
   }
 
   /* ── Filtre (§22) ── */
-  const TOMME_FILTRE = () => ({ kildetype: [], kilderolle: [], stofomraade: [], emneord: [], kommune: [], region: [], land: [], organisation: [], sprog: [], samling: [], favorit: false, medTelefon: false, medEmail: false, genkontakt: false, foelsom: '', medvirket: '', harCase: '', synlighed: '', kontakt: '', kontaktDage: '', opdateretDage: '', uverificeret: false });
+  const TOMME_FILTRE = () => ({ kildetype: [], kilderolle: [], stofomraade: [], emneord: [], kommune: [], region: [], land: [], organisation: [], sprog: [], samling: [], favorit: false, medTelefon: false, medEmail: false, genkontakt: false, foelsom: '', medvirket: '', harCase: '', synlighed: '', kontakt: '', kontaktDage: '', opdateretDage: '', uverificeret: false, kildeart: '' });
   function aktiveFiltre(f) { return Object.entries(f || {}).filter(([, v]) => (Array.isArray(v) ? v.length : !!v)).length; }
   function filtrer(kilder, f) {
     if (!f || !aktiveFiltre(f)) return kilder;
@@ -3757,6 +3842,8 @@ KK.soeg = (() => {
     const foer = (dage) => new Date(iDag - Number(dage) * 86400000).toISOString().slice(0, 10);
     const har = (liste, vaerdier) => !vaerdier.length || liste.some((x) => vaerdier.includes(x));
     return kilder.filter((k) => {
+      if (f.kildeart === 'funktion' && k.kildeart !== 'funktion') return false;
+      if (f.kildeart === 'person' && k.kildeart === 'funktion') return false;
       if (f.kildetype.length && !har((I.typer.get(k.id) || []).map((r) => r.kildetype_id), f.kildetype)) return false;
       if (f.kilderolle.length && !har((I.roller.get(k.id) || []).map((r) => r.kilderolle_id), f.kilderolle)) return false;
       if (f.emneord.length && !har((I.emner.get(k.id) || []).map((r) => r.emneord_id), f.emneord)) return false;
@@ -4152,7 +4239,7 @@ KK.kildeUI = (() => {
     const pop = h('div', { class: 'hv-pop card', role: 'dialog', 'aria-label': `Hurtigvisning: ${M.visningsnavn(k)}` },
       h('div', { class: 'top' }, ui().avatar(k, 'm'), h('div', { style: { flex: '1', minWidth: 0 } }, h('div', { class: 'nm' }, M.visningsnavn(k)), h('div', { class: 'muted small' }, [titelLinje(k), p.organisation].filter(Boolean).join(' · '))), h('button', { class: 'icon-btn', 'aria-label': 'Luk', onclick: luk }, ic('x'))),
       h('div', { style: { marginTop: '10px' } }, linje('phone', t?.vaerdi || 'Intet telefonnummer', t && `tel:${M.telLink(t)}`, 'nummer'), linje('mail', m?.vaerdi || 'Ingen e-mail', m && `mailto:${m.vaerdi}`, 'e-mail')),
-      h('div', { class: 'btns' }, t && h('a', { class: 'btn primary sm', href: `tel:${M.telLink(t)}` }, ic('phone'), 'Ring'), m && h('a', { class: 'btn sm', href: `mailto:${m.vaerdi}` }, ic('mail'), 'E-mail'), h('a', { class: 'btn sm', href: href(k.id), onclick: () => luk() }, 'Åbn profil', ic('chevr'))));
+      h('div', { class: 'btns' }, t && h('a', { class: 'btn primary sm', href: `tel:${M.telLink(t)}`, onclick: ringVagt(k, `tel:${M.telLink(t)}`) }, ic('phone'), 'Ring'), m && h('a', { class: 'btn sm', href: `mailto:${m.vaerdi}` }, ic('mail'), 'E-mail'), h('a', { class: 'btn sm', href: href(k.id), onclick: () => luk() }, 'Åbn profil', ic('chevr'))));
     document.body.append(pop);
     const r = (placering || anker).getBoundingClientRect();
     const w = pop.offsetWidth;
@@ -4181,7 +4268,11 @@ KK.kildeUI = (() => {
       k.slettet && h('div', { class: 'banner fejl' }, ic('trash', 'l'), h('div', { class: 't' }, `Kilden ligger i papirkurven (slettet ${U.fmtDato(k.slettet)}).`), h('button', { class: 'btn sm', onclick: () => { K.gendan([k.id]); ui().toast('Kilden er gendannet'); } }, 'Gendan')),
       k.status === 'arkiveret' && !k.slettet && h('div', { class: 'banner info' }, ic('folder', 'l'), h('div', { class: 't' }, 'Kilden er arkiveret og vises ikke i almindelige lister.'), h('button', { class: 'btn sm', onclick: () => { K.arkiver([k.id], false); ui().toast('Kilden er genaktiveret'); } }, 'Genaktivér')),
       h('div', { class: 'p-head' }, ui().avatar(k, profil.avanceret ? 'm' : 'l'),
-        h('div', { class: 'who' }, h('h2', { class: 'p-name' }, M.visningsnavn(k), k.foelsom === 'ja' && h('span', { class: 'tag foelsom', title: 'Markeret som følsom' }, 'Følsom')),
+        k.kildeart === 'funktion'
+          ? h('div', { class: 'who' }, h('h2', { class: 'p-name' }, k.visningsnavn_bruger || k.funktion || p.organisation || M.visningsnavn(k), h('span', { class: 'tag funktion-tag' }, 'Funktion')),
+            p.organisation && h('div', { class: 'p-title' }, (() => { const t = K.tilknytninger(k.id).find((x) => x.primaer === 'ja') || K.tilknytninger(k.id)[0]; return t?.organisation_id ? h('a', { href: `#/organisationer/${encodeURIComponent(t.organisation_id)}` }, p.organisation) : p.organisation; })()),
+            (p.afdeling || p.overordnet) && h('div', { class: 'p-org' }, [p.afdeling, p.overordnet].filter(Boolean).join(' · ')))
+          : h('div', { class: 'who' }, h('h2', { class: 'p-name' }, M.visningsnavn(k), k.foelsom === 'ja' && h('span', { class: 'tag foelsom', title: 'Markeret som følsom' }, 'Følsom')),
           tl && h('div', { class: 'p-title' }, tl), p.organisation && h('div', { class: 'p-org' }, [p.afdeling, p.organisation, p.overordnet].filter(Boolean).join(' · '))),
         h('div', { class: 'p-tools' },
           !k.slettet && h('button', { class: 'btn sm registrer', 'aria-haspopup': 'menu', onclick: (e) => KK.arbejdeUI.registrerMenu(e.currentTarget, k.id) }, ic('plus'), 'Registrér', ic('chevd')),
@@ -4201,7 +4292,7 @@ KK.kildeUI = (() => {
 
   function kontaktRaekke(c, alle) {
     let vaerdi;
-    if (c.kanal === 'telefon') vaerdi = h('a', { href: `tel:${M.telLink(c)}`, class: 'tnum' }, c.vaerdi);
+    if (c.kanal === 'telefon') { const kk = store.hent('Kilder', c.objekt_id); vaerdi = h('a', { href: `tel:${M.telLink(c)}`, class: 'tnum', onclick: c.objekt_type === 'kilde' && kk ? ringVagt(kk, `tel:${M.telLink(c)}`) : null }, c.vaerdi); }
     else if (c.kanal === 'email') vaerdi = h('a', { href: `mailto:${c.vaerdi}` }, c.vaerdi);
     else if (c.kanal === 'web' || c.kanal === 'social') { const url = /^https?:\/\//i.test(c.vaerdi) ? c.vaerdi : `https://${c.vaerdi}`; vaerdi = /^https?:\/\/[^\s]+$/i.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, c.vaerdi) : h('span', null, c.vaerdi); }
     else if (c.kanal === 'adresse') vaerdi = h('span', null, [c.adresse_gade, [c.adresse_postnr, c.adresse_by].filter(Boolean).join(' '), c.adresse_land].filter(Boolean).join(', ') || c.vaerdi);
@@ -4210,6 +4301,7 @@ KK.kildeUI = (() => {
     return h('div', { class: 'crow' },
       h('div', { class: 'k' }, ui().kontaktEtiket(c), c.primaer === 'ja' && alle.filter((x) => x.kanal === c.kanal).length > 1 && h('span', { class: 'lbl-sub' }, 'Foretrukket')),
       h('div', { class: 'v' }, vaerdi,
+        c.sikker_post === 'ja' && h('span', { class: 'mini sikker' }, ic('shield'), 'Sikker post'),
         c.eksport_tilladt === 'nej' && h('span', { class: 'mini' }, 'Privat · eksporteres ikke'),
         c.status === 'foraeldet' && h('span', { class: 'mini adv' }, 'Muligvis forældet'),
         c.bemaerkning && h('div', { class: 'mini blok' }, c.bemaerkning)),
@@ -4233,11 +4325,14 @@ KK.kildeUI = (() => {
     const alle = K.kontakter(k.id);
     const tlf = K.foretrukken(alle, 'telefon'); const mail = K.foretrukken(alle, 'email');
     const vist = profil.alle ? alle : [tlf, mail].filter(Boolean);
-    const knap = (link, ikon, tekst) => link ? h('a', { class: 'act', href: link }, ic(ikon, 'xl'), tekst) : h('span', { class: 'act inaktiv', 'aria-disabled': 'true' }, ic(ikon, 'xl'), tekst);
+    const knap = (link, ikon, tekst) => link ? h('a', { class: 'act', href: link, onclick: ikon === 'phone' ? ringVagt(k, link) : null }, ic(ikon, 'xl'), tekst) : h('span', { class: 'act inaktiv', 'aria-disabled': 'true' }, ic(ikon, 'xl'), tekst);
+    const nu = K.ringIkkeNu(k);
     return h('div', null,
       h('div', { class: 'p-actions' }, knap(tlf && `tel:${M.telLink(tlf)}`, 'phone', 'Ring'), knap(tlf && tlf.sms !== 'nej' && `sms:${M.telLink(tlf)}`, 'sms', 'SMS'), knap(mail && `mailto:${mail.vaerdi}`, 'mail', 'E-mail')),
       vist.length ? h('div', { class: 'card' }, vist.map((c) => kontaktRaekke(c, alle))) : h('div', { class: 'card tom' }, 'Ingen kontaktoplysninger. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); redigerKilde(k.id, 'kontakt'); } }, 'Tilføj')),
       (alle.length > vist.length || profil.alle) && alle.length > 1 && h('button', { class: 'more-link btn ghost sm', onclick: () => { profil.alle = !profil.alle; ui().render(); } }, ic(profil.alle ? 'chevr' : 'chevd'), profil.alle ? 'Vis færre kontaktoplysninger' : `Vis alle kontaktoplysninger (${alle.length})`),
+      k.ring_ikke && h('div', { class: 'note-warn' + (nu ? ' nu' : ''), role: nu ? 'alert' : null }, ic(nu ? 'alert' : 'info'), h('div', null, h('strong', null, nu ? `Ring ikke lige nu (${nu.tekst}). ` : 'Ring ikke: '), k.ring_ikke)),
+      k.bemanding && h('div', { class: 'note-info' }, ic('calendar'), h('div', null, h('strong', null, 'Bemanding: '), k.bemanding)),
       k.kontaktbetingelser && h('div', { class: 'note-warn' }, ic('info'), h('div', null, h('strong', null, 'Kontaktbetingelser: '), k.kontaktbetingelser)),
       h('div', { class: 'sec-actions' },
         h('button', { class: 'btn sm', 'aria-haspopup': 'menu', onclick: (e) => ui().flydendeMenu(e.currentTarget, kopiPunkter(k)) }, ic('copy'), 'Kopiér', ic('chevd')),
@@ -4430,16 +4525,33 @@ KK.kildeUI = (() => {
   const ulukketBekraeft = async () => ui().bekraeft('Luk uden at gemme?', 'Dine ændringer i formularen går tabt.', { ja: 'Luk uden at gemme', fare: true });
 
   /* ── Hurtig oprettelse (§41) ── */
+  /** Advarer, hvis man trykker Ring i et tidsrum, hvor man ikke må ringe. */
+  const ringVagt = (k, link) => async (e) => {
+    const t = K.ringIkkeNu(k);
+    if (!t) return;
+    e.preventDefault();
+    if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${t.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = link;
+  };
+  /** Vælger mellem person og funktion (myndighed eller organisation uden en bestemt person). */
+  function artValg(vaerdi, skift) {
+    const funk = vaerdi === 'funktion';
+    return h('div', { class: 'seg art-valg', role: 'group', 'aria-label': 'Slags kontakt' },
+      h('button', { type: 'button', class: funk ? '' : 'on', 'aria-pressed': String(!funk), onclick: () => funk && skift('') }, ic('user'), 'Person'),
+      h('button', { type: 'button', class: funk ? 'on' : '', 'aria-pressed': String(funk), onclick: () => !funk && skift('funktion') }, ic('building'), 'Myndighed / funktion'));
+  }
+  const datalisteFunktion = () => h('datalist', { id: 'dl-funktion' }, store.raekker('Kategorier').filter((c) => c.liste === 'funktion' && c.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0)).map((c) => h('option', { value: c.navn })));
   const TLF_TYPER = [['mobil|arbejde', 'Arbejdsmobil'], ['fastnet|arbejde', 'Arbejde, fastnet'], ['direkte|arbejde', 'Direkte nummer'], ['omstilling|arbejde', 'Omstilling'], ['mobil|privat', 'Privatmobil'], ['fastnet|privat', 'Privat, fastnet'], ['andet|andet', 'Andet']];
   const MAIL_TYPER = [['arbejde', 'Arbejde'], ['privat', 'Privat'], ['andet', 'Anden']];
-  function nyHurtig() { return { fornavn: '', mellemnavne: '', efternavn: '', titel: '', organisation: '', telefoner: [{ vaerdi: '', type: 'mobil|arbejde' }], emails: [{ vaerdi: '', type: 'arbejde' }], typer: [], emneord: '' }; }
+  function nyHurtig() { return { kildeart: '', funktion: '', ring_ikke: '', bemanding: '', fornavn: '', mellemnavne: '', efternavn: '', titel: '', organisation: '', telefoner: [{ vaerdi: '', type: 'mobil|arbejde' }], emails: [{ vaerdi: '', type: 'arbejde' }], typer: [], emneord: '' }; }
   function hurtigTilForm(q) {
     const f = K.tomForm();
-    Object.assign(f.felter, { fornavn: q.fornavn.trim(), mellemnavne: q.mellemnavne.trim(), efternavn: q.efternavn.trim() });
-    if (!f.felter.fornavn && !f.felter.efternavn && !f.felter.mellemnavne) f.felter.visningsnavn_bruger = [q.titel, q.organisation].map((x) => x.trim()).filter(Boolean).join(', ');
+    const funk = q.kildeart === 'funktion';
+    if (funk) Object.assign(f.felter, { kildeart: 'funktion', funktion: String(q.funktion || '').trim(), ring_ikke: String(q.ring_ikke || '').trim(), bemanding: String(q.bemanding || '').trim() });
+    else Object.assign(f.felter, { fornavn: q.fornavn.trim(), mellemnavne: q.mellemnavne.trim(), efternavn: q.efternavn.trim(), ring_ikke: String(q.ring_ikke || '').trim(), bemanding: String(q.bemanding || '').trim() });
+    if (!funk && !f.felter.fornavn && !f.felter.efternavn && !f.felter.mellemnavne) f.felter.visningsnavn_bruger = [q.titel, q.organisation].map((x) => x.trim()).filter(Boolean).join(', ');
     for (const t of q.telefoner) if (t.vaerdi.trim()) { const [undertype, tilknytning] = t.type.split('|'); f.kontakter.push(K.nyKontakt('telefon', { vaerdi: t.vaerdi.trim(), undertype, tilknytning, eksport_tilladt: tilknytning === 'privat' ? 'nej' : 'ja', sms: undertype === 'mobil' ? 'ja' : 'ukendt' })); }
-    for (const m of q.emails) if (m.vaerdi.trim()) f.kontakter.push(K.nyKontakt('email', { vaerdi: m.vaerdi.trim(), tilknytning: m.type, eksport_tilladt: m.type === 'privat' ? 'nej' : 'ja' }));
-    if (q.titel.trim() || q.organisation.trim()) f.tilknytninger.push(K.nyTilknytning({ titel: q.titel.trim(), organisation_tekst: q.organisation.trim(), primaer: 'ja' }));
+    for (const m of q.emails) if (m.vaerdi.trim()) f.kontakter.push(K.nyKontakt('email', { vaerdi: m.vaerdi.trim(), tilknytning: m.type, eksport_tilladt: m.type === 'privat' ? 'nej' : 'ja', sikker_post: m.sikker ? 'ja' : '' }));
+    if (funk ? q.organisation.trim() : q.titel.trim() || q.organisation.trim()) f.tilknytninger.push(K.nyTilknytning({ titel: funk ? '' : q.titel.trim(), organisation_tekst: q.organisation.trim(), primaer: 'ja' }));
     f.typer = [...q.typer];
     f.emneord = q.emneord.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
     return f;
@@ -4466,20 +4578,32 @@ KK.kildeUI = (() => {
       const efter = () => tjekDubletter();
       U.fyld(p.krop, opt.note && h('div', { class: 'banner info', style: { marginBottom: '12px' } }, ic('inbox', 'l'), h('div', { class: 't pre small' }, opt.note)),
         fejlBoks,
-        h('button', { class: 'paste', onclick: indsaetTekst }, ic('clipboard', 'l'), h('span', null, h('strong', null, 'Indsæt signatur eller kontakttekst'), h('br'), h('span', { class: 'small' }, 'Felterne udfyldes som forslag, du kan rette.'))),
-        h('div', { class: 'row' }, felt('Fornavn', inp(q, 'fornavn', { efter, id: 'hq-fornavn' })), felt('Mellemnavn', inp(q, 'mellemnavne', { efter, placeholder: 'Valgfrit' }))),
-        felt('Efternavn', inp(q, 'efternavn', { efter })),
-        dubletBoks,
-        felt('Titel', inp(q, 'titel')),
-        felt('Organisation', inp(q, 'organisation', { list: 'dl-org' }), { hjaelp: 'Findes organisationen allerede, kobles kilden til den.' }), datalisteOrg(),
+        artValg(q.kildeart, (v) => { q.kildeart = v; if (v === 'funktion') for (const t of q.telefoner) if (!t.vaerdi && t.type === 'mobil|arbejde') t.type = 'fastnet|arbejde'; tegn(); (document.getElementById(v === 'funktion' ? 'hq-org' : 'hq-fornavn'))?.focus(); }),
+        q.kildeart === 'funktion' ? [
+          felt('Organisation eller myndighed', inp(q, 'organisation', { list: 'dl-org', id: 'hq-org', placeholder: 'Fx Sydkystens Politi, Arbejdstilsynet' }), { hjaelp: 'Findes organisationen allerede, kobles funktionen til den.' }), datalisteOrg(),
+          felt('Funktion', inp(q, 'funktion', { list: 'dl-funktion', id: 'hq-funktion', placeholder: 'Fx Vagtchef, Pressetelefon, Hovedpostkasse' }), { hjaelp: 'Lad feltet stå tomt, hvis det er organisationens hovednummer eller -mail.' }), datalisteFunktion(),
+          dubletBoks,
+        ] : [
+          h('button', { class: 'paste', onclick: indsaetTekst }, ic('clipboard', 'l'), h('span', null, h('strong', null, 'Indsæt signatur eller kontakttekst'), h('br'), h('span', { class: 'small' }, 'Felterne udfyldes som forslag, du kan rette.'))),
+          h('div', { class: 'row' }, felt('Fornavn', inp(q, 'fornavn', { efter, id: 'hq-fornavn' })), felt('Mellemnavn', inp(q, 'mellemnavne', { efter, placeholder: 'Valgfrit' }))),
+          felt('Efternavn', inp(q, 'efternavn', { efter })),
+          dubletBoks,
+          felt('Titel', inp(q, 'titel')),
+          felt('Organisation', inp(q, 'organisation', { list: 'dl-org' }), { hjaelp: 'Findes organisationen allerede, kobles kilden til den.' }), datalisteOrg(),
+        ],
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Telefon'), q.telefoner.map((t, i) => h('div', { class: 'inline' }, inp(t, 'vaerdi', { type: 'tel', efter, placeholder: '+45 …', label: `Telefonnummer ${i + 1}`, id: `hq-tlf-${i}` }), sel(t, 'type', TLF_TYPER, { label: 'Type' }))),
           h('button', { class: 'addl', onclick: () => { q.telefoner.push({ vaerdi: '', type: 'mobil|arbejde' }); tegn(); } }, ic('plus'), 'Tilføj telefonnummer')),
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'E-mail'), q.emails.map((m, i) => h('div', { class: 'inline' }, inp(m, 'vaerdi', { type: 'email', efter, placeholder: 'navn@eksempel.dk', label: `E-mailadresse ${i + 1}`, id: `hq-mail-${i}` }), sel(m, 'type', MAIL_TYPER, { label: 'Type' }))),
+        h('div', { class: 'field' }, h('span', { class: 'label' }, 'E-mail'), q.emails.map((m, i) => [h('div', { class: 'inline' }, inp(m, 'vaerdi', { type: 'email', efter, placeholder: q.kildeart === 'funktion' ? 'fx post@myndighed.dk' : 'navn@eksempel.dk', label: `E-mailadresse ${i + 1}`, id: `hq-mail-${i}` }), sel(m, 'type', MAIL_TYPER, { label: 'Type' })),
+            q.kildeart === 'funktion' && h('label', { class: 'check', style: { margin: '2px 0 6px' } }, h('input', { type: 'checkbox', checked: !!m.sikker, onchange: (e) => { m.sikker = e.target.checked; } }), 'Sikker post (krypteret e-mail)')]),
           h('button', { class: 'addl', onclick: () => { q.emails.push({ vaerdi: '', type: 'arbejde' }); tegn(); } }, ic('plus'), 'Tilføj e-mail')),
-        h('div', { class: 'field' }, h('span', { class: 'label' }, 'Kildetype'), h('div', { class: 'opt-chips' }, vist.map((t) => { const on = q.typer.includes(t.id); return h('button', { class: 'chip' + (on ? ' active' : ''), 'aria-pressed': String(on), onclick: () => { q.typer = on ? q.typer.filter((x) => x !== t.id) : [...q.typer, t.id]; tegn(); } }, on && ic('check'), t.navn); }),
+        q.kildeart === 'funktion' && [
+          felt('Ring ikke i tidsrummet', inp(q, 'ring_ikke', { placeholder: 'Fx 06.30–07.30, 14.30–15.30 (vagtskifte)' }), { hjaelp: 'Appen advarer, hvis du trykker Ring i et af tidsrummene.' }),
+          felt('Bemanding og åbningstider', inp(q, 'bemanding', { placeholder: 'Fx Døgnbemandet eller hverdage 8–16' })),
+        ],
+        q.kildeart !== 'funktion' && h('div', { class: 'field' }, h('span', { class: 'label' }, 'Kildetype'), h('div', { class: 'opt-chips' }, vist.map((t) => { const on = q.typer.includes(t.id); return h('button', { class: 'chip' + (on ? ' active' : ''), 'aria-pressed': String(on), onclick: () => { q.typer = on ? q.typer.filter((x) => x !== t.id) : [...q.typer, t.id]; tegn(); } }, on && ic('check'), t.navn); }),
           !visAlleTyper && typer.length > vist.length && h('button', { class: 'chip outline', onclick: () => { visAlleTyper = true; tegn(); } }, 'Flere …'))),
         felt('Emneord', inp(q, 'emneord', { list: 'dl-emne', placeholder: 'Fx skolelukninger' }), { hjaelp: 'Adskil flere med komma.' }), datalisteEmne(),
-        h('div', { class: 'fine' }, ic('shield'), h('span', null, 'Kun navn eller en titel/organisation er nødvendig. Registrér ikke fortrolige eller anonyme kilders identitet i Kildekartotek.')));
+        h('div', { class: 'fine' }, ic('shield'), h('span', null, q.kildeart === 'funktion' ? 'En funktion er et nummer eller en adresse hos en myndighed eller organisation uden en bestemt person.' : 'Kun navn eller en titel/organisation er nødvendig. Registrér ikke fortrolige eller anonyme kilders identitet i Kildekartotek.')));
     };
     const indsaetTekst = async () => {
       const o = { tekst: '' };
@@ -4511,7 +4635,7 @@ KK.kildeUI = (() => {
       h('button', { class: 'btn', onclick: () => gemNu(true) }, 'Gem og opret næste'), h('button', { class: 'btn primary', onclick: () => gemNu(false) }, 'Gem'));
     tegn();
     if (opt.forudfyld) tjekDubletter();
-    document.getElementById('hq-fornavn')?.focus();
+    document.getElementById(q.kildeart === 'funktion' ? (q.organisation ? 'hq-funktion' : 'hq-org') : 'hq-fornavn')?.focus();
   }
 
   /* ── Fuld redigering ── */
@@ -4545,9 +4669,14 @@ KK.kildeUI = (() => {
       const efterNavn = () => tjekDubletter();
       U.fyld(p.krop,
         fejlBoks,
-        sek('navn', 'Navn',
+        sek('navn', f.felter.kildeart === 'funktion' ? 'Funktion' : 'Navn',
+          artValg(f.felter.kildeart, (v) => { f.felter.kildeart = v || 'person'; tegn(); }),
+          f.felter.kildeart === 'funktion' ? [
+            felt('Funktion', inp(f.felter, 'funktion', { list: 'dl-funktion', id: 'ed-fornavn', placeholder: 'Fx Vagtchef, Pressetelefon, Hovedpostkasse' }), { hjaelp: 'Organisationen eller myndigheden vælges under Titler og organisationer.' }), datalisteFunktion(),
+          ] : [
           h('div', { class: 'row' }, felt('Fornavn', inp(f.felter, 'fornavn', { efter: efterNavn, id: 'ed-fornavn' })), felt('Mellemnavne', inp(f.felter, 'mellemnavne', { efter: efterNavn, placeholder: 'Et eller flere' }))),
           h('div', { class: 'row' }, felt('Efternavn', inp(f.felter, 'efternavn', { efter: efterNavn }), { hjaelp: 'Sammensatte og bindestregsnavne skrives her, fx Holm-Kragelund.' }), felt('Kaldenavn', inp(f.felter, 'kaldenavn'))),
+          ],
           felt('Visningsnavn eller midlertidig betegnelse', inp(f.felter, 'visningsnavn_bruger', { placeholder: 'Valgfrit – fx "Pressechef, Strandby Havn"' }), { hjaelp: 'Overstyrer det automatiske navn, fx når kun en del af navnet er kendt.' }),
           h('button', { class: 'addl', onclick: async () => { const o = { navn: '' }; const v = await ui().dialog({ titel: 'Opdel et samlet navn', indhold: h('div', null, felt('Fulde navn', inp(o, 'navn', { id: 'samlet-navn', placeholder: 'Fx Jens Peter Østergaard Nielsen' })), h('p', { class: 'muted small' }, 'Sidste ord bliver efternavn, første ord fornavn og resten mellemnavne. Du kan rette forslaget bagefter.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Opdel', primaer: true, vaerdi: true }] }); if (v && o.navn.trim()) { Object.assign(f.felter, K.opdelNavn(o.navn)); tegn(); tjekDubletter(); } } }, ic('users'), 'Opdel et samlet navn'),
           dubletBoks,
@@ -4557,7 +4686,10 @@ KK.kildeUI = (() => {
         sek('kontakt', `Kontaktoplysninger (${f.kontakter.length})`,
           f.kontakter.map((c, i) => kontaktEditor(f, c, i, tegn)),
           h('div', { class: 'knaprk' }, [['telefon', 'Telefon'], ['email', 'E-mail'], ['web', 'Hjemmeside'], ['social', 'Socialt medie'], ['adresse', 'Adresse']].map(([kanal, t]) => h('button', { class: 'btn sm ghost', onclick: () => { f.kontakter.push(K.nyKontakt(kanal, { primaer: f.kontakter.some((x) => x.kanal === kanal) ? 'nej' : 'ja' })); aaben.add('kontakt'); tegn(); } }, ic('plus'), t)))),
-        sek('tilknytning', `Titler og organisationer (${f.tilknytninger.length})`,
+        sek('tid', 'Tilgængelighed',
+          felt('Ring ikke i tidsrummet', inp(f.felter, 'ring_ikke', { placeholder: 'Fx 06.30–07.30, 14.30–15.30, 22.30–23.30' }), { hjaelp: 'Appen advarer, hvis du trykker Ring i et af tidsrummene. Skriv evt. grunden bagefter, fx "(vagtskifte)".' }),
+          felt('Bemanding og åbningstider', inp(f.felter, 'bemanding', { placeholder: 'Fx Døgnbemandet eller hverdage 8–16' }))),
+        sek('tilknytning', f.felter.kildeart === 'funktion' ? 'Organisation eller myndighed' : `Titler og organisationer (${f.tilknytninger.length})`,
           f.tilknytninger.map((t, i) => h('div', { class: 'ed-raekke' },
             h('div', { class: 'row' }, felt('Titel', inp(t, 'titel')), felt('Organisation', inp(t, 'organisation_tekst', { list: 'dl-org' }))),
             h('div', { class: 'row' }, felt('Afdeling', inp(t, 'afdeling')), felt('Funktion', inp(t, 'funktion'))),
@@ -4620,6 +4752,7 @@ KK.kildeUI = (() => {
         ens.length > 1 && h('label', { class: 'check', style: { margin: 0 } }, h('input', { type: 'radio', name: `primaer-${c.kanal}`, checked: c.primaer === 'ja', onchange: () => { for (const x of ens) x.primaer = x === c ? 'ja' : 'nej'; } }), 'Foretrukken'),
         c.kanal === 'telefon' && felt('SMS', sel(c, 'sms', [['ukendt', 'SMS: ukendt'], ['ja', 'SMS: ja'], ['nej', 'SMS: nej']], { label: 'SMS muligt' })),
         afkryds(c, 'eksport_tilladt', 'Må eksporteres'),
+        c.kanal === 'email' && afkryds(c, 'sikker_post', 'Sikker post'),
         h('span', { class: 'grow' }), h('button', { class: 'btn ghost sm', onclick: () => { f.kontakter.splice(i, 1); tegn(); } }, ic('x'), 'Fjern')));
   }
   function brugerfeltInput(f, bf) {
@@ -4776,7 +4909,7 @@ KK.soegUI = (() => {
   }
 
   /* ── Filterpanel (§22) ── */
-  const FILTER_NAVN = { kildetype: 'Kildetype', kilderolle: 'Kilderolle', stofomraade: 'Stofområde', emneord: 'Emneord', kommune: 'Kommune', region: 'Region', land: 'Land', organisation: 'Organisation', sprog: 'Sprog', samling: 'Samling', favorit: 'Kun favoritter', medTelefon: 'Med telefonnummer', medEmail: 'Med e-mail', uverificeret: 'Har ikke-verificerede oplysninger', genkontakt: 'Ønsker genkontakt', foelsom: 'Følsom', medvirket: 'Medvirket i historie', harCase: 'Knyttet til case', synlighed: 'Synlighed', kontakt: 'Seneste kontakt', opdateretDage: 'Opdateret' };
+  const FILTER_NAVN = { kildeart: 'Slags', kildetype: 'Kildetype', kilderolle: 'Kilderolle', stofomraade: 'Stofområde', emneord: 'Emneord', kommune: 'Kommune', region: 'Region', land: 'Land', organisation: 'Organisation', sprog: 'Sprog', samling: 'Samling', favorit: 'Kun favoritter', medTelefon: 'Med telefonnummer', medEmail: 'Med e-mail', uverificeret: 'Har ikke-verificerede oplysninger', genkontakt: 'Ønsker genkontakt', foelsom: 'Følsom', medvirket: 'Medvirket i historie', harCase: 'Knyttet til case', synlighed: 'Synlighed', kontakt: 'Seneste kontakt', opdateretDage: 'Opdateret' };
   function valgmuligheder() {
     const aktive = (ark) => store.raekker(ark).filter((x) => x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0) || a.navn.localeCompare(b.navn, 'da')).map((x) => [x.id, x.navn]);
     const kilder = store.raekker('Kilder');
@@ -4801,6 +4934,7 @@ KK.soegUI = (() => {
         let t = FILTER_NAVN[k];
         if (k === 'foelsom' || k === 'medvirket' || k === 'harCase') t += liste === 'ja' ? ': ja' : ': nej';
         if (k === 'synlighed') t += liste === 'personlig' ? ': personlig' : ': fælles';
+        if (k === 'kildeart') t = liste === 'funktion' ? 'Kun funktioner og myndigheder' : 'Kun personer';
         if (k === 'kontakt') t = liste === 'inden' ? `Kontaktet inden for ${f.kontaktDage} dage` : `Ikke kontaktet i ${f.kontaktDage} dage`;
         if (k === 'opdateretDage') t = `Opdateret inden for ${liste} dage`;
         ud.push({ tekst: t, fjern: () => { f[k] = typeof liste === 'boolean' ? false : ''; if (k === 'kontakt') f.kontaktDage = ''; opdater(); } });
@@ -4824,7 +4958,7 @@ KK.soegUI = (() => {
     const flueben = (noegle) => { const id = `flt-${noegle}`; return h('label', { class: 'check', for: id, style: { margin: '4px 0' } }, h('input', { type: 'checkbox', id, checked: !!f[noegle], onchange: (e) => { f[noegle] = e.target.checked; } }), FILTER_NAVN[noegle]); };
     const valg = (noegle, muligheder) => h('div', { class: 'field' }, h('label', { class: 'label', for: `flt-${noegle}` }, FILTER_NAVN[noegle]), h('select', { class: 'select', id: `flt-${noegle}`, onchange: (e) => { f[noegle] = e.target.value; } }, muligheder.map(([x, t]) => h('option', { value: x, selected: f[noegle] === x }, t))));
     U.fyld(panel.krop,
-      h('div', { class: 'h3' }, 'Kilden'), multi('kildetype'), multi('kilderolle'), multi('stofomraade'), multi('emneord'),
+      h('div', { class: 'h3' }, 'Kilden'), valg('kildeart', [['', 'Personer og funktioner'], ['person', 'Kun personer'], ['funktion', 'Kun funktioner og myndigheder']]), multi('kildetype'), multi('kilderolle'), multi('stofomraade'), multi('emneord'),
       h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Organisation og geografi'), multi('organisation'), multi('kommune'), multi('region'), multi('land'), multi('sprog'), multi('samling'),
       h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Kontakt og anvendelse'),
       flueben('favorit'), flueben('medTelefon'), flueben('medEmail'), flueben('uverificeret'), flueben('genkontakt'),
@@ -5158,7 +5292,7 @@ KK.arbejde = (() => {
   }
   function kontaktpersoner(orgId) {
     const t = store.raekker('Organisationstilknytninger').filter((x) => x.organisation_id === orgId);
-    const med = (filt) => t.filter(filt).map((x) => ({ tilknytning: x, kilde: store.hent('Kilder', x.kilde_id) })).filter((x) => x.kilde && !x.kilde.slettet).sort((a, b) => M.visningsnavn(a.kilde).localeCompare(M.visningsnavn(b.kilde), 'da'));
+    const med = (filt) => t.filter(filt).map((x) => ({ tilknytning: x, kilde: store.hent('Kilder', x.kilde_id) })).filter((x) => x.kilde && !x.kilde.slettet && x.kilde.kildeart !== 'funktion').sort((a, b) => M.visningsnavn(a.kilde).localeCompare(M.visningsnavn(b.kilde), 'da'));
     return { nuvaerende: med((x) => x.nuvaerende !== 'nej'), tidligere: med((x) => x.nuvaerende === 'nej') };
   }
 
@@ -5576,15 +5710,24 @@ KK.arbejdeUI = (() => {
       store.opret('Organisationstilknytninger', { kilde_id: x.id, organisation_id: id, titel: t.titel.trim(), afdeling: t.afdeling.trim(), nuvaerende: 'ja', primaer: harPrimaer ? 'nej' : 'ja' });
       ui().toast('Kontaktpersonen er tilføjet');
     };
+    const funktioner = K.funktionerFor(id);
+    const nyFunktion = () => kui().hurtigOpret({ titel: `Ny funktion hos ${o.navn}`, forudfyld: { kildeart: 'funktion', organisation: o.navn, telefoner: [{ vaerdi: '', type: 'fastnet|arbejde' }] }, blivPaaSiden: true });
+    const funktionRaekke = (k) => {
+      const t = K.foretrukken(K.kontakter(k.id), 'telefon'); const m = K.foretrukken(K.kontakter(k.id), 'email'); const nu = K.ringIkkeNu(k);
+      return h('div', { class: 'funk-raekke' }, h('a', { class: 'lrow', href: hrefTil('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, k.visningsnavn_bruger || k.funktion || 'Hovedkontakt'), h('div', { class: 'sub' }, [t?.vaerdi, m?.vaerdi, nu ? `Ring ikke nu (${nu.tekst})` : k.bemanding].filter(Boolean).join(' · ')))),
+        t && h('a', { class: 'icon-btn', href: `tel:${M.telLink(t)}`, title: `Ring ${t.vaerdi}`, 'aria-label': `Ring til ${M.visningsnavn(k)}`, onclick: async (e) => { if (!nu) return; e.preventDefault(); if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${nu.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = `tel:${M.telLink(t)}`; } }, ic('phone')),
+        m && h('a', { class: 'icon-btn', href: `mailto:${m.vaerdi}`, title: `Skriv til ${m.vaerdi}`, 'aria-label': `Skriv til ${M.visningsnavn(k)}` }, ic('mail')));
+    };
     const person = ({ kilde, tilknytning }) => kildeRaekke(kilde, [tilknytning.titel, tilknytning.afdeling].filter(Boolean).join(' · ') || kui().undertekst(kilde));
     return h('div', { class: 'side' },
       h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/organisationer' }, ic('chevl'), 'Organisationer')),
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, o.navn, o.forkortelse && h('span', { class: 'muted', style: { fontWeight: 400 } }, ` (${o.forkortelse})`)), h('p', { class: 'lead' }, [katNavn('organisationstype', o.organisationstype), over && over.navn, o.status === 'arkiveret' && 'Arkiveret'].filter(Boolean).join(' · ') || 'Organisation')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: tilknyt }, ic('plus'), 'Kontaktperson'), h('button', { class: 'btn sm', onclick: () => orgEditor(A.hentOrganisation(id)) }, ic('pencil'), 'Redigér'),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyFunktion }, ic('plus'), 'Funktion'), h('button', { class: 'btn sm', onclick: tilknyt }, ic('plus'), 'Kontaktperson'), h('button', { class: 'btn sm', onclick: () => orgEditor(A.hentOrganisation(id)) }, ic('pencil'), 'Redigér'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ny opfølgning …', handling: () => opfoelgningForm(null, { type: 'organisation', id }) }, { tekst: 'Ny relation …', handling: () => relationForm(null, { type: 'organisation', id }) }, { tekst: 'Vis kilder i kildelisten', handling: () => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), organisation: [id] }); ui().gaaTil('kilder'); } }, { tekst: 'Eksportér kontaktpersoner …', handling: () => KK.udvekslingUI.eksporterOrg(id) }, '-', { tekst: 'Læg i papirkurven', handling: sletOrg }]) }, ic('more')))),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
-          kui().kortSek('Kontaktoplysninger', ks.length ? h('div', null, ks.map((c) => kui().kontaktRaekke(c, ks))) : h('div', { class: 'tom' }, 'Ingen kontaktoplysninger.')),
+          kui().kortSek(`Funktioner og hovedkontakter (${funktioner.length})`, funktioner.length ? h('div', null, funktioner.map(funktionRaekke)) : h('div', { class: 'tom' }, 'Ingen. Tilføj fx vagtchef, pressetelefon eller hovedpostkasse.'), h('button', { class: 'icon-btn', title: 'Ny funktion', 'aria-label': 'Ny funktion', onclick: nyFunktion }, ic('plus'))),
+          ks.length > 0 && kui().kortSek('Organisationens kontaktoplysninger', h('div', null, ks.map((c) => kui().kontaktRaekke(c, ks)))),
           presse.length > 0 && kui().kortSek('Pressekontakter', h('div', null, presse.map(person))),
           kui().kortSek(`Kontaktpersoner (${nuvaerende.length})`, nuvaerende.length ? h('div', null, nuvaerende.map(person)) : h('div', { class: 'tom' }, 'Ingen kontaktpersoner.')),
           tidligere.length > 0 && kui().kortSek(`Tidligere tilknyttede (${tidligere.length})`, h('div', null, tidligere.map(person)))),
@@ -6009,6 +6152,7 @@ KK.indlaes = (() => {
           const pre = typer.includes('home') ? 'Privatadresse' : 'Adresse';
           tilfoej(`${pre}: gade`, gade?.replace(/\n/g, ', ').trim()); tilfoej(`${pre}: postnr.`, postnr?.trim()); tilfoej(`${pre}: by`, by?.trim()); tilfoej(`${pre}: land`, land?.trim());
         } else if (navn === 'NOTE') tilfoej('Note', afEscape(vaerdi).trim());
+        else if ((navn === 'KIND' && /^(org|group)$/i.test(vaerdi.trim())) || (navn === 'X-ABSHOWAS' && /company/i.test(vaerdi))) tilfoej('Slags', 'funktion');
         else if (navn === 'CATEGORIES') tilfoej('Kategorier', splitEsc(vaerdi, ',').map(afEscape).map((x) => x.trim()).filter(Boolean).join('; '));
       }
       return ud;
@@ -6077,6 +6221,7 @@ KK.indlaes = (() => {
     ['padr:gade', 'Privatadresse: gade'], ['padr:postnr', 'Privatadresse: postnr.'], ['padr:by', 'Privatadresse: by'], ['padr:land', 'Privatadresse: land'],
     ['by', 'By (kilden)'], ['kommune', 'Kommune'], ['region', 'Region'], ['land', 'Land'], ['sprog', 'Sprog'],
     ['emneord', 'Emneord (adskilt af komma/semikolon)'], ['kildetype', 'Kildetype (navn)'], ['note', 'Note'],
+    ['kildeart', 'Slags (person eller funktion)'], ['funktion', 'Funktion (fx Vagtchef, Pressetelefon)'], ['ring_ikke', 'Ring ikke i tidsrummet'], ['bemanding', 'Bemanding og åbningstider'],
     ['etiket', 'Etiket til forrige kolonne'],
   ];
   const ORD = [
@@ -6100,6 +6245,7 @@ KK.indlaes = (() => {
     [/^(by|city)$/, 'by'], [/^kommune$/, 'kommune'], [/^region$/, 'region'], [/^(land|country)$/, 'land'], [/^(sprog|language)$/, 'sprog'],
     [/^(categories|kategorier|labels|group membership|emneord|tags)$/, 'emneord'], [/^(kildetype|type)$/, 'kildetype'], [/^(notes?|noter|bemærkning(er)?)$/, 'note'],
     [/^(andet navn|tidligere navn|alias)$/, 'alternativt_navn'],
+    [/^(slags|kildeart|kind)$/, 'kildeart'], [/^funktion$/, 'funktion'], [/^ring ikke( i tidsrummet)?$/, 'ring_ikke'], [/^(bemanding|åbningstider|bemanding og åbningstider)$/, 'bemanding'],
   ];
   function foreslaaMatch(kolonner) {
     const brugt = new Set();
@@ -6158,6 +6304,8 @@ KK.indlaes = (() => {
         else if (maal === 'kildetype') for (const n of del(v)) { const t = kildetyper.find((x) => U.normaliser(x.navn) === U.normaliser(n) || x.noegle === U.normaliser(n)); if (t) p.typer.push(t.id); else p.ukendteTyper.push(n); }
         else if (maal === 'note') p.noter.push(v);
         else if (maal === 'alternativt_navn') p.aliaser.push(v);
+        else if (maal === 'kildeart') p.tvungenArt = /funktion|org|company|myndighed|virksomhed/i.test(v) ? 'funktion' : /person|individual/i.test(v) ? 'person' : '';
+        else if (maal === 'funktion' || maal === 'ring_ikke' || maal === 'bemanding') p[maal] = v;
       });
       if (fulde && !p.fornavn && !p.efternavn) { const d = K.opdelNavn(fulde); p.fornavn = d.fornavn; p.mellemnavne = d.mellemnavne; p.efternavn = d.efternavn; }
       else if (fulde && U.normaliser(fulde) !== U.normaliser([p.fornavn, p.mellemnavne, p.efternavn].filter(Boolean).join(' '))) p.aliaser.push(fulde);
@@ -6166,16 +6314,53 @@ KK.indlaes = (() => {
       const ms = new Set(); p.emails = p.emails.filter((e) => { const n = e.vaerdi.toLowerCase(); if (ms.has(n)) return false; ms.add(n); return true; });
       p.emneord = [...new Map(p.emneord.map((e) => [U.normaliser(e), e])).values()];
       p.typer = [...new Set(p.typer)];
-      p.navn = [p.fornavn, p.mellemnavne, p.efternavn].filter(Boolean).join(' ') || [p.titel, p.organisation].filter(Boolean).join(', ');
+      gaetArt(p);
+      saetNavn(p);
       return p;
     });
+  }
+
+  /* ── Funktioner: myndigheder og organisationer uden en bestemt person ── */
+  const ORG_ORD = /(kommune|region\b|politi|tilsyn|styrelse|ministeri|direktorat|myndighed|universitet|hospital|sygehus|folketing|domstol|byret|landsret|anklage|forsvar|beredskab|a\/s\b|\baps\b|\bi\/s\b|forening|fond\b|institut|museum|bibliotek|skole\b|gymnasium|rådhus|kirke|ambassade|kommunalbestyrelse|byråd|regionsråd|dsb\b|banedanmark|vejdirektorat)/i;
+  const FUNK_ORD = /(postkasse|presse|vagt|sekretariat|redaktion|borgerservice|kundeservice|afdeling|omstilling|hovednummer|aktindsigt|kontor\b|reception|hotline|døgn|info\b|kommunikation|kundecenter|servicecenter|journal)/i;
+  function saetNavn(p) {
+    p.navn = p.kildeart === 'funktion' ? ([p.funktion, p.organisation].filter(Boolean).join(', ') || p.betegnelse || '') : ([p.fornavn, p.mellemnavne, p.efternavn].filter(Boolean).join(' ') || [p.titel, p.organisation].filter(Boolean).join(', '));
+  }
+  /** Foreslår, om en række er en funktion (fx "Vagtchefen" hos "Sydkystens Politi") eller en person. */
+  function gaetArt(p) {
+    const navne = [p.fornavn, p.mellemnavne, p.efternavn].map((x) => String(x || '').trim()).filter(Boolean);
+    let funk = false; let org = p.organisation; let funktion = p.funktion || ''; let orgFunk = '';
+    if (org && org.includes(':')) { const [o, ...r] = org.split(':'); org = o.trim(); orgFunk = r.join(':').trim(); }
+    const dele = [p.fornavn, [p.mellemnavne, p.efternavn].filter(Boolean).join(' ')].map((x) => String(x || '').trim()).filter(Boolean);
+    const klasse = dele.map((d) => (org && U.normaliser(d) === U.normaliser(org) ? 'org' : ORG_ORD.test(d) ? 'org' : FUNK_ORD.test(d) ? 'funk' : ''));
+    if (p.tvungenArt === 'person') funk = false;
+    else if (p.tvungenArt === 'funktion' || p.funktion) funk = true;
+    else if (!navne.length && (p.organisation || p.titel)) funk = true;
+    else if (navne.length && klasse.every(Boolean)) funk = true;
+    if (funk && !funktion && p.titel) funktion = p.titel;
+    if (funk && dele.length) {
+      const orgDel = dele.find((d, i) => klasse[i] === 'org');
+      if (!org) org = orgDel || (dele.length > 1 ? dele[dele.length - 1] : '');
+      if (!funktion) funktion = dele.filter((d) => U.normaliser(d) !== U.normaliser(org)).join(' ');
+    }
+    if (!funk) { p.kildeart = ''; return; }
+    if (!funktion && p.titel) funktion = p.titel;
+    if (!funktion && orgFunk) funktion = orgFunk;
+    p.navneFoer = { fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, titel: p.titel, organisation: p.organisation };
+    Object.assign(p, { kildeart: 'funktion', funktion, organisation: org || '', fornavn: '', mellemnavne: '', efternavn: '', titel: '' });
+  }
+  /** Skifter en importrække mellem person og funktion (fra forhåndsvisningen). */
+  function skiftArt(p, art) {
+    if (art === 'funktion' && p.kildeart !== 'funktion') { const foer = { fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, titel: p.titel, organisation: p.organisation }; p.tvungenArt = 'funktion'; gaetArt(p); p.navneFoer = foer; if (!p.funktion && !p.organisation) p.organisation = [foer.fornavn, foer.mellemnavne, foer.efternavn].filter(Boolean).join(' '); }
+    else if (art !== 'funktion' && p.kildeart === 'funktion') { Object.assign(p, p.navneFoer || {}, { kildeart: '', tvungenArt: 'person' }); if (!p.fornavn && !p.efternavn && p.funktion) p.efternavn = p.funktion; p.funktion = ''; }
+    saetNavn(p);
   }
 
   /* ── Datakvalitet (trin 6) ── */
   function kvalitet(poster) {
     for (const p of poster) {
       p.fejl = []; p.advarsler = [];
-      if (!p.fornavn && !p.efternavn && !p.mellemnavne && !p.titel && !p.organisation) {
+      if (!p.fornavn && !p.efternavn && !p.mellemnavne && !p.titel && !p.organisation && !p.funktion) {
         const alt = p.emails[0]?.vaerdi || p.telefoner[0]?.vaerdi || '';
         if (alt) { p.betegnelse = alt; p.navn = alt; p.advarsler.push(`Uden navn – "${alt}" bruges som midlertidig betegnelse`); }
         else p.fejl.push('Hverken navn, titel, organisation, e-mail eller telefon');
@@ -6230,8 +6415,10 @@ KK.indlaes = (() => {
   /* ── Gennemfør (trin 11) ── */
   function tilForm(p, t) {
     const f = K.tomForm();
-    Object.assign(f.felter, { fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn, ...p.felter });
-    if (!p.fornavn && !p.efternavn && !p.mellemnavne) f.felter.visningsnavn_bruger = [p.titel, p.organisation].filter(Boolean).join(', ') || p.betegnelse || '';
+    Object.assign(f.felter, { fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn, ring_ikke: p.ring_ikke || '', bemanding: p.bemanding || '', ...p.felter });
+    if (p.kildeart === 'funktion') Object.assign(f.felter, { kildeart: 'funktion', funktion: p.funktion || '', fornavn: '', mellemnavne: '', efternavn: '' });
+    else if (!p.fornavn && !p.efternavn && !p.mellemnavne) f.felter.visningsnavn_bruger = [p.titel, p.organisation].filter(Boolean).join(', ') || p.betegnelse || '';
+    if (p.kildeart === 'funktion' && !p.funktion && !p.organisation && p.betegnelse) f.felter.visningsnavn_bruger = p.betegnelse;
     if (t.kommune && !f.felter.kommune) f.felter.kommune = t.kommune;
     if (t.synlighed) f.felter.synlighed = t.synlighed;
     p.ugyldigeTlf = p.telefoner.filter((t) => t.vaerdi.replace(/\D/g, '').length < 3).map((t) => t.vaerdi);
@@ -6389,7 +6576,7 @@ KK.indlaes = (() => {
     const org = p.organisation || t.organisation || '';
     const orgFundet = org ? K.findOrganisation(org) : null;
     return {
-      ...ud, handling: 'opret', navn: p.navn || [p.titel, org].filter(Boolean).join(', '), fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn,
+      ...ud, handling: 'opret', kildeart: p.kildeart === 'funktion' ? 'funktion' : 'person', funktion: p.funktion || '', ringIkke: p.ring_ikke || '', bemanding: p.bemanding || '', navn: p.navn || [p.titel, org].filter(Boolean).join(', '), fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn,
       titel: p.titel, afdeling: p.afdeling, organisation: org, orgKobles: !!orgFundet, orgNavn: orgFundet?.navn || org,
       telefoner: p.telefoner.filter(gyldigTlf).map(tlf), emails: p.emails.filter(gyldigMail).map((x) => ({ vaerdi: x.vaerdi, privat: x.tilknytning === 'privat' })),
       web: [...p.web, ...p.social], adresser: [['adr', false], ['padr', true]].filter(([a]) => p[a].gade || p[a].by || p[a].postnr).map(([a, privat]) => ({ tekst: [p[a].gade, [p[a].postnr, p[a].by].filter(Boolean).join(' '), p[a].land].filter(Boolean).join(', '), privat })),
@@ -6399,7 +6586,7 @@ KK.indlaes = (() => {
     };
   }
 
-  return { dekod, csv, gaetSeparator, vcard, vcardKort, kontakttekst, laesFil, fraTekst, MAAL, foreslaaMatch, tilPoster, kvalitet, dubletter, konsekvenser, tilForm, forhaandsvis, koer, planFortryd, fortryd, gemProfil, profilMatch, profilTildeling, passendeProfiler };
+  return { dekod, csv, gaetSeparator, vcard, vcardKort, kontakttekst, laesFil, fraTekst, MAAL, foreslaaMatch, tilPoster, gaetArt, skiftArt, kvalitet, dubletter, konsekvenser, tilForm, forhaandsvis, koer, planFortryd, fortryd, gemProfil, profilMatch, profilTildeling, passendeProfiler };
 })();
 
 /* ── KK.eksport: vCard, CSV, Excel, JSON og print (§27) ── */
@@ -6418,7 +6605,7 @@ KK.eksport = (() => {
       const p = K.primaer(k.id); const tilk = K.tilknytninger(k.id).find((t) => t.primaer === 'ja') || K.tilknytninger(k.id)[0];
       const sort = (l) => [...l].sort((a, b) => (b.primaer === 'ja') - (a.primaer === 'ja'));
       return {
-        kilde: k, id: k.id, fornavn: k.fornavn || '', mellemnavne: k.mellemnavne || '', efternavn: k.efternavn || '', visningsnavn: M.visningsnavn(k), kaldenavn: k.kaldenavn || '',
+        kilde: k, id: k.id, erFunktion: k.kildeart === 'funktion', funktion: k.kildeart === 'funktion' ? k.funktion || '' : '', praktisk: [k.ring_ikke && `Ring ikke: ${k.ring_ikke}`, k.bemanding && `Bemanding: ${k.bemanding}`].filter(Boolean), fornavn: k.fornavn || '', mellemnavne: k.mellemnavne || '', efternavn: k.efternavn || '', visningsnavn: M.visningsnavn(k), kaldenavn: k.kaldenavn || '',
         titel: valg.titel ? p.titel || '' : '', organisation: valg.titel ? p.organisation || '' : '', afdeling: valg.titel ? tilk?.afdeling || '' : '',
         telefoner: valg.telefon ? sort(ks.filter((c) => c.kanal === 'telefon')) : [], emails: valg.email ? sort(ks.filter((c) => c.kanal === 'email')) : [],
         web: valg.web ? ks.filter((c) => c.kanal === 'web' || c.kanal === 'social') : [], adresser: valg.adresse ? ks.filter((c) => c.kanal === 'adresse') : [],
@@ -6448,12 +6635,14 @@ KK.eksport = (() => {
     const ud = [];
     for (const d of liste) {
       const L = ['BEGIN:VCARD', `VERSION:${version}`];
-      if (d.fornavn || d.efternavn || d.mellemnavne) L.push(`N:${vesc(d.efternavn)};${vesc(d.fornavn)};${vesc(d.mellemnavne)};;`);
+      if (d.erFunktion) { if (v4) L.push('KIND:org'); L.push('N:;;;;'); }
+      else if (d.fornavn || d.efternavn || d.mellemnavne) L.push(`N:${vesc(d.efternavn)};${vesc(d.fornavn)};${vesc(d.mellemnavne)};;`);
       else L.push(`N:${vesc(d.visningsnavn)};;;;`);
       L.push(`FN:${vesc(d.visningsnavn)}`);
+      if (d.erFunktion && !v4) L.push('X-ABShowAs:COMPANY');
       if (d.kaldenavn) L.push(`NICKNAME:${vesc(d.kaldenavn)}`);
       if (d.organisation || d.afdeling) L.push(`ORG:${vesc(d.organisation)}${d.afdeling ? `;${vesc(d.afdeling)}` : ''}`);
-      if (d.titel) L.push(`TITLE:${vesc(d.titel)}`);
+      if (d.titel || d.funktion) L.push(`TITLE:${vesc(d.titel || d.funktion)}`);
       for (const c of d.telefoner) {
         const nr = M.telLink(c) || c.vaerdi;
         if (v4) L.push(`TEL;VALUE=uri;TYPE="${tlfTyper(c, true).join(',')}"${c.primaer === 'ja' ? ';PREF=1' : ''}:tel:${nr}`);
@@ -6467,7 +6656,7 @@ KK.eksport = (() => {
       for (const c of d.web) { const u = /^https?:\/\//i.test(c.vaerdi) ? c.vaerdi : c.kanal === 'web' ? `https://${c.vaerdi}` : c.vaerdi; L.push(c.kanal === 'web' ? `URL:${u}` : `X-SOCIALPROFILE:${vesc(u)}`); }
       for (const c of d.adresser) { const typ = c.tilknytning === 'privat' ? 'HOME' : 'WORK'; L.push(`ADR;TYPE=${v4 ? typ.toLowerCase() : typ}:;;${vesc(c.adresse_gade)};${vesc(c.adresse_by)};;${vesc(c.adresse_postnr)};${vesc(c.adresse_land)}`); }
       if (d.kategorier.length) L.push(`CATEGORIES:${d.kategorier.map(vesc).join(',')}`);
-      if (d.noter.length) L.push(`NOTE:${vesc(d.noter.join('\n\n'))}`);
+      if (d.noter.length || d.praktisk.length) L.push(`NOTE:${vesc([...d.praktisk, ...d.noter].join('\n\n'))}`);
       if (v4) L.push(`UID:urn:uuid:${uuidFra(d.id)}`); else L.push(`UID:${d.id}`);
       L.push(`REV:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`, 'END:VCARD');
       ud.push(...L.map(fold));
@@ -6490,13 +6679,13 @@ KK.eksport = (() => {
     const kol = ['Fornavn', 'Mellemnavne', 'Efternavn', 'Visningsnavn', 'Titel', 'Organisation', 'Afdeling'];
     for (let i = 1; i <= maxT; i++) kol.push(`Telefon ${i}`, `Telefon ${i} – type`);
     for (let i = 1; i <= maxE; i++) kol.push(`E-mail ${i}`);
-    kol.push('Hjemmeside', 'Adresse', 'Kategorier', 'Noter');
+    kol.push('Hjemmeside', 'Adresse', 'Slags', 'Ring ikke', 'Bemanding', 'Kategorier', 'Noter');
     const UT = KK.ui?.UNDERTYPE || {};
     const raekker = liste.map((d) => {
-      const r = [d.fornavn, d.mellemnavne, d.efternavn, d.visningsnavn, d.titel, d.organisation, d.afdeling];
+      const r = [d.fornavn, d.mellemnavne, d.efternavn, d.visningsnavn, d.titel || d.funktion, d.organisation, d.afdeling];
       for (let i = 0; i < maxT; i++) { const c = d.telefoner[i]; r.push(c?.vaerdi || '', c ? [UT[c.undertype] || c.undertype, c.tilknytning].filter(Boolean).join(', ') : ''); }
       for (let i = 0; i < maxE; i++) r.push(d.emails[i]?.vaerdi || '');
-      r.push(d.web.map((c) => c.vaerdi).join(' '), d.adresser.map(adrTekst).join(' | '), d.kategorier.join('; '), d.noter.join(' | '));
+      r.push(d.web.map((c) => c.vaerdi).join(' '), d.adresser.map(adrTekst).join(' | '), d.erFunktion ? 'Funktion' : 'Person', d.kilde.ring_ikke || '', d.kilde.bemanding || '', d.kategorier.join('; '), d.noter.join(' | '));
       return r;
     });
     return { kol, raekker };
@@ -6505,7 +6694,7 @@ KK.eksport = (() => {
     const kol = ['First Name', 'Middle Name', 'Last Name', 'Nickname', 'Company', 'Department', 'Job Title', 'Business Street', 'Business City', 'Business Postal Code', 'Business Country/Region', 'Home Street', 'Home City', 'Home Postal Code', 'Home Country/Region', 'Business Phone', 'Business Phone 2', 'Mobile Phone', 'Home Phone', 'Other Phone', 'E-mail Address', 'E-mail 2 Address', 'E-mail 3 Address', 'Web Page', 'Categories', 'Notes'];
     const raekker = liste.map((d) => {
       const r = Object.fromEntries(kol.map((k) => [k, '']));
-      Object.assign(r, { 'First Name': d.fornavn || (d.efternavn ? '' : d.visningsnavn), 'Middle Name': d.mellemnavne, 'Last Name': d.efternavn, Nickname: d.kaldenavn, Company: d.organisation, Department: d.afdeling, 'Job Title': d.titel });
+      Object.assign(r, { 'First Name': d.erFunktion ? '' : d.fornavn || (d.efternavn ? '' : d.visningsnavn), 'Middle Name': d.mellemnavne, 'Last Name': d.efternavn, Nickname: d.kaldenavn, Company: d.organisation || (d.erFunktion ? d.visningsnavn : ''), Department: d.afdeling, 'Job Title': d.titel || d.funktion });
       const plads = (navne, v) => { const k = navne.find((x) => !r[x]); if (k) r[k] = v; else r['Other Phone'] = r['Other Phone'] ? `${r['Other Phone']}; ${v}` : v; };
       for (const c of d.telefoner) plads(c.undertype === 'mobil' && c.tilknytning !== 'privat' ? ['Mobile Phone', 'Business Phone', 'Business Phone 2'] : c.tilknytning === 'privat' ? ['Home Phone', 'Other Phone'] : ['Business Phone', 'Business Phone 2', 'Other Phone'], c.vaerdi);
       d.emails.slice(0, 3).forEach((c, i) => { r[['E-mail Address', 'E-mail 2 Address', 'E-mail 3 Address'][i]] = c.vaerdi; });
@@ -6513,7 +6702,7 @@ KK.eksport = (() => {
       const arb = d.adresser.find((c) => c.tilknytning !== 'privat'); const hj = d.adresser.find((c) => c.tilknytning === 'privat');
       if (arb) Object.assign(r, { 'Business Street': arb.adresse_gade || '', 'Business City': arb.adresse_by || '', 'Business Postal Code': arb.adresse_postnr || '', 'Business Country/Region': arb.adresse_land || '' });
       if (hj) Object.assign(r, { 'Home Street': hj.adresse_gade || '', 'Home City': hj.adresse_by || '', 'Home Postal Code': hj.adresse_postnr || '', 'Home Country/Region': hj.adresse_land || '' });
-      r.Categories = d.kategorier.join(';'); r.Notes = d.noter.join('\n\n');
+      r.Categories = d.kategorier.join(';'); r.Notes = [...d.praktisk, ...d.noter].join('\n\n');
       return kol.map((k) => r[k]);
     });
     return { kol, raekker };
@@ -6526,11 +6715,11 @@ KK.eksport = (() => {
     kol.push('Website 1 - Value', 'Address 1 - Label', 'Address 1 - Street', 'Address 1 - City', 'Address 1 - Postal Code', 'Address 1 - Country', 'Notes', 'Labels');
     const lbl = (c, mob) => (mob && c.undertype === 'mobil' ? 'Mobile' : c.tilknytning === 'privat' ? 'Home' : c.tilknytning === 'arbejde' ? 'Work' : 'Other');
     const raekker = liste.map((d) => {
-      const r = [d.fornavn || (d.efternavn ? '' : d.visningsnavn), d.mellemnavne, d.efternavn, d.kaldenavn, d.organisation, d.titel, d.afdeling];
+      const r = [d.erFunktion ? '' : d.fornavn || (d.efternavn ? '' : d.visningsnavn), d.mellemnavne, d.efternavn, d.kaldenavn, d.organisation || (d.erFunktion ? d.visningsnavn : ''), d.titel || d.funktion, d.afdeling];
       for (let i = 0; i < maxE; i++) { const c = d.emails[i]; r.push(c ? (c.primaer === 'ja' ? `* ${lbl(c)}` : lbl(c)) : '', c?.vaerdi || ''); }
       for (let i = 0; i < maxT; i++) { const c = d.telefoner[i]; r.push(c ? lbl(c, true) : '', c?.vaerdi || ''); }
       const a = d.adresser[0];
-      r.push(d.web.find((c) => c.kanal === 'web')?.vaerdi || '', a ? lbl(a) : '', a?.adresse_gade || '', a?.adresse_by || '', a?.adresse_postnr || '', a?.adresse_land || '', d.noter.join('\n\n'), ['* myContacts', ...d.kategorier].join(' ::: '));
+      r.push(d.web.find((c) => c.kanal === 'web')?.vaerdi || '', a ? lbl(a) : '', a?.adresse_gade || '', a?.adresse_by || '', a?.adresse_postnr || '', a?.adresse_land || '', [...d.praktisk, ...d.noter].join('\n\n'), ['* myContacts', ...d.kategorier].join(' ::: '));
       return r;
     });
     return { kol, raekker };
@@ -6912,14 +7101,14 @@ KK.udvekslingUI = (() => {
             h('input', { type: 'checkbox', class: 'opf-cb', checked: f.handling !== 'spring', disabled: (p.fejl.length > 0) || null, 'aria-label': `Medtag række ${p.nr}`, onchange: (e) => medtag(p, e.target.checked) }),
             h('button', { class: 'fv-knap', 'aria-expanded': String(aaben), onclick: () => { if (v.aabne.has(p.nr)) v.aabne.delete(p.nr); else v.aabne.add(p.nr); ui().render(); } },
               h('span', { class: 'muted small tnum fv-nr' }, `#${p.nr}`),
-              h('span', { class: 'fv-navn' }, h('strong', null, f.navn || '(uden navn)'), h('span', { class: 'muted small' }, kort)),
+              h('span', { class: 'fv-navn' }, h('strong', null, f.navn || '(uden navn)', f.kildeart === 'funktion' && h('span', { class: 'tag funktion-tag' }, 'Funktion')), h('span', { class: 'muted small' }, kort)),
               h('span', { class: `status ${cls}` }, tag), ic(aaben ? 'chevd' : 'chevr'))),
-          aaben && f.handling !== 'spring' && forhaandsDetalje(f));
+          aaben && f.handling !== 'spring' && forhaandsDetalje(f, p));
       })) : tom('Ingen kontakter i denne visning.'),
       vist.length > v.antal && h('button', { class: 'mere-knap', onclick: () => { v.antal += 50; ui().render(); } }, `Vis flere (${vist.length - v.antal} mere)`),
       fod(6, () => { imp.trin = 8; ui().render(); }, `Videre til import af ${tal(n, 'kontakt', 'kontakter')}`, { disabled: !n }));
   }
-  function forhaandsDetalje(f) {
+  function forhaandsDetalje(f, p) {
     const tags = (l, cls = '') => l.length ? h('div', { class: 'chips' }, l.map((x) => h('span', { class: `chip ${cls}` }, x))) : null;
     const privat = (x) => x.privat && h('span', { class: 'mini' }, 'Privat · eksporteres ikke');
     const par = (label, ind) => ind && (!Array.isArray(ind) || ind.length) ? [h('dt', null, label), h('dd', null, ind)] : [];
@@ -6931,9 +7120,13 @@ KK.udvekslingUI = (() => {
           ...par('Ny titel', f.nyTitel), ...par('Nye navne', f.nyeNavne.join(', ')), ...par('Nye emneord', tags(f.emneord) || ''),
           ...par('Kildetyper', tags(f.typer) || ''), ...par('Kilderoller', tags(f.roller, 'active') || ''), ...par('Samling', f.samling)));
     }
+    const funk = f.kildeart === 'funktion';
     return h('div', { class: 'fv-detalje' },
       h('dl', { class: 'kv' },
-        ...par('Navn', [f.fornavn && `Fornavn: ${f.fornavn}`, f.mellemnavne && `Mellemnavne: ${f.mellemnavne}`, f.efternavn && `Efternavn: ${f.efternavn}`].filter(Boolean).join(' · ') || h('span', { class: 'muted' }, `Uden navn – vises som "${f.navn}"`)),
+        ...par('Slags', h('span', null, funk ? 'Funktion – myndighed eller organisation uden en bestemt person' : 'Person', ' ', h('button', { class: 'btn ghost sm', onclick: () => { IM.skiftArt(p, funk ? 'person' : 'funktion'); ui().render(); } }, funk ? 'Importér som person' : 'Importér som funktion'))),
+        ...(funk ? par('Funktion', f.funktion || h('span', { class: 'muted' }, 'Ingen – organisationens hovedkontakt')) : []),
+        ...par('Ring ikke', f.ringIkke), ...par('Bemanding', f.bemanding),
+        ...(funk ? [] : par('Navn', [f.fornavn && `Fornavn: ${f.fornavn}`, f.mellemnavne && `Mellemnavne: ${f.mellemnavne}`, f.efternavn && `Efternavn: ${f.efternavn}`].filter(Boolean).join(' · ') || h('span', { class: 'muted' }, `Uden navn – vises som "${f.navn}"`))),
         ...par('Kaldenavn', f.kaldenavn),
         ...par('Titel', [f.titel, f.afdeling].filter(Boolean).join(', ')),
         ...par('Organisation', f.organisation && h('span', null, f.orgNavn, h('span', { class: 'muted' }, f.orgKobles ? ' · kobles til eksisterende organisation' : ' · gemmes som tekst'))),
@@ -7144,7 +7337,8 @@ KK.statistik = (() => {
     const pr = new Map(maaneder.map((n) => [n, 0]));
     for (const k of nye) { const n = String(k.oprettet).slice(0, 7); if (pr.has(n)) pr.set(n, pr.get(n) + 1); }
 
-    const grundlag = f.grundlag === 'anvendte' ? [...new Set(brugt.map((r) => r.kilde_id))].map((id) => store.hent('Kilder', id)).filter((k) => k && !k.slettet) : kilder;
+    // Kildebredde handler om personer – funktioner (fx vagtchef, hovedpostkasse) tælles ikke med
+    const grundlag = (f.grundlag === 'anvendte' ? [...new Set(brugt.map((r) => r.kilde_id))].map((id) => store.hent('Kilder', id)).filter((k) => k && !k.slettet) : kilder).filter((k) => k.kildeart !== 'funktion');
     const hyppig = new Map(); for (const r of brugt) hyppig.set(r.kilde_id, (hyppig.get(r.kilde_id) || 0) + 1);
     const altidBrug = new Map(); for (const r of store.raekker('Kildeanvendelse')) if (AKTIV_ANV.includes(r.status)) altidBrug.set(r.kilde_id, (altidBrug.get(r.kilde_id) || 0) + 1);
     const aarSiden = U.dageFra(-365);
@@ -7154,7 +7348,7 @@ KK.statistik = (() => {
     return {
       fra, til, grundlag: f.grundlag === 'anvendte' ? 'anvendte' : 'kartotek',
       tal: {
-        kilder: kilder.length, nye: nye.length, kontakter: kh.length, interviews, anvendelser: brugt.length, unikkeAnvendte: new Set(brugt.map((r) => r.kilde_id)).size,
+        kilder: kilder.length, funktioner: kilder.filter((k) => k.kildeart === 'funktion').length, nye: nye.length, kontakter: kh.length, interviews, anvendelser: brugt.length, unikkeAnvendte: new Set(brugt.map((r) => r.kilde_id)).size,
         kontaktede: kontaktede.size, interviewede: interviewede.size, publicerede: publicerede.size, cases: cases.length, anvendteCases: [...casesBrugt].filter((id) => store.hent('Cases', id)).length,
       },
       nyePrMaaned: [...pr].map(([maaned, antal]) => ({ maaned, antal })),
@@ -7164,8 +7358,8 @@ KK.statistik = (() => {
       geografi: fordel(grundlag, (k) => [k.kommune || k.by || k.region || 'Ikke angivet']),
       organisationer: fordel(grundlag, (k) => [K.primaer(k.id).organisation || 'Ingen organisation']),
       stof: fordel(grundlag, (k) => { const s = [...(stof.get(k.id) || [])].map((id) => store.hent('Stofområder', id)?.navn).filter(Boolean); return s.length ? s : ['Intet stofområde']; }),
-      sjaeldne: kilder.filter((k) => (altidBrug.get(k.id) || 0) <= 1 && String(k.oprettet || '') < aarSiden).sort((a, b) => (altidBrug.get(a.id) || 0) - (altidBrug.get(b.id) || 0) || M.visningsnavn(a).localeCompare(M.visningsnavn(b), 'da')).map((k) => ({ kilde: k, antal: altidBrug.get(k.id) || 0 })),
-      ikkeKontaktet: kilder.filter((k) => (!k.seneste_kontakt || k.seneste_kontakt < aarSiden) && String(k.oprettet || '') < aarSiden).sort((a, b) => String(a.seneste_kontakt || '').localeCompare(String(b.seneste_kontakt || ''))),
+      sjaeldne: kilder.filter((k) => k.kildeart !== 'funktion').filter((k) => (altidBrug.get(k.id) || 0) <= 1 && String(k.oprettet || '') < aarSiden).sort((a, b) => (altidBrug.get(a.id) || 0) - (altidBrug.get(b.id) || 0) || M.visningsnavn(a).localeCompare(M.visningsnavn(b), 'da')).map((k) => ({ kilde: k, antal: altidBrug.get(k.id) || 0 })),
+      ikkeKontaktet: kilder.filter((k) => k.kildeart !== 'funktion').filter((k) => (!k.seneste_kontakt || k.seneste_kontakt < aarSiden) && String(k.oprettet || '') < aarSiden).sort((a, b) => String(a.seneste_kontakt || '').localeCompare(String(b.seneste_kontakt || ''))),
       andelMed: kildeSaet.size ? Math.round((new Set(brugt.map((r) => r.kilde_id)).size / kildeSaet.size) * 100) : 0,
     };
   }
@@ -7267,7 +7461,7 @@ KK.fase6UI = (() => {
         brugere.length > 1 && h('label', null, h('span', { class: 'label' }, 'Journalist'), h('select', { class: 'select', onchange: (e) => { filt.journalist = e.target.value; gemFilt(); } }, h('option', { value: '' }, 'Alle'), brugere.map((b) => h('option', { value: b.id, selected: filt.journalist === b.id }, b.navn)))),
         h('label', null, h('span', { class: 'label' }, 'Stofområde'), h('select', { class: 'select', onchange: (e) => { filt.stof = e.target.value; gemFilt(); } }, h('option', { value: '' }, 'Alle'), stof.map((x) => h('option', { value: x.id, selected: filt.stof === x.id }, x.navn))))),
       h('div', { class: 'tal-raekke sek' },
-        tile(s.tal.kilder, 'Kilder i kartoteket'), tile(s.tal.nye, `Nye kilder ${per}`), tile(s.tal.kontakter, 'Registrerede kontakter'), tile(s.tal.interviews, 'Interviews'),
+        tile(s.tal.kilder, 'Kilder i kartoteket', s.tal.funktioner ? `heraf ${s.tal.funktioner} ${s.tal.funktioner === 1 ? 'funktion' : 'funktioner'}` : ''), tile(s.tal.nye, `Nye kilder ${per}`), tile(s.tal.kontakter, 'Registrerede kontakter'), tile(s.tal.interviews, 'Interviews'),
         tile(s.tal.anvendelser, 'Anvendelser'), tile(s.tal.unikkeAnvendte, 'Forskellige kilder anvendt', `${s.andelMed} % af kartoteket`), tile(s.tal.cases, 'Aktive cases'), tile(s.tal.anvendteCases, 'Cases i brug')),
       h('div', { class: 'sek' }, h('h2', null, `Kilder ${per}: fra kontakt til publicering`),
         h('div', { class: 'tragt card' },

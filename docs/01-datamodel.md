@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.0.0 · skemaversion 1
+Kildekartotek 1.1.0 · skemaversion 2
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -107,7 +107,7 @@ Alle dataark har disse kolonner først. Undtagelser er nævnt ved arket.
 | `efternavn` | Må indeholde mellemrum og bindestreger (`Holm-Kragelund`, `von Linstow`). |
 | `kaldenavn` | |
 | `visningsnavn_bruger` | Brugerdefineret visningsnavn eller midlertidig betegnelse ("Pressechef, Strandby Havn"). |
-| `visningsnavn` | *(afledt)* `visningsnavn_bruger` eller `fornavn mellemnavne efternavn`. |
+| `visningsnavn` | *(afledt)* `visningsnavn_bruger` eller `fornavn mellemnavne efternavn`. For funktioner: `funktion, organisation` ("Vagtchef, Sydkystens Politi"). |
 | `sorteringsnavn` | *(afledt)* `efternavn, fornavn mellemnavne`, normaliseret. |
 | `by` · `kommune` · `region` · `land` | Geografisk tilknytning. `land` som ISO 3166-1 alpha-2 (standard `DK`). |
 | `geografi_note` | Fri tekst ("dækker hele Sydkysten"). |
@@ -121,6 +121,10 @@ Alle dataark har disse kolonner først. Undtagelser er nævnt ved arket.
 | `ansvarlig_journalist_id` | `bru_…` |
 | `seneste_kontakt` | *(afledt)* Dato fra Kontakthistorik. |
 | `seneste_anvendelse` | *(afledt)* Dato fra Kildeanvendelse. |
+| `kildeart` | `person` eller tom (person) / `funktion` – en myndighed eller organisation uden en bestemt person, fx vagtchef eller hovedpostkasse. *Skemaversion 2.* |
+| `funktion` | Funktionens navn ("Vagtchef", "Pressetelefon", "Aktindsigt"). Tom = organisationens hovedkontakt. Organisationen ligger i Organisationstilknytninger. Forslag i Kategorier (`funktion`). *Skemaversion 2.* |
+| `ring_ikke` | Tidsrum, hvor man ikke må ringe ("06.30–07.30, 14.30–15.30 (vagtskifte)"). Appen advarer ved Ring i tidsrummet. *Skemaversion 2.* |
+| `bemanding` | Bemanding og åbningstider ("Døgnbemandet", "Hverdage 8–16"). *Skemaversion 2.* |
 
 Kildetyper, roller, titler, organisationer, kontaktoplysninger, emneord og journalistisk profil ligger i relationsarkene.
 
@@ -159,6 +163,7 @@ Kildetyper, roller, titler, organisationer, kontaktoplysninger, emneord og journ
 | `bemaerkning` | |
 | `synlighed` | |
 | `eksport_tilladt` | `ja` / `nej`. Standard `ja` for arbejde, `nej` for privat. |
+| `sikker_post` | `ja` / `nej`. E-mailadressen er til sikker (krypteret) post. *Skemaversion 2.* |
 | `sortering` | Heltal. |
 
 ### 4 · Organisationer
@@ -416,6 +421,7 @@ Personlige indstillinger uden kildedata (tema, layout, kolonner) ligger i browse
 
 ## 7. Migrering og validering
 
+- **Skemaversion 2 (Kildekartotek 1.1):** kolonnerne `kildeart`, `funktion`, `ring_ikke` og `bemanding` i Kilder og `sikker_post` i Kontaktoplysninger, samt standardlisten `funktion` i Kategorier. Filer fra 1.0 opgraderes automatisk ved åbning: der tages backup, kolonnerne og listen tilføjes, og filen gemmes. Datakontrollen nævner ikke de nye kolonner som mangler.
 - `Metadata.skemaversion` styrer migreringer. Hver migrering er en ren funktion `v(n) → v(n+1)`, der kun tilføjer ark, kolonner og standardværdier eller flytter data. Den sletter aldrig. Der tages backup før migrering.
 - Validering ved indlæsning (B-10):
   - Påkrævede ark og kolonner findes. Manglende kolonner kan tilføjes automatisk efter godkendelse.
