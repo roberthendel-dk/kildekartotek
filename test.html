@@ -565,6 +565,154 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!SG.lignende(am.id, { ikkeAnvendtDage: 180 }).some((x) => x.kilde.fornavn === 'Jens Peter'), 'Nyligt anvendt kilde blev ikke udeladt');
   });
 
+  /* ── Fase 4: journalistisk arbejde ── */
+  const AR = KK.arbejde;
+  test('Kontaktlog: kontakt med opfølgningsdato opretter opfølgning, og aftaler gælder kun kontakten (§16)', () => {
+    demoKartotek();
+    const k = kildeMed('Karim'); const foer = { ...store.hent('Kilder', k.id) };
+    const r = AR.registrerKontakt({ kilde_id: k.id, dato: '2026-12-01', tidspunkt: '09:30', kontaktform: 'telefon', emne: 'Aktindsigt i skolebudget', opfoelgning_dato: '2026-12-20', aftale_baggrund: 'ja' });
+    eq(store.hent('Kilder', k.id).seneste_kontakt >= '2026-12-01', true, 'Seneste kontakt blev ikke afledt.');
+    const o = store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2026-12-20');
+    eq(o.length, 1, 'Opfølgning ikke oprettet.');
+    ok(o[0].titel.includes('Aktindsigt'), 'Opfølgningens titel mangler emnet');
+    AR.registrerKontakt({ ...r, referat: 'Ringede tilbage' }, r.id);
+    eq(store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2026-12-20').length, 1, 'Redigering oprettede en ekstra opfølgning.');
+    eq(store.hent('Kontakthistorik', r.id).aftale_baggrund, 'ja');
+    for (const f of ['kontaktbetingelser', 'foelsom', 'version']) eq(store.hent('Kilder', k.id)[f], foer[f], `Kildens ${f} blev ændret af en kontaktaftale.`);
+    let fejlet = false; try { AR.registrerKontakt({ kilde_id: k.id, dato: '' }); } catch { fejlet = true; }
+    ok(fejlet, 'Kontakt uden dato blev accepteret');
+  });
+
+  test('Anvendelse: artikel genbruges ud fra link, og emneord foreslås kun til godkendelse (§15)', () => {
+    demoKartotek();
+    const k = kildeMed('Karim'); const s = kildeMed('Sofie');
+    const antalArt = store.raekker('Artikler').length;
+    const { raekke, forslag } = AR.registrerAnvendelse({ kilde_id: k.id, dato: '2026-12-02', historie_emne: 'Budgetforhandlinger om folkeskole', status: 'publiceret', artikel_url: 'https://sydkystenavis.example/budget-skole', publiceringsdato: '2026-12-03', medie: 'Sydkysten Avis' });
+    eq(store.raekker('Artikler').length, antalArt + 1, 'Artikel ikke oprettet.');
+    const { raekke: r2 } = AR.registrerAnvendelse({ kilde_id: s.id, dato: '2026-12-02', historie_emne: 'Samme historie', status: 'publiceret', artikel_url: 'HTTPS://sydkystenavis.example/budget-skole/' });
+    eq(r2.artikel_id, raekke.artikel_id, 'Samme link gav ikke samme artikel.');
+    eq(store.raekker('Artikler').length, antalArt + 1, 'Artiklen blev oprettet to gange.');
+    eq(forslag.map((e) => e.navn).sort(), ['Budgetforhandlinger', 'Folkeskole'], 'Forkerte emneordsforslag.');
+    eq(KK.kilder.emneord(k.id).length, 0, 'Emneord blev tilføjet uden godkendelse.');
+    AR.godkendEmneord(k.id, forslag[0].id); AR.godkendEmneord(k.id, forslag[0].id);
+    const t = store.raekker('Emnetilknytninger').filter((x) => x.objekt_id === k.id);
+    eq(t.length, 1, 'Godkendt emneord tilføjet forkert antal gange.'); eq(t[0].foreslaaet, 'ja');
+    const sofieHar = KK.kilder.emneord(s.id).map((e) => e.navn);
+    ok(!AR.emneordForslag(s.id, 'skolelukninger').some((e) => sofieHar.includes(e.navn)), 'Foreslog emneord, kilden allerede har');
+    for (const d of [{ kilde_id: k.id, dato: '2026-12-02' }, { kilde_id: k.id, dato: '2026-12-02', historie_emne: 'x', artikel_url: 'javascript:alert(1)' }]) { let f = false; try { AR.registrerAnvendelse(d); } catch { f = true; } ok(f, `Ugyldig anvendelse accepteret: ${JSON.stringify(d)}`); }
+  });
+
+  test('Casebank: fortløbende casenumre, kilder med roller og emneord (§17)', () => {
+    demoKartotek();
+    const nr = AR.nytCaseNr();
+    const f = AR.tomCase(); f.felter.arbejdstitel = 'Familie flytter barn til privatskole'; f.felter.foelsom = 'ja';
+    f.kilder.push({ kilde_id: kildeMed('Sofie').id, rolle: 'Case' }, { kilde_id: kildeMed('Sofie').id, rolle: 'Dublet' }, { kilde_id: kildeMed('Birgit').id, rolle: 'Skoleleder' });
+    f.emneord = ['Skolelukninger', 'Privatskoler'];
+    const id = AR.gemCase(f);
+    eq(store.hent('Cases', id).case_nr, nr);
+    ok(AR.nytCaseNr() > nr, 'Næste casenummer er ikke større');
+    eq(store.raekker('Casekilder').filter((r) => r.case_id === id).length, 2, 'Samme kilde blev knyttet to gange.');
+    eq(AR.hentCase(id).emneord.sort(), ['Privatskoler', 'Skolelukninger']);
+    ok(store.raekker('Emneord').some((e) => e.navn === 'Privatskoler'), 'Nyt emneord ikke oprettet');
+    const g = AR.hentCase(id); g.kilder = g.kilder.filter((x) => x.rolle !== 'Skoleleder'); AR.gemCase(g);
+    eq(store.raekker('Casekilder').filter((r) => r.case_id === id).length, 1, 'Fjernet kilde blev ikke fjernet.');
+    ok(store.raekker('Casekilder', { medSlettede: true }).some((r) => r.case_id === id && r.slettet), 'Fjernet tilknytning ligger ikke i papirkurven');
+    eq(AR.knytKildeTilCase(id, kildeMed('Sofie').id), null, 'Dublet-tilknytning blev oprettet.');
+    ok(navneI(SG.soeg('privatskole')).length >= 0 && SG.soeg('privatskole', { typer: ['case'] }).some((r) => r.id === id), 'Casen findes ikke i søgningen');
+    let fejlet = false; try { AR.gemCase(AR.tomCase()); } catch { fejlet = true; } ok(fejlet, 'Case uden titel accepteret');
+  });
+
+  test('Organisationer: kontaktoplysninger, andre navne, CVR, over-/underorganisation og kontaktpersoner (§18)', () => {
+    demoKartotek();
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    const kp = AR.kontaktpersoner(sk.id);
+    ok(kp.nuvaerende.some((x) => x.kilde.fornavn === 'Karim'), 'Pressechefen er ikke kontaktperson');
+    const f = AR.tomOrganisation(); f.felter.navn = 'Strandby Skolevæsen'; f.felter.overordnet_id = sk.id; f.felter.cvr = '12 34 56 78';
+    f.kontakter.push(KK.kilder.nyKontakt('telefon', { vaerdi: '+45 70 11 22 33', betegnelse: 'Omstilling' }), KK.kilder.nyKontakt('email', { vaerdi: 'skole@strandby.example' }));
+    f.aliaser.push({ type: 'tidligere_navn', navn: 'Skoleforvaltningen' });
+    const id = AR.gemOrganisation(f);
+    eq(store.hent('Organisationer', id).cvr, '12345678');
+    eq(KK.kilder.kontakter(id, 'organisation').length, 2);
+    ok(SG.soeg('skoleforvaltningen', { typer: ['organisation'] }).some((r) => r.id === id), 'Tidligere navn findes ikke i søgningen');
+    const g = AR.hentOrganisation(id); g.kontakter = g.kontakter.filter((c) => c.kanal === 'email'); AR.gemOrganisation(g);
+    eq(KK.kilder.kontakter(id, 'organisation').length, 1, 'Fjernet nummer blev ikke fjernet.');
+    const cyk = AR.hentOrganisation(sk.id); cyk.felter.overordnet_id = id;
+    let f1 = false; try { AR.gemOrganisation(cyk); } catch { f1 = true; } ok(f1, 'Cirkulær over-/underorganisation blev accepteret');
+    const cvr = AR.tomOrganisation(); cvr.felter.navn = 'X'; cvr.felter.cvr = '123';
+    let f2 = false; try { AR.gemOrganisation(cvr); } catch { f2 = true; } ok(f2, 'Ugyldigt CVR blev accepteret');
+  });
+
+  test('Relationer: kun dokumenterede, og verificerede kræver kildehenvisning (§19)', () => {
+    demoKartotek();
+    const a = kildeMed('Sofie').id; const b = kildeMed('Birgit').id;
+    const fejler = (d) => { try { AR.gemRelation(d); return false; } catch { return true; } };
+    ok(fejler({ fra_type: 'kilde', fra_id: a, til_type: 'kilde', til_id: a, relationstype: 'anbefalet_af' }), 'Relation til sig selv accepteret');
+    ok(fejler({ fra_type: 'kilde', fra_id: a, til_type: 'kilde', til_id: b, relationstype: 'anbefalet_af', verificering: 'verificeret' }), 'Verificeret relation uden kildehenvisning accepteret');
+    const r = AR.gemRelation({ fra_type: 'kilde', fra_id: a, til_type: 'kilde', til_id: b, relationstype: 'anbefalet_af' });
+    eq(r.verificering, 'ikke_verificeret');
+  });
+
+  test('Opfølgninger: udsæt, afslut og kalenderfil (ICS) efter RFC 5545 (§29)', () => {
+    demoKartotek();
+    const o = AR.opretOpfoelgning({ titel: 'Ring til Sofie; spørg om skole, budget og "nyt"', dato: '2026-12-20', beskrivelse: 'Linje 1\nLinje 2 med en meget lang tekst der skal foldes fordi den er længere end 75 oktetter i alt æøå', objekt_type: 'kilde', objekt_id: kildeMed('Sofie').id });
+    const t = AR.opretOpfoelgning({ titel: 'Møde', dato: '2026-12-21', tidspunkt: '23:45' });
+    AR.udsaet(o.id, 7);
+    eq(store.hent('Opfølgninger', o.id).dato, '2026-12-27'); eq(store.hent('Opfølgninger', o.id).udsat_fra, '2026-12-20');
+    const ics = AR.ics([store.hent('Opfølgninger', o.id), store.hent('Opfølgninger', t.id)]);
+    ok(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && ics.endsWith('END:VCALENDAR\r\n'), 'Forkert ramme');
+    eq((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+    ok(ics.includes('DTSTART;VALUE=DATE:20261227') && ics.includes('DTEND;VALUE=DATE:20261228'), 'Heldagsbegivenhed forkert');
+    ok(ics.includes('DTSTART:20261221T234500') && ics.includes('DTEND:20261222T001500'), 'Tidspunkt over midnat forkert');
+    ok(ics.includes('SUMMARY:Ring til Sofie\\; spørg om skole\\, budget og "nyt"'), 'Specialtegn ikke escapet');
+    ok(ics.includes('Vedrører: Sofie Lund'), 'Vedrører mangler');
+    ok(ics.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75), 'Linjer er ikke foldet');
+    ok(!/[^\r]\n/.test(ics), 'Linjeskift er ikke CRLF');
+    AR.afslut(o.id);
+    ok(!AR.aabneOpfoelgninger().some((x) => x.id === o.id), 'Afsluttet opfølgning er stadig åben');
+    eq(store.hent('Opfølgninger', o.id).afsluttet_dato, KK.util.datoISO());
+  });
+
+  test('Indbakke og kildeefterlysninger: konvertering og forslag (§24)', () => {
+    demoKartotek();
+    const i = AR.opretIndbakke({ tekst: 'Mette Bang\nLærer, Bøgeskolen\nmette@boege.example' });
+    eq(i.titel, 'Mette Bang'); eq(i.status, 'ny');
+    let f = false; try { AR.opretIndbakke({ url: 'ftp://x' }); } catch { f = true; } ok(f, 'Ugyldigt link accepteret');
+    const kid = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'Mette', mellemnavne: '', efternavn: 'Bang', titel: 'Lærer', organisation: 'Bøgeskolen', telefoner: [], emails: [{ vaerdi: 'mette@boege.example', type: 'arbejde' }], typer: [], emneord: '' }));
+    AR.markerIndbakke(i.id, 'konverteret', 'kilde', kid);
+    eq(store.hent('Indbakke', i.id).konverteret_til_id, kid);
+    const e = store.raekker('Kildeefterlysninger')[0];
+    const fs = AR.forslagTilEfterlysning(e).map((x) => x.kilde.fornavn);
+    ok(fs.includes('Sofie'), `Forældrekilden blev ikke foreslået: ${fs.join(', ')}`);
+    const e2 = AR.opretEfterlysning({ historie: 'Skolelukninger', kildetype_id: store.raekker('Kildetyper').find((t) => t.noegle === 'politiker').id });
+    const f2 = AR.forslagTilEfterlysning(e2).map((x) => x.kilde.fornavn);
+    ok(f2.length && f2.includes('Jens Peter') && !f2.includes('Sofie'), `Typefilter virkede ikke: ${f2.join(', ')}`);
+  });
+
+  test('Overblik: kontaktoplysninger der bør tjekkes og mulige dubletpar (§6)', () => {
+    demoKartotek();
+    const k = kildeMed('Ida');
+    const c = KK.kilder.kontakter(k.id).find((x) => x.kanal === 'telefon');
+    store.aendr('Kontaktoplysninger', c.id, { status: 'foraeldet' });
+    ok(AR.kraeverVerificering().some((x) => x.kilde.id === k.id), 'Forældet nummer ikke fundet');
+    const ny = KK.kilder.gem(KK.kildeUI.hurtigTilForm({ fornavn: 'I.', mellemnavne: '', efternavn: 'W.', titel: '', organisation: '', telefoner: [{ vaerdi: c.vaerdi.replace(/\s/g, ''), type: 'mobil|privat' }], emails: [], typer: [], emneord: '' }));
+    const par = AR.muligeDubletPar().find((p) => [p.a.id, p.b.id].sort().join() === [k.id, ny].sort().join());
+    ok(par && par.grunde.includes('Samme telefonnummer'), 'Dubletpar med samme nummer blev ikke fundet');
+  });
+
+  test('Fase 4-registreringer overlever en Excel-rundtur, og demodata med indbakke slettes helt', async () => {
+    demoKartotek();
+    AR.registrerKontakt({ kilde_id: kildeMed('Karim').id, dato: '2026-12-05', emne: 'Æ, ø; å "citat"\nny linje' });
+    const id = AR.gemCase(Object.assign(AR.tomCase(), { felter: { arbejdstitel: '=HYPERLINK("x")', status: 'mulig' } }));
+    const { bytes } = await sync.serialiser();
+    const d = await dbFra(bytes);
+    for (const ark of ['Kontakthistorik', 'Cases', 'Casekilder', 'Opfølgninger', 'Indbakke', 'Kildeefterlysninger', 'Artikler', 'Relationer']) eq(d.ark[ark].raekker.length, store.raekker(ark, { medSlettede: true }).length, `${ark}:`);
+    eq(d.ark.Cases.indeks.get(id).arbejdstitel, '=HYPERLINK("x")', 'Formeltekst ændret.');
+    ok(d.ark.Kontakthistorik.raekker.some((r) => r.emne === 'Æ, ø; å "citat"\nny linje'), 'Specialtegn ikke bevaret');
+    demoKartotek();
+    demo.slet();
+    for (const ark of ['Indbakke', 'Kildeefterlysninger', 'Opfølgninger', 'Cases', 'Relationer']) eq(store.raekker(ark, { medSlettede: true }).length, 0, `${ark} efter sletning af demodata:`);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

@@ -1,5 +1,27 @@
 # Testrapport
 
+## Fase 4 – Journalistisk arbejde (13.12.2026)
+
+### Automatiske tests (`test.html`)
+
+46 af 46 tests består. Fase 4 tilføjer:
+
+| # | Test | Resultat |
+|---|---|---|
+| 38 | Kontaktlog: kontakt med opfølgningsdato opretter én opfølgning, og aftaler gælder kun kontakten (§16) | Bestået |
+| 39 | Anvendelse: artikel genbruges ud fra link, og emneord foreslås kun til godkendelse (§15) | Bestået |
+| 40 | Casebank: fortløbende casenumre, kilder med roller og emneord (§17) | Bestået |
+| 41 | Organisationer: kontaktoplysninger, andre navne, CVR, over-/underorganisation og kontaktpersoner (§18) | Bestået |
+| 42 | Relationer: kun dokumenterede, og verificerede kræver kildehenvisning (§19) | Bestået |
+| 43 | Opfølgninger: udsæt, afslut og kalenderfil (ICS) efter RFC 5545 – escaping, CRLF og foldning (§29) | Bestået |
+| 44 | Indbakke og kildeefterlysninger: konvertering og forslag med type- og geografifilter (§24) | Bestået |
+| 45 | Overblik: kontaktoplysninger der bør tjekkes og mulige dubletpar (§6) | Bestået |
+| 46 | Fase 4-registreringer overlever en Excel-rundtur, og demodata med indbakke slettes helt | Bestået |
+
+### Forløb i brugerfladen (Chromium, automatiseret, 1440 × 900 og 390 × 844)
+
+Registrér kontakt fra kontaktkortet med opfølgningsdato → kontakt og opfølgning gemt. Registrér anvendelse → dialog foreslår Budgetforhandlinger og Folkeskole, ét vælges. Ny case med kilde valgt via objektvælgeren → CASE-0009 oprettet. Organisation, netværk, opfølgninger (grupperet, ICS hentet, én afsluttet). Indbakke: hurtig note → Opret kilde med forudfyldt navn, titel og nummer → posten markeres som konverteret. Kildeefterlysning viser 6 forslag. Historik viser senest viste kilder og aktivitet. Overblikket kan tilpasses; valget gemmes kun i `localStorage` (`kk-overblik`, `kk-sidst-viste` med id'er). Ingen konsolfejl.
+
 ## Fase 3 – Søgning (13.12.2026)
 
 ### Automatiske tests (`test.html`)
