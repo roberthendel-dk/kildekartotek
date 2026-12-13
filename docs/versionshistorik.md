@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.1.1 – 13. december 2026
+
+### Knyt en person til en oprettet organisation
+- Under *Redigér → Titler og organisationer* viser feltet Organisation nu, om personen er **koblet** til en oprettet organisation eller kun gemt som tekst.
+- **Vælg organisation …** åbner en liste over alle organisationer (søgbar). **Opret som organisation** laver teksten om til en ny organisation og kobler personen til den.
+- Skriver man et andet navn, kobles personen fra igen. Organisationens andre navne (forkortelser, tidligere navne) bliver også genkendt.
+- Samme status i *Ny kilde*.
+- Ny handling på kontaktkortet: **Registrér → Knyt til organisation …** med titel, afdeling og valg af primær organisation.
+
 ## 1.1.0 – 13. december 2026
 
 ### Myndigheder og funktioner uden en person

@@ -1163,6 +1163,26 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
 
+  test('Personens titel kan knyttes til en oprettet organisation – også via andet navn – og kobles fra, når teksten ændres', () => {
+    demoKartotek();
+    const sofie = kildeMed('Sofie'); const boeg = store.raekker('Organisationer').find((o) => o.navn === 'Bøgeskolen');
+    let f = KK.kilder.hentForm(sofie.id);
+    ok(!KK.kilder.tilknytninger(sofie.id)[0].organisation_id, 'Testdata er allerede koblet');
+    Object.assign(f.tilknytninger[0], { organisation_id: boeg.id, organisation_tekst: boeg.navn });
+    KK.kilder.gem(f);
+    eq(KK.kilder.tilknytninger(sofie.id)[0].organisation_id, boeg.id);
+    ok(KK.arbejde.kontaktpersoner(boeg.id).nuvaerende.some((x) => x.kilde.id === sofie.id), 'Sofie står ikke under Bøgeskolen');
+    f = KK.kilder.hentForm(sofie.id);
+    eq(f.tilknytninger[0].organisation_id, boeg.id, 'Koblingen kom ikke med i formularen.');
+    store.opret('Navnealiaser', { objekt_type: 'organisation', objekt_id: boeg.id, type: 'forkortelse', navn: 'BGS' });
+    f.tilknytninger[0].organisation_id = ''; f.tilknytninger[0].organisation_tekst = 'bgs';
+    KK.kilder.gem(f);
+    eq(KK.kilder.tilknytninger(sofie.id)[0].organisation_id, boeg.id, 'Andet navn blev ikke genkendt.');
+    f = KK.kilder.hentForm(sofie.id); f.tilknytninger[0].organisation_tekst = 'Forældrerådet'; KK.kilder.gem(f);
+    const t = KK.kilder.tilknytninger(sofie.id)[0];
+    eq([t.organisation_id || '', t.organisation_tekst], ['', 'Forældrerådet'], 'Ændret tekst blev stadig koblet til den gamle organisation.');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

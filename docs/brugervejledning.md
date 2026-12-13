@@ -31,6 +31,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 **Registrér aldrig identiteten på kilder, der er lovet fortrolighed eller anonymitet.**
 
 ### Myndigheder og funktioner
+**Knyt til en organisation.** Under *Redigér → Titler og organisationer* står der under feltet Organisation, om personen er koblet til en oprettet organisation (✓ *Koblet til …*) eller kun gemt som tekst. Brug **Vælg organisation …** for at vælge fra listen, eller **Opret som organisation** for at lave teksten om til en ny organisation. Fra kontaktkortet kan du også bruge **Registrér → Knyt til organisation …**. Koblede personer står på organisationens side.
+
 Har du et nummer eller en adresse uden en bestemt person – fx politiets vagtchef, en pressetelefon, en aktindsigtspostkasse eller Arbejdstilsynets hovedmail – så opret den som **Myndighed / funktion** (vælg øverst i *Ny kilde*). Skriv organisationen og evt. funktionen; lad funktionen stå tom, hvis det er organisationens hovednummer eller -mail.
 
 En funktion kan have:
