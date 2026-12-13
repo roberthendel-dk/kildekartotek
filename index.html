@@ -903,6 +903,15 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .mini.forslag { background: var(--accent-soft); color: var(--accent-text); }
 @media (max-width: 600px) { .grp-raekke { flex-wrap: wrap; } .grp-inp { width: 100%; max-width: none; } }
 .grp-h .grow { flex: 1; }
+.grp-hoejre { display: flex; flex-direction: column; gap: 6px; width: 56%; max-width: 340px; }
+.grp-hoejre .grp-inp { width: 100%; max-width: none; }
+.grp-pol { display: flex; gap: 6px; }
+.grp-pol[hidden] { display: none; }
+.grp-pol .input { flex: 1; min-width: 0; }
+.mini.advarsel { background: var(--warn-soft); color: var(--warn); padding: 1px 6px; border-radius: 6px; }
+.parti-boks { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.parti-boks[hidden] { display: none; }
+@media (max-width: 600px) { .grp-hoejre { width: 100%; max-width: none; } }
 </style>
 </head>
 <body>
@@ -928,7 +937,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.2.0';
+KK.VERSION = '1.3.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -2562,7 +2571,8 @@ KK.demo = (() => {
         const k = opret('Kilder', { fornavn, mellemnavne, efternavn, by: kommune, kommune, region: kommune ? 'Region Sydkysten' : '', land: 'DK', sprog: 'da', status: 'aktiv', synlighed: 'faelles', ejer_id: bru, ansvarlig_journalist_id: bru, oensker_genkontakt: roller.includes('caseperson') ? 'ja' : 'ukendt' });
         kil.push(k.id);
         const erOrg = orgK && org[orgK];
-        opret('Organisationstilknytninger', { kilde_id: k.id, organisation_id: erOrg ? org[orgK] : '', organisation_tekst: erOrg ? '' : orgK, titel, gruppe: KK.kilder.gaetGruppe(titel, erOrg ? store.hent('Organisationer', org[orgK]) : orgK), nuvaerende: 'ja', primaer: 'ja' });
+        const gruppe = KK.kilder.gaetGruppe(titel, erOrg ? store.hent('Organisationer', org[orgK]) : orgK);
+        opret('Organisationstilknytninger', { kilde_id: k.id, organisation_id: erOrg ? org[orgK] : '', organisation_tekst: erOrg ? '' : orgK, titel, gruppe, ...(gruppe === 'Politikere' && erOrg ? { startdato: '2026', slutdato: '2029' } : {}), nuvaerende: 'ja', primaer: 'ja' });
         const dom = erOrg ? U.slug(ORG.find((x) => x[0] === orgK)[1]).replace(/_/g, '') : 'example';
         opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k.id, kanal: 'telefon', undertype: 'mobil', tilknytning: erOrg ? 'arbejde' : 'privat', betegnelse: erOrg ? 'Arbejdsmobil' : 'Mobil', vaerdi: `+45 00 00 ${nr(10 + Math.floor(i / 10))} ${nr((i * 7) % 100)}`, landekode: '+45', primaer: 'ja', sms: 'ja', status: 'aktiv', eksport_tilladt: erOrg ? 'ja' : 'nej' });
         opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k.id, kanal: 'email', tilknytning: erOrg ? 'arbejde' : 'privat', vaerdi: `${U.slug(fornavn).replace(/_/g, '.')}.${U.slug(efternavn).replace(/_/g, '')}@${dom === 'example' ? 'example.com' : dom + '.example'}`, primaer: 'ja', status: 'aktiv', eksport_tilladt: erOrg ? 'ja' : 'nej' });
@@ -3440,6 +3450,16 @@ KK.kilder = (() => {
   function tomForm() {
     return { id: null, felter: { land: store.hentKV('Indstillinger', 'standard_land') || 'DK', status: 'aktiv', synlighed: 'faelles', oensker_genkontakt: 'ukendt' }, kontakter: [], tilknytninger: [], typer: [], roller: [], aliaser: [], brugerfelter: {}, emneord: [], emneordAlle: [], stof: [] };
   }
+  /** Supplerer parti og partibogstav i formularen: navn ↔ bogstav, eller bogstav fra titlen "Byrådsmedlem (V)". */
+  function udfyldPartiFelter(f) {
+    const fp = partiFelt('parti'); const ff = partiFelt('parti_forkortelse'); if (!fp) return;
+    const b = f.brugerfelter || (f.brugerfelter = {});
+    let navn = String(b[fp.id] || '').trim(); let fork = ff ? String(b[ff.id] || '').trim() : '';
+    if (!navn && !fork) { const t = f.tilknytninger.find((x) => x.nuvaerende !== 'nej' && partiFraTitel(x.titel)); if (!t) return; ({ parti: navn, forkortelse: fork } = partiFraTitel(t.titel)); }
+    else if (navn && !fork) ({ parti: navn, forkortelse: fork } = fortolkParti(navn));
+    else if (!navn && fork) { const p = fortolkParti(fork); navn = p.forkortelse ? p.parti : ''; fork = p.forkortelse || fork; }
+    b[fp.id] = navn; if (ff) b[ff.id] = fork;
+  }
   /** Henter en kilde som redigerbar formular. */
   function hentForm(id) {
     const k = store.hent('Kilder', id);
@@ -3498,6 +3518,83 @@ KK.kilder = (() => {
       if (typer.includes('embedsmand')) return 'Administration';
     }
     return '';
+  }
+  /* ── Partier (gemmes i brugerfelterne "parti" og "parti_forkortelse") ── */
+  const PARTIER = [['Socialdemokratiet', 'A'], ['Radikale Venstre', 'B'], ['Det Konservative Folkeparti', 'C'], ['SF – Socialistisk Folkeparti', 'F'], ['Liberal Alliance', 'I'], ['Kristendemokraterne', 'K'], ['Moderaterne', 'M'], ['Dansk Folkeparti', 'O'], ['Venstre', 'V'], ['Enhedslisten', 'Ø'], ['Alternativet', 'Å'], ['Danmarksdemokraterne', 'Æ']];
+  const partiFelt = (noegle) => store.raekker('Brugerfelter').find((x) => x.noegle === noegle && x.aktiv !== 'nej');
+  /** Kendte partier: standardlisten, partier fra organisationer af typen politisk parti og partier, der allerede er brugt. */
+  function kendtePartier() {
+    const ud = new Map(PARTIER.map(([n, f]) => [U.normaliser(n), [n, f]]));
+    for (const o of store.raekker('Organisationer')) if (/parti/i.test(o.organisationstype || '') && !ud.has(U.normaliser(o.navn))) ud.set(U.normaliser(o.navn), [o.navn, o.forkortelse || '']);
+    const fp = partiFelt('parti'); const ff = partiFelt('parti_forkortelse');
+    if (fp) for (const v of store.raekker('Brugerfeltværdier').filter((x) => x.felt_id === fp.id && x.vaerdi)) {
+      const n = U.normaliser(v.vaerdi); if (ud.has(n)) continue;
+      const f = ff ? store.raekker('Brugerfeltværdier').find((x) => x.felt_id === ff.id && x.objekt_id === v.objekt_id)?.vaerdi || '' : '';
+      ud.set(n, [v.vaerdi.trim(), f]);
+    }
+    return [...ud.values()];
+  }
+  const partiTekst = (navn, fork) => (navn && fork && U.normaliser(navn) !== U.normaliser(fork) ? `${navn} (${fork})` : navn || fork || '');
+  /** Fortolker det, der er skrevet i partifeltet: "V", "Venstre", "Venstre (V)" eller et lokalt parti. */
+  function fortolkParti(tekst) {
+    const t = String(tekst || '').trim(); if (!t) return { parti: '', forkortelse: '' };
+    const kendte = kendtePartier();
+    const m = t.match(/^(.*?)\s*\(([^()]{1,8})\)$/);
+    const navn = m ? m[1].trim() : t; const fork = m ? m[2].trim() : '';
+    const efterNavn = kendte.find(([n]) => U.normaliser(n) === U.normaliser(navn));
+    if (efterNavn) return { parti: efterNavn[0], forkortelse: fork || efterNavn[1] };
+    const efterBogstav = !fork && kendte.find(([, f]) => f && f.toLowerCase() === navn.toLowerCase());
+    if (efterBogstav) return { parti: efterBogstav[0], forkortelse: efterBogstav[1] };
+    return { parti: navn, forkortelse: fork };
+  }
+  /** Partiet, som det står på kilden. */
+  function partiAf(id) { const navn = feltVaerdi(id, 'parti'); const fork = feltVaerdi(id, 'parti_forkortelse'); return { navn, fork, tekst: partiTekst(navn, fork) }; }
+  /** Finder et partibogstav i en titel, fx "Byrådsmedlem (V)" – kun kendte bogstaver. */
+  function partiFraTitel(titel) {
+    const m = String(titel || '').match(/\(([A-ZÆØÅa-zæøå]{1,3})\)\s*$/); if (!m) return null;
+    const p = kendtePartier().find(([, f]) => f && f.toLowerCase() === m[1].toLowerCase());
+    return p ? { parti: p[0], forkortelse: p[1] } : null;
+  }
+  /** Er personen politiker – ud fra kildetype, gruppe eller titel? (form eller kilde-id) */
+  function erPolitiker(x) {
+    if (typeof x === 'string') return typer(x).some((t) => t.noegle === 'politiker') || tilknytninger(x).some((t) => t.nuvaerende !== 'nej' && (U.normaliser(t.gruppe) === 'politikere' || (!t.gruppe && POLITISK.test(t.titel || '') && !ADMINISTRATIV.test(t.titel || '')))) || !!feltVaerdi(x, 'parti');
+    const tn = new Set(x.typer.map((id) => store.hent('Kildetyper', id)?.noegle));
+    return tn.has('politiker') || x.tilknytninger.some((t) => t.nuvaerende !== 'nej' && (U.normaliser(t.gruppe) === 'politikere' || (!t.gruppe && POLITISK.test(t.titel || '') && !ADMINISTRATIV.test(t.titel || ''))));
+  }
+  /** Gemmer partiet direkte på en kilde (bruges fra organisationens gruppeoversigt). */
+  function saetParti(id, tekst) {
+    const fp = partiFelt('parti'); const ff = partiFelt('parti_forkortelse'); if (!fp) return false;
+    const { parti, forkortelse } = fortolkParti(tekst); let aendret = false;
+    store.batch(() => {
+      for (const [bf, v] of [[fp, parti], [ff, forkortelse]]) {
+        if (!bf) continue;
+        const eks = store.raekker('Brugerfeltværdier').find((x) => x.felt_id === bf.id && x.objekt_type === 'kilde' && x.objekt_id === id);
+        if ((eks?.vaerdi || '') === v) continue; aendret = true;
+        if (eks && !v) store.slet('Brugerfeltværdier', eks.id); else if (eks) store.aendr('Brugerfeltværdier', eks.id, { vaerdi: v }); else store.opret('Brugerfeltværdier', { felt_id: bf.id, objekt_type: 'kilde', objekt_id: id, vaerdi: v });
+      }
+    });
+    return aendret;
+  }
+  /* ── Funktionsperiode (start- og slutdato på titlen) ── */
+  const aarTekst = (d) => { const s = String(d || '').trim(); if (/^\d{4}$/.test(s)) return s; return U.fmtDato(s) || s; };
+  /** "2022–2025", "siden 2022" eller "til 2025". */
+  function periodeTekst(t) {
+    const a = aarTekst(t.startdato); const b = aarTekst(t.slutdato);
+    return a && b ? `${a}–${b}` : a ? `siden ${a}` : b ? `til ${b}` : '';
+  }
+  /** "2022–2025", "2022-2025", "2022 - 2025", "fra 2022", "til 2025" → { startdato, slutdato }. */
+  function fortolkPeriode(tekst) {
+    const s = String(tekst || '').trim().replace(/^fra\s+|^siden\s+/i, ''); if (!s) return { startdato: '', slutdato: '' };
+    const til = s.match(/^til\s+(.+)$/i); if (til) return { startdato: '', slutdato: til[1].trim() };
+    const m = s.match(/^(\d{4}(?:-\d{2}(?:-\d{2})?)?)\s*(?:[–—]|\s-\s|-(?=\d{4}(?:\D|$)))\s*(\d{4}(?:-\d{2}(?:-\d{2})?)?)?$/);
+    if (m) return { startdato: m[1], slutdato: m[2] || '' };
+    return { startdato: s, slutdato: '' };
+  }
+  /** Er en nuværende post udløbet (slutdato passeret)? */
+  function periodeUdloebet(t, nu = U.datoISO()) {
+    if (t.nuvaerende === 'nej' || !t.slutdato) return false;
+    const s = String(t.slutdato).trim(); const slut = /^\d{4}$/.test(s) ? `${s}-12-31` : /^\d{4}-\d{2}$/.test(s) ? `${s}-31` : s;
+    return slut < nu;
   }
   /** Gruppenavne i fast rækkefølge: standardgrupperne først, derefter egne grupper alfabetisk. */
   function sorterGrupper(navne) {
@@ -3558,6 +3655,7 @@ KK.kilder = (() => {
         (a) => ({ objekt_type: 'kilde', objekt_id: id, type: a.type || 'andet', navn: a.navn.trim() }));
       synkRelation('KildeTypeRelationer', 'kildetype_id', id, f.typer);
       synkRelation('KildeRolleRelationer', 'kilderolle_id', id, f.roller);
+      udfyldPartiFelter(f);
       for (const [feltId, vaerdi] of Object.entries(f.brugerfelter || {})) {
         const eks = store.raekker('Brugerfeltværdier').find((v) => v.felt_id === feltId && v.objekt_type === 'kilde' && v.objekt_id === id);
         const v = String(vaerdi ?? '').trim();
@@ -3662,7 +3760,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, GRUPPER, gaetGruppe, erPolitiskOrg, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -3891,7 +3989,7 @@ KK.soeg = (() => {
   }
 
   /* ── Filtre (§22) ── */
-  const TOMME_FILTRE = () => ({ kildetype: [], kilderolle: [], stofomraade: [], emneord: [], kommune: [], region: [], land: [], organisation: [], gruppe: [], sprog: [], samling: [], favorit: false, medTelefon: false, medEmail: false, genkontakt: false, foelsom: '', medvirket: '', harCase: '', synlighed: '', kontakt: '', kontaktDage: '', opdateretDage: '', uverificeret: false, kildeart: '' });
+  const TOMME_FILTRE = () => ({ kildetype: [], kilderolle: [], stofomraade: [], emneord: [], kommune: [], region: [], land: [], organisation: [], gruppe: [], parti: [], sprog: [], samling: [], favorit: false, medTelefon: false, medEmail: false, genkontakt: false, foelsom: '', medvirket: '', harCase: '', synlighed: '', kontakt: '', kontaktDage: '', opdateretDage: '', uverificeret: false, kildeart: '' });
   function aktiveFiltre(f) { return Object.entries(f || {}).filter(([, v]) => (Array.isArray(v) ? v.length : !!v)).length; }
   function filtrer(kilder, f) {
     if (!f || !aktiveFiltre(f)) return kilder;
@@ -3920,6 +4018,7 @@ KK.soeg = (() => {
       if (f.sprog.length && !har(String(k.sprog || '').split(/\s*;\s*/), f.sprog)) return false;
       if (f.organisation.length && !har((I.tilknytninger.get(k.id) || []).filter((t) => t.nuvaerende !== 'nej').map((t) => t.organisation_id || `tekst:${U.normaliser(t.organisation_tekst)}`), f.organisation)) return false;
       if (f.gruppe?.length) { const g = f.gruppe.map(U.normaliser); if (!(I.tilknytninger.get(k.id) || []).some((t) => t.nuvaerende !== 'nej' && g.includes(U.normaliser(t.gruppe)) && (!f.organisation.length || f.organisation.includes(t.organisation_id || `tekst:${U.normaliser(t.organisation_tekst)}`)))) return false; }
+      if (f.parti?.length && !f.parti.map(U.normaliser).includes(U.normaliser(K.feltVaerdi(k.id, 'parti')))) return false;
       if (samlingIder && !samlingIder.has(k.id)) return false;
       if (f.favorit && !I.favoritter.has(k.id)) return false;
       const ks = I.kontakter.get(k.id) || [];
@@ -4110,7 +4209,7 @@ KK.kildeUI = (() => {
 
   /* ── Hjælpere ── */
   const titelLinje = (k) => { const t = K.primaer(k.id).titel; const p = K.feltVaerdi(k.id, 'parti_forkortelse'); return t + (p ? ` (${p})` : ''); };
-  const undertekst = (k) => { const p = K.primaer(k.id); return [p.titel, p.organisation].filter(Boolean).join(' · '); };
+  const undertekst = (k) => { const p = K.primaer(k.id); const pf = K.feltVaerdi(k.id, 'parti_forkortelse') || K.feltVaerdi(k.id, 'parti'); return [p.titel && pf ? `${p.titel} (${pf})` : p.titel || (pf && `(${pf})`), p.organisation].filter(Boolean).join(' · '); };
   const href = (id, side = 'kilder') => `#/${side}/${encodeURIComponent(id)}`;
   function felt(label, input, { hjaelp, id } = {}) {
     if (id && input.id !== id) input.id = id;
@@ -4147,6 +4246,26 @@ KK.kildeUI = (() => {
   function hurtigOrgStatus(q, efter) {
     const t = { organisation_tekst: q.organisation, organisation_id: '' };
     return orgStatus(t, () => { q.organisation = t.organisation_tekst; efter(); });
+  }
+  /** Partifelt for politikere: ét felt, der udfylder både parti og partibogstav. Skjules for andre. */
+  function partiBoks(f) {
+    const fp = store.raekker('Brugerfelter').find((x) => x.noegle === 'parti' && x.aktiv !== 'nej');
+    if (!fp) return null;
+    const ff = store.raekker('Brugerfelter').find((x) => x.noegle === 'parti_forkortelse' && x.aktiv !== 'nej');
+    const b = f.brugerfelter;
+    const v = { tekst: K.partiTekst(b[fp.id] || '', ff ? b[ff.id] || '' : '') };
+    const el = inp(v, 'tekst', { list: 'dl-parti', placeholder: 'Fx V, Venstre eller et lokalt parti', efter: () => { const p = K.fortolkParti(v.tekst); b[fp.id] = p.parti; if (ff) b[ff.id] = p.forkortelse; vis(); } });
+    const tolk = h('div', { class: 'hint' });
+    const boks = h('div', { class: 'parti-boks' }, h('div', { class: 'h3' }, 'Politik'), felt('Parti', el), tolk, partiDataliste());
+    const vis = () => { const p = K.fortolkParti(v.tekst); tolk.textContent = p.parti && v.tekst.trim() !== K.partiTekst(p.parti, p.forkortelse) ? `Gemmes som ${K.partiTekst(p.parti, p.forkortelse)}` : 'Skriv partibogstav eller navn. Lokale lister kan skrives med eget navn og bogstav i parentes.'; boks.hidden = !(K.erPolitiker(f) || String(b[fp.id] || '').trim()); };
+    f._visParti = vis; vis();
+    return boks;
+  }
+  function partiDataliste() {
+    let dl = document.getElementById('dl-parti');
+    if (!dl) { dl = h('datalist', { id: 'dl-parti' }); document.body.append(dl); }
+    U.fyld(dl, K.kendtePartier().map(([n, fk]) => h('option', { value: K.partiTekst(n, fk) })));
+    return null;
   }
   /** Fælles forslagsliste til gruppefelter (#dl-gruppe) – ligger én gang i dokumentet. */
   function gruppeDataliste() {
@@ -4483,7 +4602,7 @@ KK.kildeUI = (() => {
         kortSek('Kontaktoplysninger', ks.length ? h('div', null, ks.map((c) => kontaktRaekke(c, ks))) : h('div', { class: 'tom' }, 'Ingen kontaktoplysninger.'), redigerKnap('kontakt')),
         kortSek('Titler og organisationer', tilk.length ? h('div', null, tilk.map((t) => h('div', { class: 'entry' }, h('div', { style: { fontWeight: 560 } }, t.titel || '(ingen titel)', t.primaer === 'ja' && h('span', { class: 'tag', style: { marginLeft: '6px' } }, 'Primær'), t.gruppe && h('span', { class: 'tag grp-tag', style: { marginLeft: '6px' } }, t.gruppe)),
           h('div', { class: 'muted small' }, [t.afdeling, K.orgNavn(t), t.funktion].filter(Boolean).join(' · ')),
-          h('div', { class: 'muted small' }, t.nuvaerende === 'nej' ? `Tidligere${t.startdato || t.slutdato ? ` · ${U.fmtDato(t.startdato) || '?'}–${U.fmtDato(t.slutdato) || '?'}` : ''}` : `Nuværende${t.startdato ? ` · siden ${U.fmtDato(t.startdato)}` : ''}`)))) : h('div', { class: 'tom' }, 'Ingen titler registreret.'), redigerKnap('tilknytning')),
+          h('div', { class: 'muted small' }, t.nuvaerende === 'nej' ? `Tidligere${t.startdato || t.slutdato ? ` · ${U.fmtDato(t.startdato) || '?'}–${U.fmtDato(t.slutdato) || '?'}` : ''}` : `Nuværende${K.periodeTekst(t) ? ` · ${U.normaliser(t.gruppe) === 'politikere' ? 'funktionsperiode ' : ''}${K.periodeTekst(t)}` : ''}`, K.periodeUdloebet(t) && h('span', { class: 'mini advarsel', style: { marginLeft: '6px' } }, 'Periode udløbet'))))) : h('div', { class: 'tom' }, 'Ingen titler registreret.'), redigerKnap('tilknytning')),
         [...grupper].map(([g, par]) => kortSek(g, kv(par), redigerKnap('felter')))),
       h('div', { class: 'stak' },
         kortSek('Kildetyper og roller', h('div', { class: 'chips' }, K.typer(k.id).map((t) => h('span', { class: 'chip' }, t.navn)), K.roller(k.id).map((t) => h('span', { class: 'chip active' }, t.navn)), !typeNoegler.length && !K.roller(k.id).length && h('span', { class: 'muted small' }, 'Ingen angivet.')), redigerKnap('typer')),
@@ -4736,7 +4855,8 @@ KK.kildeUI = (() => {
   function aabnEditor(f, sektion = 'navn') {
     const ny = !f.id;
     const p = panel({ titel: ny ? 'Ny kilde' : `Redigér ${M.visningsnavn(store.hent('Kilder', f.id))}`, bred: true });
-    const start = JSON.stringify(f);
+    const snap = () => JSON.stringify(f, (n, v) => (v === '' ? undefined : v));
+    const start = snap();
     const fejlBoks = h('div', { role: 'alert' });
     const dubletBoks = h('div', { 'aria-live': 'polite' });
     const aaben = new Set([sektion]);
@@ -4750,8 +4870,8 @@ KK.kildeUI = (() => {
       const typer = store.raekker('Kildetyper').filter((t) => t.aktiv !== 'nej' || f.typer.includes(t.id)).sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0));
       const roller = store.raekker('Kilderoller').filter((t) => t.aktiv !== 'nej' || f.roller.includes(t.id)).sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0));
       const typeNoegler = typer.filter((t) => f.typer.includes(t.id)).map((t) => t.noegle);
-      const relevante = K.felterFor(typeNoegler);
-      const oevrige = store.raekker('Brugerfelter').filter((bf) => f.brugerfelter[bf.id] && !relevante.includes(bf));
+      const relevante = K.felterFor(K.erPolitiker(f) ? [...typeNoegler, 'politiker'] : typeNoegler).filter((bf) => f.felter.kildeart === 'funktion' || !['parti', 'parti_forkortelse'].includes(bf.noegle));
+      const oevrige = store.raekker('Brugerfelter').filter((bf) => f.brugerfelter[bf.id] && !relevante.includes(bf) && (f.felter.kildeart === 'funktion' || !['parti', 'parti_forkortelse'].includes(bf.noegle)));
       const feltGrupper = new Map(); for (const bf of [...relevante, ...oevrige]) { const g = relevante.includes(bf) ? bf.gruppe || 'Øvrige felter' : 'Felter fra tidligere kildetyper'; if (!feltGrupper.has(g)) feltGrupper.set(g, []); feltGrupper.get(g).push(bf); }
       const chipValg = (liste, valgt, saet) => h('div', { class: 'opt-chips' }, liste.map((t) => { const on = valgt.includes(t.id); return h('button', { class: 'chip' + (on ? ' active' : ''), 'aria-pressed': String(on), onclick: () => { saet(on ? valgt.filter((x) => x !== t.id) : [...valgt, t.id]); tegn(); } }, on && ic('check'), t.navn); }));
       const efterNavn = () => tjekDubletter();
@@ -4769,7 +4889,7 @@ KK.kildeUI = (() => {
           h('button', { class: 'addl', onclick: async () => { const o = { navn: '' }; const v = await ui().dialog({ titel: 'Opdel et samlet navn', indhold: h('div', null, felt('Fulde navn', inp(o, 'navn', { id: 'samlet-navn', placeholder: 'Fx Jens Peter Østergaard Nielsen' })), h('p', { class: 'muted small' }, 'Sidste ord bliver efternavn, første ord fornavn og resten mellemnavne. Du kan rette forslaget bagefter.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Opdel', primaer: true, vaerdi: true }] }); if (v && o.navn.trim()) { Object.assign(f.felter, K.opdelNavn(o.navn)); tegn(); tjekDubletter(); } } }, ic('users'), 'Opdel et samlet navn'),
           dubletBoks,
           h('div', { class: 'h3', style: { marginTop: '14px' } }, 'Tidligere og alternative navne'),
-          f.aliaser.map((a, i) => h('div', { class: 'inline tre' }, sel(a, 'type', ALIASTYPER, { label: 'Type' }), inp(a, 'navn', { placeholder: 'Navn' }), h('button', { class: 'icon-btn', 'aria-label': 'Fjern navn', onclick: () => { f.aliaser.splice(i, 1); tegn(); } }, ic('x')))),
+          f.aliaser.map((a, i) => h('div', { class: 'inline tre' }, sel(a, 'type', ALIASTYPER, { label: 'Type' }), inp(a, 'navn', { placeholder: 'Navn', label: 'Alternativt navn' }), h('button', { class: 'icon-btn', 'aria-label': 'Fjern navn', onclick: () => { f.aliaser.splice(i, 1); tegn(); } }, ic('x')))),
           h('button', { class: 'addl', onclick: () => { f.aliaser.push({ type: 'tidligere_navn', navn: '' }); tegn(); } }, ic('plus'), 'Tilføj alternativt navn')),
         sek('kontakt', `Kontaktoplysninger (${f.kontakter.length})`,
           f.kontakter.map((c, i) => kontaktEditor(f, c, i, tegn)),
@@ -4784,15 +4904,18 @@ KK.kildeUI = (() => {
               if (f.felter.kildeart === 'funktion') return h('div', { class: 'row' }, felt('Afdeling', inp(t, 'afdeling')), felt('Funktion', inp(t, 'funktion')));
               gruppeDataliste();
               let selv = !!String(t.gruppe || '').trim();
-              const g = inp(t, 'gruppe', { list: 'dl-gruppe', placeholder: 'Fx Politikere', efter: () => { selv = !!t.gruppe.trim(); } });
-              t._gaet = () => { if (selv) return; t.gruppe = K.gaetGruppe(t.titel, t.organisation_id ? store.hent('Organisationer', t.organisation_id) : t.organisation_tekst, f.id); g.value = t.gruppe; };
+              const g = inp(t, 'gruppe', { list: 'dl-gruppe', placeholder: 'Fx Politikere', efter: () => { selv = !!t.gruppe.trim(); f._visParti?.(); } });
+              t._gaet = () => { if (!selv) { t.gruppe = K.gaetGruppe(t.titel, t.organisation_id ? store.hent('Organisationer', t.organisation_id) : t.organisation_tekst, f.id); g.value = t.gruppe; } f._visParti?.(); };
               return h('div', { class: 'row' }, felt('Afdeling', inp(t, 'afdeling')), felt('Gruppe', g, { hjaelp: 'Fx politikere eller administration' }), felt('Funktion', inp(t, 'funktion')));
             })(),
-            h('div', { class: 'row' }, felt('Startdato', inp(t, 'startdato', { placeholder: 'ÅÅÅÅ eller ÅÅÅÅ-MM-DD' })), felt('Slutdato', inp(t, 'slutdato', { placeholder: 'ÅÅÅÅ eller ÅÅÅÅ-MM-DD' }))),
+            U.normaliser(t.gruppe) === 'politikere' || (!t.gruppe && /politik|byråd|borgmester|regionsråd|udvalg|folketing/i.test(t.titel || ''))
+              ? h('div', null, h('div', { class: 'row' }, felt('Funktionsperiode fra', inp(t, 'startdato', { placeholder: 'Fx 2022 eller 2022-01-01' })), felt('Funktionsperiode til', inp(t, 'slutdato', { placeholder: 'Fx 2025' }))), K.periodeUdloebet(t) && h('div', { class: 'note-warn', style: { margin: '-4px 0 8px' } }, ic('alert'), 'Perioden er udløbet. Fjern fluebenet ved Nuværende, hvis posten er slut.'))
+              : h('div', { class: 'row' }, felt('Startdato', inp(t, 'startdato', { placeholder: 'ÅÅÅÅ eller ÅÅÅÅ-MM-DD' })), felt('Slutdato', inp(t, 'slutdato', { placeholder: 'ÅÅÅÅ eller ÅÅÅÅ-MM-DD' }))),
             h('div', { class: 'knaprk' }, afkryds(t, 'nuvaerende', 'Nuværende'), h('label', { class: 'check', style: { margin: 0 } }, h('input', { type: 'radio', name: 'primaer-tilk', checked: t.primaer === 'ja', onchange: () => { for (const x of f.tilknytninger) x.primaer = x === t ? 'ja' : 'nej'; } }), 'Primær titel'), h('span', { class: 'grow' }), h('button', { class: 'btn ghost sm', onclick: () => { f.tilknytninger.splice(i, 1); tegn(); } }, ic('x'), 'Fjern')))),
           datalisteOrg(),
           h('button', { class: 'addl', onclick: () => { f.tilknytninger.push(K.nyTilknytning({ primaer: f.tilknytninger.length ? 'nej' : 'ja' })); tegn(); } }, ic('plus'), 'Tilføj titel eller organisation'),
-          h('div', { class: 'hint' }, 'Tidligere titler bevares og er søgbare. Markér dem som ikke nuværende i stedet for at slette dem.')),
+          h('div', { class: 'hint' }, 'Tidligere titler bevares og er søgbare. Markér dem som ikke nuværende i stedet for at slette dem.'),
+          f.felter.kildeart !== 'funktion' && partiBoks(f)),
         sek('typer', 'Kildetyper og kilderoller',
           h('div', { class: 'h3' }, 'Kildetyper'), chipValg(typer, f.typer, (v) => { f.typer = v; }),
           h('div', { class: 'h3', style: { marginTop: '14px' } }, 'Journalistiske kilderoller'), chipValg(roller, f.roller, (v) => { f.roller = v; }),
@@ -4822,7 +4945,7 @@ KK.kildeUI = (() => {
         p.luk(true); ui().gaaTil('kilder', id);
       } catch (e) { U.fyld(fejlBoks, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); p.krop.scrollTop = 0; }
     };
-    p.saetVedLuk(async () => JSON.stringify(f) === start || ulukketBekraeft());
+    p.saetVedLuk(async () => snap() === start || ulukketBekraeft());
     U.fyld(p.fod, h('button', { class: 'btn ghost', onclick: () => p.luk() }, 'Annullér'), h('span', { class: 'grow' }), h('button', { class: 'btn primary', onclick: gemNu }, ny ? 'Opret kilde' : 'Gem ændringer'));
     tegn();
     p.krop.querySelector(`[data-sek="${sektion}"]`)?.scrollIntoView({ block: 'start' });
@@ -4881,7 +5004,7 @@ KK.kildeUI = (() => {
     return h('div', { class: 'sek' }, h('h2', null, 'Kopieringsformater'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, eksempel ? `Eksempel: ${M.visningsnavn(eksempel)}` : 'Formaterne bruges i menuen Kopiér på kildens kontaktkort.'), h('div', { class: 'card' }, boks));
   }
 
-  return { side, panel, kontaktRaekke, gruppeDataliste, felt, inp, sel, afkryds, tom, kortSek, kv, navnPaa, titelLinje, undertekst, ulukketBekraeft, STATUS_ANV, KONTAKTFORM, CASESTATUS, hurtigOpret, redigerKilde, aabnEditor, hurtigvisning, indstillingKopiformater, hurtigTilForm, saetSoegning(t) { filter = t || ''; graense = 200; }, synlige: () => udvalg(false).vis.map((k) => k.id), saetFiltre(f) { filtre = f; graense = 200; }, get markeret() { return markeret; } };
+  return { side, panel, kontaktRaekke, gruppeDataliste, partiDataliste, felt, inp, sel, afkryds, tom, kortSek, kv, navnPaa, titelLinje, undertekst, ulukketBekraeft, STATUS_ANV, KONTAKTFORM, CASESTATUS, hurtigOpret, redigerKilde, aabnEditor, hurtigvisning, indstillingKopiformater, hurtigTilForm, saetSoegning(t) { filter = t || ''; graense = 200; }, synlige: () => udvalg(false).vis.map((k) => k.id), saetFiltre(f) { filtre = f; graense = 200; }, get markeret() { return markeret; } };
 })();
 
 /* ── KK.soegUI: global søgning, filtre, samlinger, emneord og lignende kilder (fase 3) ── */
@@ -5004,7 +5127,7 @@ KK.soegUI = (() => {
   }
 
   /* ── Filterpanel (§22) ── */
-  const FILTER_NAVN = { kildeart: 'Slags', kildetype: 'Kildetype', kilderolle: 'Kilderolle', stofomraade: 'Stofområde', emneord: 'Emneord', kommune: 'Kommune', region: 'Region', land: 'Land', organisation: 'Organisation', gruppe: 'Gruppe i organisation', sprog: 'Sprog', samling: 'Samling', favorit: 'Kun favoritter', medTelefon: 'Med telefonnummer', medEmail: 'Med e-mail', uverificeret: 'Har ikke-verificerede oplysninger', genkontakt: 'Ønsker genkontakt', foelsom: 'Følsom', medvirket: 'Medvirket i historie', harCase: 'Knyttet til case', synlighed: 'Synlighed', kontakt: 'Seneste kontakt', opdateretDage: 'Opdateret' };
+  const FILTER_NAVN = { kildeart: 'Slags', kildetype: 'Kildetype', kilderolle: 'Kilderolle', stofomraade: 'Stofområde', emneord: 'Emneord', kommune: 'Kommune', region: 'Region', land: 'Land', organisation: 'Organisation', gruppe: 'Gruppe i organisation', parti: 'Parti', sprog: 'Sprog', samling: 'Samling', favorit: 'Kun favoritter', medTelefon: 'Med telefonnummer', medEmail: 'Med e-mail', uverificeret: 'Har ikke-verificerede oplysninger', genkontakt: 'Ønsker genkontakt', foelsom: 'Følsom', medvirket: 'Medvirket i historie', harCase: 'Knyttet til case', synlighed: 'Synlighed', kontakt: 'Seneste kontakt', opdateretDage: 'Opdateret' };
   function valgmuligheder() {
     const aktive = (ark) => store.raekker(ark).filter((x) => x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0) || a.navn.localeCompare(b.navn, 'da')).map((x) => [x.id, x.navn]);
     const kilder = store.raekker('Kilder');
@@ -5018,6 +5141,7 @@ KK.soegUI = (() => {
       kommune: unik((k) => k.kommune), region: unik((k) => k.region), land: unik((k) => k.land), sprog: [...new Set(kilder.flatMap((k) => String(k.sprog || '').split(/\s*;\s*/)).filter(Boolean))].sort().map((v) => [v, v]),
       organisation: [...orgs].sort((a, b) => a[1].localeCompare(b[1], 'da')),
       gruppe: KK.kilder.brugteGrupper().map((g) => [g, g]),
+      parti: (() => { const n = new Map(); for (const k of kilder) { const p = KK.kilder.partiAf(k.id); if (p.navn) n.set(p.navn, p.tekst); } return [...n].sort((a, b) => a[1].localeCompare(b[1], 'da')); })(),
       samling: store.raekker('Samlinger').map((s) => [s.id, s.navn]),
     };
   }
@@ -5055,7 +5179,7 @@ KK.soegUI = (() => {
     const valg = (noegle, muligheder) => h('div', { class: 'field' }, h('label', { class: 'label', for: `flt-${noegle}` }, FILTER_NAVN[noegle]), h('select', { class: 'select', id: `flt-${noegle}`, onchange: (e) => { f[noegle] = e.target.value; } }, muligheder.map(([x, t]) => h('option', { value: x, selected: f[noegle] === x }, t))));
     U.fyld(panel.krop,
       h('div', { class: 'h3' }, 'Kilden'), valg('kildeart', [['', 'Personer og funktioner'], ['person', 'Kun personer'], ['funktion', 'Kun funktioner og myndigheder']]), multi('kildetype'), multi('kilderolle'), multi('stofomraade'), multi('emneord'),
-      h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Organisation og geografi'), multi('organisation'), multi('gruppe'), multi('kommune'), multi('region'), multi('land'), multi('sprog'), multi('samling'),
+      h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Organisation og geografi'), multi('organisation'), multi('gruppe'), multi('parti'), multi('kommune'), multi('region'), multi('land'), multi('sprog'), multi('samling'),
       h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Kontakt og anvendelse'),
       flueben('favorit'), flueben('medTelefon'), flueben('medEmail'), flueben('uverificeret'), flueben('genkontakt'),
       h('div', { class: 'row', style: { marginTop: '10px' } }, valg('medvirket', [['', 'Alle'], ['ja', 'Har medvirket i en historie'], ['nej', 'Har endnu ikke medvirket']]), valg('harCase', [['', 'Alle'], ['ja', 'Knyttet til en case'], ['nej', 'Ikke knyttet til en case']])),
@@ -5779,20 +5903,34 @@ KK.arbejdeUI = (() => {
     const o = store.hent('Organisationer', orgId);
     const { nuvaerende } = A.kontaktpersoner(orgId);
     if (!nuvaerende.length) { ui().toast('Organisationen har ingen nuværende kontaktpersoner.'); return; }
-    const valg = nuvaerende.map((x) => { const g = String(x.tilknytning.gruppe || '').trim(); const f = g ? '' : K.gaetGruppe(x.tilknytning.titel, o, x.kilde.id); return { id: x.tilknytning.id, x, gruppe: g || f, forslag: !!f }; });
+    const valg = nuvaerende.map((x) => { const g = String(x.tilknytning.gruppe || '').trim(); const f = g ? '' : K.gaetGruppe(x.tilknytning.titel, o, x.kilde.id); const pa = K.partiAf(x.kilde.id); const tp = !pa.tekst && K.partiFraTitel(x.tilknytning.titel); return { id: x.tilknytning.id, x, gruppe: g || f, forslag: !!f, parti: pa.tekst || (tp ? K.partiTekst(tp.parti, tp.forkortelse) : ''), parti0: pa.tekst, periode: K.periodeTekst(x.tilknytning).replace(/^siden /, ''), periode0: K.periodeTekst(x.tilknytning).replace(/^siden /, '') }; });
     const n = valg.filter((v) => v.forslag).length;
     const raekke = (v) => {
       const tag = v.forslag ? h('span', { class: 'mini forslag', title: 'Forslag ud fra titel eller kildetype' }, 'Forslag') : null;
-      return h('div', { class: 'grp-raekke' }, h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(v.x.kilde)), h('div', { class: 'sub' }, [v.x.tilknytning.titel, v.x.tilknytning.afdeling].filter(Boolean).join(' · ') || '—')),
-        h('div', { class: 'grp-inp' }, h('input', { class: 'input', list: 'dl-gruppe', value: v.gruppe, placeholder: 'Uden gruppe', 'aria-label': `Gruppe for ${M.visningsnavn(v.x.kilde)}`, oninput: (e) => { v.gruppe = e.target.value; v.forslag = false; tag?.remove(); } }), tag));
+      const navn = M.visningsnavn(v.x.kilde);
+      const pol = h('div', { class: 'grp-pol' },
+        h('input', { class: 'input', list: 'dl-parti', value: v.parti, placeholder: 'Parti, fx V', 'aria-label': `Parti for ${navn}`, oninput: (e) => { v.parti = e.target.value; } }),
+        h('input', { class: 'input', value: v.periode, placeholder: 'Periode, fx 2022–2025', 'aria-label': `Funktionsperiode for ${navn}`, oninput: (e) => { v.periode = e.target.value; } }));
+      const visPol = () => { pol.hidden = U.normaliser(v.gruppe) !== 'politikere'; };
+      visPol();
+      return h('div', { class: 'grp-raekke' }, h('div', { class: 'who' }, h('div', { class: 'name' }, navn), h('div', { class: 'sub' }, [v.x.tilknytning.titel, v.x.tilknytning.afdeling].filter(Boolean).join(' · ') || '—')),
+        h('div', { class: 'grp-hoejre' }, h('div', { class: 'grp-inp' }, h('input', { class: 'input', list: 'dl-gruppe', value: v.gruppe, placeholder: 'Uden gruppe', 'aria-label': `Gruppe for ${navn}`, oninput: (e) => { v.gruppe = e.target.value; v.forslag = false; tag?.remove(); visPol(); } }), tag), pol));
     };
     const ok = await ui().dialog({ titel: `Grupper i ${o.navn}`, indhold: h('div', null,
-      h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, n ? `${n} ${n === 1 ? 'gruppe er foreslået' : 'grupper er foreslået'} ud fra titel eller kildetype. Tjek dem, før du gemmer. Lad feltet stå tomt for "Uden gruppe".` : 'Skriv eller vælg en gruppe for hver kontaktperson, fx Politikere eller Administration. Lad feltet stå tomt for "Uden gruppe".'),
-      h('div', { class: 'grp-liste' }, valg.map(raekke)), kui().gruppeDataliste()),
+      h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, n ? `${n} ${n === 1 ? 'gruppe er foreslået' : 'grupper er foreslået'} ud fra titel eller kildetype. Tjek dem, før du gemmer. Lad feltet stå tomt for "Uden gruppe".` : 'Skriv eller vælg en gruppe for hver kontaktperson, fx Politikere eller Administration. Lad feltet stå tomt for "Uden gruppe".', ' Politikere får også felter til parti og funktionsperiode.'),
+      h('div', { class: 'grp-liste' }, valg.map(raekke)), kui().gruppeDataliste(), kui().partiDataliste()),
     knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem grupper', primaer: true, vaerdi: true }] });
     if (!ok) return;
-    const antal = A.saetGrupper(valg.map((v) => ({ id: v.id, gruppe: v.gruppe })));
-    ui().toast(antal ? `${antal} ${antal === 1 ? 'kontaktperson' : 'kontaktpersoner'} har fået ny gruppe` : 'Ingen ændringer');
+    let antal = 0;
+    store.batch(() => {
+      antal = A.saetGrupper(valg.map((v) => ({ id: v.id, gruppe: v.gruppe })));
+      for (const v of valg) {
+        if (U.normaliser(v.gruppe) !== 'politikere') continue;
+        if (v.parti.trim() !== v.parti0 && K.saetParti(v.x.kilde.id, v.parti)) antal++;
+        if (v.periode.trim() !== v.periode0) { store.aendr('Organisationstilknytninger', v.id, K.fortolkPeriode(v.periode)); antal++; }
+      }
+    });
+    ui().toast(antal ? `${antal} ${antal === 1 ? 'ændring' : 'ændringer'} er gemt` : 'Ingen ændringer');
   }
   /** Knytter en kilde til en oprettet organisation med titel og afdeling. */
   async function knytTilOrganisation(kildeId) {
@@ -5885,7 +6023,12 @@ KK.arbejdeUI = (() => {
         t && h('a', { class: 'icon-btn', href: `tel:${M.telLink(t)}`, title: `Ring ${t.vaerdi}`, 'aria-label': `Ring til ${M.visningsnavn(k)}`, onclick: async (e) => { if (!nu) return; e.preventDefault(); if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${nu.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = `tel:${M.telLink(t)}`; } }, ic('phone')),
         m && h('a', { class: 'icon-btn', href: `mailto:${m.vaerdi}`, title: `Skriv til ${m.vaerdi}`, 'aria-label': `Skriv til ${M.visningsnavn(k)}` }, ic('mail')));
     };
-    const person = ({ kilde, tilknytning }) => kildeRaekke(kilde, [tilknytning.titel, tilknytning.afdeling].filter(Boolean).join(' · ') || kui().undertekst(kilde));
+    const person = ({ kilde, tilknytning }) => {
+      const pol = U.normaliser(tilknytning.gruppe) === 'politikere';
+      const r = kildeRaekke(kilde, [tilknytning.titel, tilknytning.afdeling, pol && K.partiAf(kilde.id).tekst, pol && K.periodeTekst(tilknytning)].filter(Boolean).join(' · ') || kui().undertekst(kilde));
+      if (K.periodeUdloebet(tilknytning)) r.querySelector('.sub')?.append(h('span', { class: 'mini advarsel' }, 'Periode udløbet'));
+      return r;
+    };
     const visGruppe = (g) => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), organisation: [id], gruppe: [g] }); ui().gaaTil('kilder'); };
     const kontaktIndhold = () => {
       if (!nuvaerende.length) return h('div', { class: 'tom' }, 'Ingen kontaktpersoner.');
@@ -7535,6 +7678,7 @@ KK.statistik = (() => {
       hyppigst: [...hyppig].map(([id, antal]) => ({ kilde: store.hent('Kilder', id), antal })).filter((x) => x.kilde && !x.kilde.slettet).sort((a, b) => b.antal - a.antal).slice(0, 10),
       roller: fordel(grundlag, (k) => K.roller(k.id).map((r) => r.navn).concat(K.roller(k.id).length ? [] : ['Ingen rolle'])),
       typer: fordel(grundlag, (k) => K.typer(k.id).map((r) => r.navn).concat(K.typer(k.id).length ? [] : ['Ingen type'])),
+      partier: fordel(grundlag.filter((k) => K.erPolitiker(k.id)), (k) => [K.partiAf(k.id).tekst || 'Parti ikke angivet']),
       geografi: fordel(grundlag, (k) => [k.kommune || k.by || k.region || 'Ikke angivet']),
       organisationer: fordel(grundlag, (k) => [K.primaer(k.id).organisation || 'Ingen organisation']),
       stof: fordel(grundlag, (k) => { const s = [...(stof.get(k.id) || [])].map((id) => store.hent('Stofområder', id)?.navn).filter(Boolean); return s.length ? s : ['Intet stofområde']; }),
@@ -7617,10 +7761,10 @@ KK.fase6UI = (() => {
           h('div', { class: 'sd-soejle', style: { height: d.antal ? `max(3px, ${(d.antal / top) * 100}%)` : '0' } }),
           h('span', { class: 'sd-x' + (visEtiket(i) ? '' : ' skjult') }, mdrNavn(d.maaned) + (d.maaned.endsWith('-01') || i === 0 ? ` ${d.maaned.slice(2, 4)}` : '')))))));
   }
-  function bjaelker(titel, data, { maks = 8, enhed = 'kilder' } = {}) {
+  function bjaelker(titel, data, { maks = 8, enhed = 'kilder', ental = enhed.replace(/r$/, '') } = {}) {
     const vis = data.slice(0, maks); const rest = data.slice(maks);
     const max = Math.max(1, ...data.map((d) => d.antal));
-    const raekke = (d) => h('div', { class: 'hb', 'data-tip': `${d.navn}: ${tal(d.antal, enhed.replace(/r$/, ''), enhed)}` },
+    const raekke = (d) => h('div', { class: 'hb', 'data-tip': `${d.navn}: ${tal(d.antal, ental, enhed)}` },
       h('span', { class: 'hb-navn', title: d.navn }, d.navn), h('span', { class: 'hb-spor', 'aria-hidden': 'true' }, h('span', { class: 'hb-fyld', style: { width: `${Math.max(1.5, (d.antal / max) * 100)}%` } })), h('span', { class: 'hb-tal tnum' }, d.antal.toLocaleString('da-DK')));
     return h('div', { class: 'card stat-kort' }, h('h3', { class: 'h2' }, titel),
       data.length ? h('div', { class: 'hb-liste', role: 'list' }, vis.map((d) => h('div', { role: 'listitem' }, raekke(d))),
@@ -7651,7 +7795,7 @@ KK.fase6UI = (() => {
         h('details', { class: 'tabelvisning' }, h('summary', { class: 'small muted' }, 'Vis som tabel'), h('table', { class: 'table' }, h('thead', null, h('tr', null, h('th', null, 'Måned'), h('th', null, 'Nye kilder'))), h('tbody', null, s.nyePrMaaned.map((d) => h('tr', null, h('td', null, mdrNavn(d.maaned, true)), h('td', { class: 'tnum' }, d.antal)))))))),
       h('div', { class: 'sek' }, h('div', { class: 'side-top', style: { marginBottom: '10px', alignItems: 'center' } }, h('h2', { style: { margin: 0 } }, 'Kildebredde'),
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Grundlag' }, [['kartotek', 'Hele kartoteket'], ['anvendte', `Anvendte ${per}`]].map(([v, t]) => h('button', { class: filt.grundlag === v ? 'on' : '', 'aria-pressed': String(filt.grundlag === v), onclick: () => { filt.grundlag = v; gemFilt(); } }, t)))),
-        h('div', { class: 'stat-gitter' }, bjaelker('Kilderoller', s.roller), bjaelker('Kildetyper', s.typer), bjaelker('Geografi', s.geografi), bjaelker('Stofområder', s.stof), bjaelker('Organisationer', s.organisationer, { maks: 10 }))),
+        h('div', { class: 'stat-gitter' }, bjaelker('Kilderoller', s.roller), bjaelker('Kildetyper', s.typer), s.partier.length > 0 && bjaelker('Politikere fordelt på parti', s.partier, { enhed: 'politikere', ental: 'politiker' }), bjaelker('Geografi', s.geografi), bjaelker('Stofområder', s.stof), bjaelker('Organisationer', s.organisationer, { maks: 10 }))),
       h('div', { class: 'to-kol sek' },
         h('div', null, h('h2', { class: 'h2-sek' }, `Hyppigst anvendte kilder ${per}`), h('div', { class: 'card liste-kort', style: { overflow: 'hidden' } }, s.hyppigst.length ? s.hyppigst.map((x, i) => kildeLink(x.kilde, `${i + 1}. plads · ${tal(x.antal, 'anvendelse', 'anvendelser')}`)) : h('div', { class: 'tom' }, 'Ingen registreret anvendelse i perioden.'))),
         h('div', null, h('h2', { class: 'h2-sek' }, `Sjældent anvendte kilder (${s.sjaeldne.length})`), h('p', { class: 'muted small', style: { margin: '-4px 0 8px' } }, 'Anvendt højst én gang og oprettet for over et år siden.'),

@@ -1211,6 +1211,29 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(hits, ['Al-Sayed', 'Lind', 'Nielsen'], 'Filter på gruppe forkert');
   });
 
+  test('Parti og funktionsperiode for politikere: fortolkning, partibogstav fra titel, filter og udløbet periode', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    eq([K.fortolkParti('v'), K.fortolkParti('Venstre'), K.fortolkParti('Strandbylisten (SL)'), K.fortolkParti('Lokallisten')].map((p) => K.partiTekst(p.parti, p.forkortelse)), ['Venstre (V)', 'Venstre (V)', 'Strandbylisten (SL)', 'Lokallisten']);
+    eq([K.fortolkPeriode('2022–2025'), K.fortolkPeriode('2022-2025'), K.fortolkPeriode('fra 2022'), K.fortolkPeriode('til 2025'), K.fortolkPeriode('2022-01-01 - 2025-12-31')].map((p) => `${p.startdato}|${p.slutdato}`), ['2022|2025', '2022|2025', '2022|', '|2025', '2022-01-01|2025-12-31']);
+    eq(K.periodeTekst({ startdato: '2022', slutdato: '2025' }), '2022–2025');
+    eq([K.periodeUdloebet({ slutdato: '2025', nuvaerende: 'ja' }, '2026-01-01'), K.periodeUdloebet({ slutdato: '2029', nuvaerende: 'ja' }, '2026-01-01'), K.periodeUdloebet({ slutdato: '2025', nuvaerende: 'nej' }, '2026-01-01')], [true, false, false]);
+    // Ny politiker: partibogstav i titlen udfylder partiet, og gruppen bliver Politikere
+    const f = K.tomForm(); f.felter.fornavn = 'Ole'; f.felter.efternavn = 'Partisen';
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Byrådsmedlem (Ø)', organisation_tekst: 'Strandby Kommune', primaer: 'ja', startdato: '2026', slutdato: '2029' }));
+    const id = K.gem(f);
+    eq(K.partiAf(id).tekst, 'Enhedslisten (Ø)');
+    ok(K.erPolitiker(id), 'Ikke genkendt som politiker');
+    eq(K.tilknytninger(id)[0].gruppe, 'Politikere');
+    // Partiet kan rettes direkte
+    ok(K.saetParti(id, 'Venstre'), 'Partiet blev ikke ændret');
+    eq(K.partiAf(id).tekst, 'Venstre (V)');
+    const hits = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), parti: ['Venstre'] }).map((k) => k.efternavn);
+    eq(hits, ['Partisen'], 'Partifilter forkert');
+    const s = KK.statistik.beregn({});
+    ok(s.partier.some((x) => x.navn === 'Venstre (V)'), 'Statistikken mangler partifordeling');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

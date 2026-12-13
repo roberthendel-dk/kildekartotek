@@ -1,5 +1,11 @@
 # Testrapport
 
+## Version 1.3.0 – parti og funktionsperiode (13.12.2026)
+
+**74 af 74 automatiske tests består.** Ny test: partifortolkning ("v", "Venstre", lokale lister), periodefortolkning ("2022–2025", "2022-2025", "fra 2022", "til 2025", fulde datoer), udløbet periode, partibogstav fra titlen "Byrådsmedlem (Ø)", partifilter og partifordeling i statistikken.
+
+Brugerfladeforløb (Chromium, 1440 × 900 og 390 × 844): Strandby Kommunes politikere vises med parti og periode. I *Grupper …* får Fatima "ø" og "2022-2025", som gemmes som Enhedslisten (Ø) og 2022–2025 og markeres *Periode udløbet*. Parti- og periodefelterne dukker op, når en person sættes i gruppen Politikere, og forsvinder igen. Editoren viser *Funktionsperiode* og advarslen. Partifeltet er skjult for administrative medarbejdere. Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.2.0 – grupper i organisationer (13.12.2026)
 
 **73 af 73 automatiske tests består.** Nye tests:

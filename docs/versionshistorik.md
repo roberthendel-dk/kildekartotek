@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.3.0 – 13. december 2026
+
+### Parti og funktionsperiode for politikere
+- **Parti**: Ét felt under *Redigér → Titler og organisationer → Politik*. Skriv partibogstav ("V"), navn ("Venstre") eller et lokalt parti med bogstav i parentes ("Strandbylisten (SL)"). Appen gemmer både navn og bogstav. Forslag til de landsdækkende partier, partier fra organisationer af typen politisk parti og partier, du allerede har brugt.
+- Feltet vises for politikere: kildetype politiker, gruppen *Politikere* eller en politisk titel. Står partibogstavet i titlen, fx "Byrådsmedlem (Ø)", udfyldes partiet automatisk.
+- **Funktionsperiode**: For politikere hedder start- og slutdato nu *Funktionsperiode fra/til* (fx 2026–2029). Hver post har sin egen periode. Er perioden udløbet, men posten stadig markeret som nuværende, vises *Periode udløbet*.
+- Organisationssiden viser parti og periode ved politikerne, fx "Byrådsmedlem · Venstre (V) · 2026–2029". **Grupper …** har felter til parti og periode for alle politikere på én gang.
+- Partibogstav vises efter titlen i kildelisten. Nyt filter *Parti*. Statistikken viser *Politikere fordelt på parti*.
+- Rettet: Editoren spurgte "Luk uden at gemme?", selvom intet var ændret. Feltet til alternativt navn har fået en label til skærmlæsere.
+
 ## 1.2.0 – 13. december 2026
 
 ### Grupper i organisationer – fx politikere og administration
