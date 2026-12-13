@@ -588,6 +588,62 @@ a.lrow:hover { text-decoration: none; }
   .p-head .p-tools { order: 3; }
   .profile .p-head { gap: 10px; }
 }
+
+/* ── Søgning og organisering (fase 3) ──────────────── */
+.search-trigger { font: inherit; text-align: left; }
+.search-trigger:hover { border-color: var(--border-strong); }
+.p-lag { position: fixed; inset: 0; z-index: 38; background: rgba(15, 23, 42, .32); }
+:root[data-theme="moerk"] .p-lag { background: rgba(0, 0, 0, .55); }
+.palette { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 110px); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; box-shadow: var(--shadow-3); }
+.p-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.p-input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 17px; min-width: 0; }
+.p-input::-webkit-search-cancel-button { display: none; }
+.p-filters { display: flex; gap: 6px; padding: 9px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; }
+.p-filters .chip { cursor: pointer; font: inherit; font-size: 12.5px; }
+.p-res { overflow: auto; padding: 6px; flex: 1; }
+.p-tom { padding: 20px 14px; color: var(--text-2); }
+.p-tom p { margin: 0 0 6px; }
+.p-grp { font-size: 12px; font-weight: 600; color: var(--text-3); padding: 10px 10px 4px; display: flex; }
+.p-grp span { margin-left: auto; font-weight: 450; }
+.hit { display: flex; gap: 11px; padding: 9px 10px; border-radius: 9px; align-items: flex-start; cursor: pointer; }
+.hit.hl { background: var(--accent-soft); }
+.hit .b { flex: 1; min-width: 0; }
+.hit .t { font-weight: 580; }
+.hit .s { color: var(--text-3); font-size: 12.5px; }
+.hit .ic { width: 36px; height: 36px; border-radius: 9px; background: var(--surface-3); display: grid; place-items: center; color: var(--text-2); flex: none; }
+.hit .go { color: var(--text-3); align-self: center; }
+.why { font-size: 12.5px; color: var(--text-2); margin-top: 3px; display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.why .f { color: var(--text-3); white-space: nowrap; }
+.why > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+mark { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+:root[data-theme="moerk"] mark { background: #6b5310; }
+.p-foot { display: flex; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); background: var(--surface-2); flex-wrap: wrap; }
+.p-foot > span { display: inline-flex; gap: 5px; align-items: center; }
+.btn.aktiv-filter { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+.chip .x { display: inline-flex; }
+.chip .x svg, .chip-x svg { width: 12px; height: 12px; }
+.chip-x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 0 0 2px; display: inline-flex; opacity: .7; }
+.chip-x:hover { opacity: 1; }
+button.chip.active { cursor: pointer; font: inherit; font-size: 12.5px; border: 0; }
+.linkknap { border: 0; background: none; color: var(--accent-text); cursor: pointer; padding: 0; font: inherit; }
+.linkknap:hover { text-decoration: underline; }
+.side-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.side-top .lead { margin-bottom: 0; }
+.ic-rund { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; flex: none; }
+.lrow-wrap { display: flex; align-items: center; border-bottom: 1px solid var(--border); padding-right: 10px; }
+.lrow-wrap:last-child { border-bottom: 0; }
+.lrow-wrap .lrow { flex: 1; border-bottom: 0; }
+.sim { display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; align-items: flex-start; }
+.sim:hover { background: var(--surface-2); text-decoration: none; }
+.sim:last-child { border-bottom: 0; }
+.sim .name { font-weight: 580; }
+.sim .why { display: block; }
+@media (max-width: 760px) {
+  .search-trigger { flex: 0 0 38px; width: 38px; padding: 0; justify-content: center; }
+  .search-trigger .ph, .search-trigger .kbd { display: none; }
+  .palette { top: 10px; max-height: calc(100dvh - 20px); }
+  .p-foot { display: none; }
+}
 </style>
 </head>
 <body>
@@ -612,7 +668,7 @@ a.lrow:hover { text-decoration: none; }
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.0.0-fase2';
+KK.VERSION = '1.0.0-fase3';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -776,6 +832,8 @@ KK.ikon = (() => {
     cards: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
     pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+    bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   };
   const NS = 'http://www.w3.org/2000/svg';
@@ -1365,7 +1423,7 @@ KK.store = (() => {
     const a = db.ark[ark];
     a.raekker.push(r); a.indeks.set(r.id, r); marker(ark, r.id);
     if (!udenLog && !def.log) log('opret', ark, r.id);
-    if (ark === 'Kilder' || ark === 'Kontaktoplysninger' || ark === 'Emneord') KK.model.afled(db);
+    if (['Kilder', 'Kontaktoplysninger', 'Emneord', 'Kontakthistorik', 'Kildeanvendelse'].includes(ark)) KK.model.afled(db);
     notify('aendring');
     return r;
   }
@@ -2407,10 +2465,10 @@ KK.ui = (() => {
   /* ── Navigation ── */
   const MENU = [
     ['Kartotek', [['dashboard', 'Overblik', 'overblik'], ['users', 'Alle kilder', 'kilder', () => store.raekker('Kilder').filter((k) => k.status !== 'arkiveret').length]]],
-    ['Mit arbejde', [['star', 'Favoritter', 'favoritter', () => store.raekker('Favoritter').filter((f) => f.bruger_id === store.brugerId).length]]],
+    ['Mit arbejde', [['star', 'Favoritter', 'favoritter', () => store.raekker('Favoritter').filter((f) => f.bruger_id === store.brugerId).length], ['folder', 'Samlinger', 'samlinger', () => store.raekker('Samlinger').length]]],
     ['System', [['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['sliders', 'Indstillinger', 'indstillinger']]],
   ];
-  const TITLER = { overblik: 'Overblik', kilder: 'Kilder', favoritter: 'Favoritter', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
+  const TITLER = { overblik: 'Overblik', kilder: 'Kilder', favoritter: 'Favoritter', samlinger: 'Samlinger', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
   function gaaTil(side, id = null) { const ny = id ? `#/${side}/${encodeURIComponent(id)}` : `#/${side}`; if (location.hash !== ny) location.hash = ny; else { laesRute(); render(); } }
   function laesRute() {
     const dele = location.hash.replace(/^#\/?/, '').split('/');
@@ -2444,6 +2502,7 @@ KK.ui = (() => {
       rute.side === 'kilder' && rute.id && innerWidth <= 760
         ? h('a', { href: '#/kilder', class: 'btn ghost sm', style: { paddingLeft: '2px' } }, ic('chevl'), 'Kilder')
         : h('div', { class: 'titel-m' }, TITLER[rute.side]),
+      h('button', { class: 'search-trigger', type: 'button', 'aria-label': 'Søg (⌘K)', onclick: () => KK.soegUI.palet() }, ic('search'), h('span', { class: 'ph' }, 'Søg i kilder, cases, organisationer …'), h('span', { class: 'kbd' }, /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')),
       h('span', { style: { flex: '1' } }),
       KK.demo.tilstede() && h('button', { class: 'demo-maerke', title: 'Kartoteket indeholder demodata', onclick: () => gaaTil('indstillinger') }, 'Demodata'),
       h('button', { class: 'btn primary sm ny-knap', onclick: () => KK.kildeUI.hurtigOpret(), title: 'Ny kilde (N)' }, ic('plus'), 'Ny kilde'),
@@ -2453,7 +2512,7 @@ KK.ui = (() => {
   }
   function renderBundmenu() {
     const punkter = [['dashboard', 'Overblik', 'overblik'], ['users', 'Kilder', 'kilder'], ['plus', 'Ny', null], ['star', 'Favoritter', 'favoritter'], ['menu', 'Mere', 'mere']];
-    const aktiv = ['vedligeholdelse', 'indstillinger'].includes(rute.side) ? 'mere' : rute.side;
+    const aktiv = ['vedligeholdelse', 'indstillinger', 'samlinger'].includes(rute.side) ? 'mere' : rute.side;
     $('#bundmenu').replaceChildren(...punkter.map(([ikon, tekst, side]) => side
       ? h('a', { href: `#/${side}`, class: aktiv === side ? 'active' : '', 'aria-current': aktiv === side ? 'page' : null }, ic(ikon), tekst)
       : h('a', { role: 'button', tabindex: '0', 'aria-label': 'Ny kilde', onclick: () => KK.kildeUI.hurtigOpret() }, h('span', { class: 'ny-rund' }, ic(ikon)))));
@@ -2467,7 +2526,7 @@ KK.ui = (() => {
     const rul = {}; document.querySelectorAll('[data-rul]').forEach((el) => { rul[el.dataset.rul] = el.scrollTop; });
     renderSidebar(); renderTopbar(); renderBundmenu();
     const ind = $('#indhold');
-    const side = { overblik: sideOverblik, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), vedligeholdelse: sideVedligeholdelse, indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || sideOverblik;
+    const side = { overblik: sideOverblik, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || sideOverblik;
     ind.replaceChildren(side());
     document.title = `${TITLER[rute.side]} – Kildekartotek`;
     document.querySelectorAll('[data-rul]').forEach((el) => { if (rul[el.dataset.rul] != null) el.scrollTop = rul[el.dataset.rul]; });
@@ -2589,6 +2648,7 @@ KK.ui = (() => {
             h('button', { class: 'btn sm ghost', onclick: gendanFraFil }, ic('upload'), 'Gendan fra fil …'))),
         backupListe)),
       KK.kildeUI.indstillingKopiformater(),
+      KK.soegUI.indstillingEmneord(),
       h('div', { class: 'sek' }, h('h2', null, 'Papirkurv'), h('div', { class: 'card' },
         h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, 'Slettefrist'), h('span', null, 'Kilder i papirkurven slettes permanent efter dette antal dage. Der tages en backup først.')),
           h('div', { class: 'k' }, vaelg('papirkurv_slettefrist_dage', [7, 14, 30, 60, 90, 365], 'dage'))))),
@@ -2654,7 +2714,7 @@ KK.ui = (() => {
   }
   function sideMere() {
     return h('div', { class: 'side' }, h('div', { class: 'card', style: { overflow: 'hidden' } },
-      [['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
+      [['folder', 'Samlinger', 'samlinger'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
       h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '20px' } }, `Kildekartotek · Udviklet af RH · ${KK.VERSION}`));
   }
 
@@ -2842,6 +2902,10 @@ KK.ui = (() => {
       if (!store.db || !sync.adapter || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target; if (t.closest?.('input, textarea, select, [contenteditable], .dlg-lag, .sheet')) return;
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); KK.kildeUI.hurtigOpret(); }
+      if (e.key === '/') { e.preventDefault(); KK.soegUI.palet(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k' && store.db && sync.adapter) { e.preventDefault(); KK.soegUI.palet(); }
     });
     addEventListener('resize', U.debounce(() => { if (store.db && sync.adapter) renderTopbar(); }, 150));
     if (!KK.xlsx.KAN) { visStart(null, new KKFejl('Din browser er for gammel til Kildekartotek. Brug Safari 16.4 eller nyere, eller en opdateret Chrome, Edge eller Firefox.')); return; }
@@ -3035,7 +3099,7 @@ KK.kilder = (() => {
   const nyKontakt = (kanal = 'telefon', o = {}) => ({ kanal, undertype: kanal === 'telefon' ? 'mobil' : '', tilknytning: 'arbejde', vaerdi: '', landekode: kanal === 'telefon' ? store.hentKV('Indstillinger', 'standard_landekode') || '+45' : '', status: 'aktiv', sms: kanal === 'telefon' ? 'ukendt' : '', eksport_tilladt: 'ja', primaer: 'nej', ...o });
   const nyTilknytning = (o = {}) => ({ organisation_tekst: '', titel: '', nuvaerende: 'ja', primaer: 'nej', ...o });
   function tomForm() {
-    return { id: null, felter: { land: store.hentKV('Indstillinger', 'standard_land') || 'DK', status: 'aktiv', synlighed: 'faelles', oensker_genkontakt: 'ukendt' }, kontakter: [], tilknytninger: [], typer: [], roller: [], aliaser: [], brugerfelter: {}, emneord: [] };
+    return { id: null, felter: { land: store.hentKV('Indstillinger', 'standard_land') || 'DK', status: 'aktiv', synlighed: 'faelles', oensker_genkontakt: 'ukendt' }, kontakter: [], tilknytninger: [], typer: [], roller: [], aliaser: [], brugerfelter: {}, emneord: [], emneordAlle: [], stof: [] };
   }
   /** Henter en kilde som redigerbar formular. */
   function hentForm(id) {
@@ -3050,6 +3114,8 @@ KK.kilder = (() => {
     f.roller = (indeks().roller.get(id) || []).map((r) => r.kilderolle_id);
     f.aliaser = aliaser(id).map((a) => ({ id: a.id, type: a.type || 'andet', navn: a.navn || '' }));
     for (const v of indeks().felter.get(id) || []) f.brugerfelter[v.felt_id] = v.vaerdi || '';
+    f.emneordAlle = emneord(id).map((e) => e.navn);
+    f.stof = store.raekker('Stoftilknytninger').filter((s) => s.objekt_type === 'kilde' && s.objekt_id === id).map((s) => s.stofomraade_id);
     return f;
   }
   /** Fejl, der forhindrer lagring (tomt array = ok). */
@@ -3117,6 +3183,19 @@ KK.kilder = (() => {
         if (eks && !v) store.slet('Brugerfeltværdier', eks.id);
         else if (eks) store.aendr('Brugerfeltværdier', eks.id, { vaerdi: v });
         else if (v) store.opret('Brugerfeltværdier', { felt_id: feltId, objekt_type: 'kilde', objekt_id: id, vaerdi: v });
+      }
+      if (Array.isArray(f.emneordAlle) && (f.id || f.emneordAlle.length)) {
+        const oenskede = new Set(f.emneordAlle.map((n) => findEllerOpretEmneord(n)?.id).filter(Boolean));
+        for (const r of store.raekker('Emnetilknytninger').filter((x) => x.objekt_type === 'kilde' && x.objekt_id === id)) if (!oenskede.has(r.emneord_id)) store.slet('Emnetilknytninger', r.id);
+        const har = new Set(store.raekker('Emnetilknytninger').filter((x) => x.objekt_type === 'kilde' && x.objekt_id === id).map((r) => r.emneord_id));
+        for (const e of oenskede) if (!har.has(e)) store.opret('Emnetilknytninger', { objekt_type: 'kilde', objekt_id: id, emneord_id: e });
+      }
+      if (Array.isArray(f.stof)) {
+        const eks = store.raekker('Stoftilknytninger').filter((x) => x.objekt_type === 'kilde' && x.objekt_id === id);
+        const oenskede = new Set(f.stof);
+        for (const r of eks) if (!oenskede.has(r.stofomraade_id)) store.slet('Stoftilknytninger', r.id);
+        const har = new Set(eks.map((r) => r.stofomraade_id));
+        for (const x of oenskede) if (!har.has(x)) store.opret('Stoftilknytninger', { objekt_type: 'kilde', objekt_id: id, stofomraade_id: x });
       }
       for (const navn of f.emneord || []) tilfoejEmneord([id], navn);
       return id;
@@ -3207,6 +3286,394 @@ KK.kilder = (() => {
   };
 })();
 
+/* ── KK.soeg: søgemotor, filtre, lignende kilder og samlinger (fase 3) ── */
+KK.soeg = (() => {
+  const U = KK.util; const store = KK.store; const M = KK.model; const K = KK.kilder;
+
+  /* Tokenisering. Normalisering: små bogstaver, æ→ae, ø→oe, å→aa, uden accenter. */
+  const tokens = (s) => U.normaliser(s).split(/[^a-z0-9]+/).filter(Boolean);
+  const STOPORD = new Set(['og', 'i', 'af', 'til', 'for', 'paa', 'med', 'en', 'et', 'den', 'det', 'de', 'der', 'som', 'om', 'er', 'at', 'har', 'fra', 'ved', 'kan', 'ikke', 'eller', 'men', 'sig', 'hos', 'efter', 'over', 'under', 'mod', 'the', 'and', 'of']);
+
+  /** Damerau-Levenshtein (optimal string alignment) med loft – stopper tidligt. */
+  function afstand(a, b, loft) {
+    if (Math.abs(a.length - b.length) > loft) return loft + 1;
+    const m = a.length, n = b.length;
+    let p2 = null, p1 = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const c = [i]; let min = i;
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + cost);
+        if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        c[j] = v; if (v < min) min = v;
+      }
+      if (min > loft) return loft + 1;
+      p2 = p1; p1 = c;
+    }
+    return p1[n];
+  }
+  const tolerance = (n) => (n >= 8 ? 2 : n >= 4 ? 1 : 0);
+
+  /* ── Indeks ── */
+  const JP_LABEL = { ekspertise: 'Ekspertise', faglig_viden: 'Faglig viden', personlige_erfaringer: 'Personlige erfaringer', relevant_baggrund: 'Baggrund', tidligere_anvendelse: 'Tidligere anvendelse', fremtidig_anvendelse: 'Mulig anvendelse', interesser: 'Interesser', bindinger: 'Bindinger', faglige_begraensninger: 'Faglige begrænsninger', formidlingsevne: 'Formidlingsevne', kontaktoplevelser: 'Kontaktoplevelser', journalistiske_noter: 'Journalistisk note', anbefalinger: 'Anbefalinger' };
+  const JP_VAEGT = { ekspertise: 40, personlige_erfaringer: 40, faglig_viden: 35, tidligere_anvendelse: 30, fremtidig_anvendelse: 30 };
+  let idx = null;
+  function grupper(rows, noegle) { const m = new Map(); for (const r of rows) { const k = r[noegle]; if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; }
+  function byg() {
+    if (idx && idx.taeller === store.taeller && idx.db === store.db) return idx;
+    const t0 = performance.now();
+    const docs = []; const inv = new Map();
+    const tilfoej = (doc) => {
+      const di = docs.length; docs.push(doc);
+      doc.felter = doc.felter.filter((f) => f.tekst && String(f.tekst).trim());
+      doc.felter.forEach((f, fi) => {
+        f.tok = f.telefon ? f.telefon : tokens(f.tekst);
+        for (const t of new Set(f.tok)) { let l = inv.get(t); if (!l) inv.set(t, (l = [])); l.push(di, fi); }
+      });
+    };
+    const kh = grupper(store.raekker('Kontakthistorik'), 'kilde_id');
+    const anv = grupper(store.raekker('Kildeanvendelse'), 'kilde_id');
+    const jp = grupper(store.raekker('JournalistiskeProfiler'), 'kilde_id');
+    const noter = grupper(store.raekker('Noter').filter((n) => n.objekt_type === 'kilde'), 'objekt_id');
+    const caseK = grupper(store.raekker('Casekilder'), 'kilde_id');
+    const stof = grupper(store.raekker('Stoftilknytninger').filter((s) => s.objekt_type === 'kilde'), 'objekt_id');
+    const felter = new Map(store.raekker('Brugerfelter').map((f) => [f.id, f]));
+    for (const k of store.raekker('Kilder')) {
+      const ff = [];
+      ff.push({ l: 'Navn', tekst: [M.visningsnavn(k), k.fornavn, k.mellemnavne, k.efternavn].filter(Boolean).join(' '), v: 100, navn: true });
+      if (k.kaldenavn) ff.push({ l: 'Kaldenavn', tekst: k.kaldenavn, v: 80 });
+      for (const a of K.aliaser(k.id)) ff.push({ l: a.type === 'tidligere_navn' ? 'Tidligere navn' : 'Alternativt navn', tekst: a.navn, v: 80 });
+      for (const c of K.kontakter(k.id)) {
+        if (c.kanal === 'telefon') { const n = M.normaliserTelefon(c.vaerdi, c.landekode); ff.push({ l: 'Telefon', tekst: c.vaerdi, v: 90, telefon: n.startsWith('45') && n.length === 10 ? [n, n.slice(2)] : [n] }); }
+        else if (c.kanal === 'email') ff.push({ l: 'E-mail', tekst: c.vaerdi, v: 90 });
+        else if (c.kanal === 'adresse') ff.push({ l: 'Adresse', tekst: [c.adresse_gade, c.adresse_postnr, c.adresse_by].filter(Boolean).join(' '), v: 20 });
+      }
+      for (const t of K.tilknytninger(k.id)) {
+        const nu = t.nuvaerende !== 'nej';
+        ff.push({ l: nu ? 'Titel' : 'Tidligere titel', tekst: t.titel, v: nu ? 50 : 35 });
+        ff.push({ l: nu ? 'Organisation' : 'Tidligere organisation', tekst: [K.orgNavn(t), t.afdeling].filter(Boolean).join(' · '), v: nu ? 50 : 35 });
+      }
+      ff.push({ l: 'Geografi', tekst: [k.by, k.kommune, k.region, k.geografi_note].filter(Boolean).join(' · '), v: 30 });
+      ff.push({ l: 'Kildetype', tekst: K.typer(k.id).map((t) => t.navn).join(', '), v: 40 });
+      ff.push({ l: 'Kilderolle', tekst: K.roller(k.id).map((t) => t.navn).join(', '), v: 40 });
+      ff.push({ l: 'Emneord', tekst: K.emneord(k.id).map((e) => e.navn).join(', '), v: 45 });
+      ff.push({ l: 'Stofområde', tekst: (stof.get(k.id) || []).map((s) => store.hent('Stofområder', s.stofomraade_id)?.navn).filter(Boolean).join(', '), v: 30 });
+      for (const r of jp.get(k.id) || []) ff.push({ l: JP_LABEL[r.felt] || 'Profil', tekst: r.tekst, v: JP_VAEGT[r.felt] || 25 });
+      for (const v of K.indeks().felter.get(k.id) || []) { const f = felter.get(v.felt_id); if (f) ff.push({ l: f.navn, tekst: v.vaerdi, v: 25 }); }
+      for (const r of anv.get(k.id) || []) ff.push({ l: `Anvendt ${U.fmtDato(r.dato)}`, tekst: [r.arbejdstitel, r.historie_emne !== r.arbejdstitel ? r.historie_emne : '', r.vinkel, r.bidrag].filter(Boolean).join(' · '), v: 30 });
+      for (const r of caseK.get(k.id) || []) { const c = store.hent('Cases', r.case_id); if (c) ff.push({ l: 'Case', tekst: [c.arbejdstitel, c.problemstilling, c.personlige_erfaringer].filter(Boolean).join(' · '), v: 30 }); }
+      for (const r of kh.get(k.id) || []) ff.push({ l: `Kontakt ${U.fmtDato(r.dato)}`, tekst: [r.emne, r.referat, r.resultat].filter(Boolean).join(' · '), v: 15 });
+      for (const n of noter.get(k.id) || []) ff.push({ l: 'Note', tekst: n.tekst, v: 15 });
+      if (k.kontaktbetingelser) ff.push({ l: 'Kontaktbetingelser', tekst: k.kontaktbetingelser, v: 10 });
+      tilfoej({ type: 'kilde', id: k.id, felter: ff.map((f) => ({ ...f, vaegt: f.v })) });
+    }
+    for (const c of store.raekker('Cases')) {
+      const kilder = store.raekker('Casekilder').filter((r) => r.case_id === c.id).map((r) => store.hent('Kilder', r.kilde_id)).filter((k) => k && !k.slettet);
+      tilfoej({ type: 'case', id: c.id, felter: [
+        { l: 'Titel', tekst: c.arbejdstitel, vaegt: 100, navn: true }, { l: 'Case-nummer', tekst: c.case_nr, vaegt: 90 },
+        { l: 'Problemstilling', tekst: c.problemstilling, vaegt: 45 }, { l: 'Beskrivelse', tekst: c.beskrivelse, vaegt: 35 },
+        { l: 'Personlige erfaringer', tekst: c.personlige_erfaringer, vaegt: 40 }, { l: 'Vinkler', tekst: c.vinkler, vaegt: 30 },
+        { l: 'Emneord', tekst: store.raekker('Emnetilknytninger').filter((e) => e.objekt_type === 'case' && e.objekt_id === c.id).map((e) => store.hent('Emneord', e.emneord_id)?.navn).filter(Boolean).join(', '), vaegt: 45 },
+        { l: 'Geografi', tekst: [c.geografi, c.kommune].filter(Boolean).join(' · '), vaegt: 30 },
+        { l: 'Kilder', tekst: kilder.map((k) => M.visningsnavn(k)).join(', '), vaegt: 25 },
+      ] });
+    }
+    for (const o of store.raekker('Organisationer')) {
+      tilfoej({ type: 'organisation', id: o.id, felter: [
+        { l: 'Navn', tekst: [o.navn, o.forkortelse].filter(Boolean).join(' '), vaegt: 100, navn: true },
+        ...store.raekker('Navnealiaser').filter((a) => a.objekt_type === 'organisation' && a.objekt_id === o.id).map((a) => ({ l: 'Alternativt navn', tekst: a.navn, vaegt: 80 })),
+        { l: 'Type', tekst: store.raekker('Kategorier').find((c) => c.liste === 'organisationstype' && c.noegle === o.organisationstype)?.navn || o.organisationstype, vaegt: 30 },
+        { l: 'Geografi', tekst: [o.geografisk_omraade, o.kommune, o.region].filter(Boolean).join(' · '), vaegt: 30 },
+        { l: 'Noter', tekst: o.noter, vaegt: 15 },
+      ] });
+    }
+    for (const a of store.raekker('Artikler')) {
+      tilfoej({ type: 'artikel', id: a.id, felter: [{ l: 'Rubrik', tekst: a.titel, vaegt: 100, navn: true }, { l: 'Medie', tekst: a.medie, vaegt: 30 }, { l: 'Noter', tekst: a.noter, vaegt: 15 }] });
+    }
+    // Synonymer og forkortelser (begge veje)
+    const syn = new Map();
+    for (const s of store.raekker('Synonymer')) {
+      const gruppe = [s.udtryk, ...String(s.synonymer || '').split(/\s*;\s*/)].map((x) => tokens(x)).filter((t) => t.length);
+      for (const g of gruppe) { const k = g.join(' '); if (!syn.has(k)) syn.set(k, new Set()); for (const h2 of gruppe) if (h2.join(' ') !== k) syn.get(k).add(h2.join(' ')); }
+    }
+    const alleTokens = [...inv.keys()].sort();
+    const efterLaengde = new Map(); for (const t of alleTokens) { const l = t.length; if (!efterLaengde.has(l)) efterLaengde.set(l, []); efterLaengde.get(l).push(t); }
+    idx = { taeller: store.taeller, db: store.db, docs, inv, alleTokens, efterLaengde, syn, ms: performance.now() - t0 };
+    return idx;
+  }
+
+  /** Tokens i indekset, der matcher et søgeord: [{token, faktor, art}] */
+  function kandidater(I, q) {
+    const ud = new Map();
+    const saet = (t, f, art) => { const e = ud.get(t); if (!e || e.faktor < f) ud.set(t, { token: t, faktor: f, art }); };
+    if (I.inv.has(q)) saet(q, 1, 'eksakt');
+    if (q.length >= 2) {
+      let lo = 0, hi = I.alleTokens.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (I.alleTokens[m] < q) lo = m + 1; else hi = m; }
+      for (let i = lo; i < I.alleTokens.length && I.alleTokens[i].startsWith(q); i++) if (I.alleTokens[i] !== q) saet(I.alleTokens[i], 0.7, 'praefiks');
+    }
+    const tol = tolerance(q.length);
+    if (tol && !/^\d+$/.test(q)) {
+      for (let l = q.length - tol; l <= q.length + tol + 3; l++) {
+        for (const t of I.efterLaengde.get(l) || []) {
+          if (ud.has(t)) continue;
+          if (t.length <= q.length + tol) { if (afstand(q, t, tol) <= tol) saet(t, 0.5, 'stavefejl'); }
+          else if (afstand(q, t.slice(0, q.length), tol) <= tol && q.length >= 5) saet(t, 0.4, 'stavefejl');
+        }
+      }
+    }
+    return [...ud.values()];
+  }
+
+  /**
+   * Søger i kilder, cases, organisationer og artikler.
+   * Returnerer [{type, id, score, grunde: [{felt, tekst, ord: Set}]}], bedste først.
+   */
+  function soeg(tekst, { typer = null, medArkiverede = false, graense = 200 } = {}) {
+    const I = byg();
+    const raa = String(tekst || '').trim();
+    if (!raa) return [];
+    let termer;
+    const kunCifre = raa.replace(/[\s+().-]/g, '');
+    if (/^\d{6,}$/.test(kunCifre)) { const n = M.normaliserTelefon(raa); termer = [[n.startsWith('45') && n.length === 10 ? n.slice(2) : n]]; }
+    else {
+      const ord = tokens(raa).filter((t, i, a) => !(STOPORD.has(t) && a.length > 1));
+      termer = ord.map((t) => [t]);
+      // Synonymer for enkeltord og hele forespørgslen
+      for (const t of termer) for (const s of I.syn.get(t[0]) || []) if (!s.includes(' ')) t.push(s);
+    }
+    if (!termer.length) return [];
+    const resultater = new Map(); // di → {score, pr. term-indeks: map fi → [faktor, ord]}
+    termer.forEach((alternativer, ti) => {
+      const hits = new Map(); // di → Map(fi → {f, ord:Set})
+      alternativer.forEach((alt, ai) => {
+        const telefon = /^\d{6,}$/.test(alt);
+        const kand = telefon ? [...I.inv.keys()].filter((t) => /^\d+$/.test(t) && t.endsWith(alt)).map((t) => ({ token: t, faktor: 1 })) : kandidater(I, alt);
+        for (const { token, faktor } of kand) {
+          const f = ai === 0 ? faktor : faktor * 0.85; // synonym lidt lavere
+          const l = I.inv.get(token);
+          for (let i = 0; i < l.length; i += 2) {
+            const di = l[i], fi = l[i + 1];
+            let m = hits.get(di); if (!m) hits.set(di, (m = new Map()));
+            const e = m.get(fi);
+            if (!e) m.set(fi, { f, ord: new Set([token]) }); else { e.f = Math.max(e.f, f); e.ord.add(token); }
+          }
+        }
+      });
+      for (const [di, m] of hits) {
+        if (ti > 0 && !resultater.has(di)) continue;
+        let r = resultater.get(di);
+        if (!r) { if (ti > 0) continue; resultater.set(di, (r = { termer: [] })); }
+        r.termer[ti] = m;
+      }
+      if (ti > 0) for (const [di, r] of resultater) if (!r.termer[ti]) resultater.delete(di);
+    });
+    const ud = [];
+    for (const [di, r] of resultater) {
+      const d = I.docs[di];
+      if (typer && !typer.includes(d.type)) continue;
+      if (d.type === 'kilde' && !medArkiverede && store.hent('Kilder', d.id)?.status === 'arkiveret') continue;
+      const feltScore = new Map();
+      let score = 0;
+      for (const m of r.termer) {
+        let bedst = 0;
+        for (const [fi, e] of m) {
+          const s = d.felter[fi].vaegt * e.f;
+          if (s > bedst) bedst = s;
+          const fs = feltScore.get(fi) || { s: 0, ord: new Set() };
+          fs.s += s; for (const o of e.ord) fs.ord.add(o);
+          feltScore.set(fi, fs);
+        }
+        score += bedst;
+      }
+      const grunde = [...feltScore].sort((a, b) => b[1].s - a[1].s).slice(0, 2).map(([fi, fs]) => ({ felt: d.felter[fi].l, tekst: d.felter[fi].tekst, ord: fs.ord, navn: !!d.felter[fi].navn }));
+      ud.push({ type: d.type, id: d.id, score, grunde });
+    }
+    ud.sort((a, b) => b.score - a.score);
+    return ud.slice(0, graense);
+  }
+  /** Uddrag af en tekst omkring de matchende ord: [{tekst, match}] */
+  function uddrag(tekst, ord, max = 110) {
+    const dele = String(tekst).split(/(\s+|[,.;:·()/]+)/);
+    const match = dele.map((d) => { const t = tokens(d)[0]; return !!t && (ord.has(t) || [...ord].some((o) => /^\d+$/.test(o) && d.replace(/\D/g, '').length >= 6 && o.endsWith(d.replace(/\D/g, '').slice(-8)))); });
+    let start = 0; const foerste = match.indexOf(true);
+    let len = 0; for (let i = 0; i < foerste; i++) len += dele[i].length;
+    if (len > max / 2) { let n = 0; for (start = foerste; start > 0 && n < max / 3; start--) n += dele[start - 1].length; }
+    const ud = []; let total = 0;
+    if (start > 0) ud.push({ tekst: '… ', match: false });
+    for (let i = start; i < dele.length && total < max; i++) { ud.push({ tekst: dele[i], match: match[i] }); total += dele[i].length; }
+    if (total >= max) ud.push({ tekst: ' …', match: false });
+    return ud;
+  }
+
+  /* ── Filtre (§22) ── */
+  const TOMME_FILTRE = () => ({ kildetype: [], kilderolle: [], stofomraade: [], emneord: [], kommune: [], region: [], land: [], organisation: [], sprog: [], samling: [], favorit: false, medTelefon: false, medEmail: false, genkontakt: false, foelsom: '', medvirket: '', harCase: '', synlighed: '', kontakt: '', kontaktDage: '', opdateretDage: '', uverificeret: false });
+  function aktiveFiltre(f) { return Object.entries(f || {}).filter(([, v]) => (Array.isArray(v) ? v.length : !!v)).length; }
+  function filtrer(kilder, f) {
+    if (!f || !aktiveFiltre(f)) return kilder;
+    const I = K.indeks();
+    const stof = grupper(store.raekker('Stoftilknytninger').filter((s) => s.objekt_type === 'kilde'), 'objekt_id');
+    const emneStof = new Map(store.raekker('Emneord').map((e) => [e.id, e.stofomraade_id]));
+    const anv = new Map(); for (const r of store.raekker('Kildeanvendelse')) { if (!anv.has(r.kilde_id)) anv.set(r.kilde_id, []); anv.get(r.kilde_id).push(r); }
+    const caseK = new Set(store.raekker('Casekilder').map((r) => r.kilde_id));
+    const samlingIder = f.samling?.length ? new Set(f.samling.flatMap((s) => medlemmer(s))) : null;
+    const iDag = Date.now();
+    const foer = (dage) => new Date(iDag - Number(dage) * 86400000).toISOString().slice(0, 10);
+    const har = (liste, vaerdier) => !vaerdier.length || liste.some((x) => vaerdier.includes(x));
+    return kilder.filter((k) => {
+      if (f.kildetype.length && !har((I.typer.get(k.id) || []).map((r) => r.kildetype_id), f.kildetype)) return false;
+      if (f.kilderolle.length && !har((I.roller.get(k.id) || []).map((r) => r.kilderolle_id), f.kilderolle)) return false;
+      if (f.emneord.length && !har((I.emner.get(k.id) || []).map((r) => r.emneord_id), f.emneord)) return false;
+      if (f.stofomraade.length) {
+        const s = [...(stof.get(k.id) || []).map((r) => r.stofomraade_id), ...(I.emner.get(k.id) || []).map((r) => emneStof.get(r.emneord_id))];
+        if (!har(s, f.stofomraade)) return false;
+      }
+      if (f.kommune.length && !f.kommune.includes(k.kommune || '')) return false;
+      if (f.region.length && !f.region.includes(k.region || '')) return false;
+      if (f.land.length && !f.land.includes(k.land || '')) return false;
+      if (f.sprog.length && !har(String(k.sprog || '').split(/\s*;\s*/), f.sprog)) return false;
+      if (f.organisation.length && !har((I.tilknytninger.get(k.id) || []).filter((t) => t.nuvaerende !== 'nej').map((t) => t.organisation_id || `tekst:${U.normaliser(t.organisation_tekst)}`), f.organisation)) return false;
+      if (samlingIder && !samlingIder.has(k.id)) return false;
+      if (f.favorit && !I.favoritter.has(k.id)) return false;
+      const ks = I.kontakter.get(k.id) || [];
+      if (f.medTelefon && !ks.some((c) => c.kanal === 'telefon' && c.status !== 'ugyldig')) return false;
+      if (f.medEmail && !ks.some((c) => c.kanal === 'email' && c.status !== 'ugyldig')) return false;
+      if (f.uverificeret && !ks.some((c) => (c.kanal === 'telefon' || c.kanal === 'email') && !c.verificeret_dato)) return false;
+      if (f.genkontakt && k.oensker_genkontakt !== 'ja') return false;
+      if (f.foelsom && (k.foelsom === 'ja' ? 'ja' : 'nej') !== f.foelsom) return false;
+      if (f.synlighed && (k.synlighed || 'faelles') !== f.synlighed) return false;
+      if (f.medvirket) { const pub = (anv.get(k.id) || []).some((r) => r.status === 'publiceret'); if ((f.medvirket === 'ja') !== pub) return false; }
+      if (f.harCase && (f.harCase === 'ja') !== caseK.has(k.id)) return false;
+      if (f.kontakt && f.kontaktDage) {
+        const graense = foer(f.kontaktDage);
+        if (f.kontakt === 'inden' && !(k.seneste_kontakt && k.seneste_kontakt >= graense)) return false;
+        if (f.kontakt === 'ikke' && k.seneste_kontakt && k.seneste_kontakt >= graense) return false;
+      }
+      if (f.opdateretDage && !(k.aendret && k.aendret.slice(0, 10) >= foer(f.opdateretDage))) return false;
+      return true;
+    });
+  }
+
+  /* ── Gemte søgninger og samlinger (§20, §22) ── */
+  function gemSoegning(navn, { tekst = '', filtre = {}, sortering = '' } = {}) {
+    return store.opret('GemteSøgninger', { navn: String(navn).trim(), bruger_id: store.brugerId, soegetekst: tekst, filtre_json: JSON.stringify(filtre), sortering });
+  }
+  function laesSoegning(id) {
+    const g = store.hent('GemteSøgninger', id);
+    if (!g) return null;
+    let filtre = TOMME_FILTRE();
+    try { filtre = { ...filtre, ...JSON.parse(g.filtre_json || '{}') }; } catch { /* tomme filtre */ }
+    return { id: g.id, navn: g.navn, tekst: g.soegetekst || '', filtre, sortering: g.sortering || '' };
+  }
+  /** Kildernes ID'er i en samling. Dynamiske samlinger beregnes fra den gemte søgning. */
+  function medlemmer(samlingId, dybde = 0) {
+    const s = store.hent('Samlinger', samlingId);
+    if (!s || dybde > 3) return [];
+    if (s.type === 'dynamisk') {
+      const g = laesSoegning(s.gemt_soegning_id);
+      if (!g) return [];
+      let kilder = store.raekker('Kilder').filter((k) => k.status !== 'arkiveret');
+      if (g.tekst) { const ids = new Set(soeg(g.tekst, { typer: ['kilde'], graense: 100000 }).map((r) => r.id)); kilder = kilder.filter((k) => ids.has(k.id)); }
+      return filtrer(kilder, { ...g.filtre, samling: (g.filtre.samling || []).filter((x) => x !== samlingId) }).map((k) => k.id);
+    }
+    return store.raekker('Samlingsmedlemmer').filter((m) => m.samling_id === samlingId && m.objekt_type === 'kilde' && store.hent('Kilder', m.objekt_id) && !store.hent('Kilder', m.objekt_id).slettet).map((m) => m.objekt_id);
+  }
+  function opretSamling(navn, { type = 'manuel', gemtSoegningId = '', beskrivelse = '' } = {}) {
+    return store.opret('Samlinger', { navn: String(navn).trim(), type, gemt_soegning_id: gemtSoegningId, beskrivelse, ejer_id: store.brugerId, synlighed: 'personlig' });
+  }
+  function tilfoejTilSamling(samlingId, ider) {
+    store.batch(() => { const har = new Set(medlemmer(samlingId)); for (const id of ider) if (!har.has(id)) { har.add(id); store.opret('Samlingsmedlemmer', { samling_id: samlingId, objekt_type: 'kilde', objekt_id: id }); } });
+  }
+  function fjernFraSamling(samlingId, ider) {
+    const s = new Set(ider);
+    store.batch(() => { for (const m of store.raekker('Samlingsmedlemmer').filter((x) => x.samling_id === samlingId && s.has(x.objekt_id))) store.sletPermanent('Samlingsmedlemmer', m.id); });
+  }
+  function sletSamling(id) {
+    store.batch(() => { store.sletPermanent('Samlingsmedlemmer', store.raekker('Samlingsmedlemmer', { medSlettede: true }).filter((m) => m.samling_id === id).map((m) => m.id)); store.slet('Samlinger', id); });
+  }
+
+  /* ── Emneord: sammenfletning og brug (§20) ── */
+  function emneordBrug() {
+    const brug = new Map();
+    for (const r of store.raekker('Emnetilknytninger')) brug.set(r.emneord_id, (brug.get(r.emneord_id) || 0) + 1);
+    return brug;
+  }
+  /** Flytter alle tilknytninger fra kilde-emneord til mål-emneordet og skjuler kilden (B: aldrig tavst tab). */
+  function flet(fraId, tilId) {
+    if (fraId === tilId) return 0;
+    return store.batch(() => {
+      let n = 0;
+      const har = new Set(store.raekker('Emnetilknytninger').filter((r) => r.emneord_id === tilId).map((r) => `${r.objekt_type}|${r.objekt_id}`));
+      for (const r of store.raekker('Emnetilknytninger').filter((x) => x.emneord_id === fraId)) {
+        if (har.has(`${r.objekt_type}|${r.objekt_id}`)) store.slet('Emnetilknytninger', r.id);
+        else { store.aendr('Emnetilknytninger', r.id, { emneord_id: tilId }); har.add(`${r.objekt_type}|${r.objekt_id}`); }
+        n++;
+      }
+      store.aendr('Emneord', fraId, { sammenflettet_til_id: tilId, aktiv: 'nej' }, { handling: 'flet' });
+      return n;
+    });
+  }
+  /** Emneord, der ligner hinanden (til Vedligeholdelse og indstillinger). */
+  function lignendeEmneord() {
+    const e = store.raekker('Emneord').filter((x) => !x.sammenflettet_til_id);
+    const par = [];
+    for (let i = 0; i < e.length; i++) for (let j = i + 1; j < e.length; j++) {
+      const a = U.normaliser(e[i].navn), b = U.normaliser(e[j].navn);
+      if (a === b || a.startsWith(b) || b.startsWith(a) || afstand(a, b, 2) <= (Math.min(a.length, b.length) >= 8 ? 2 : 1)) par.push([e[i], e[j]]);
+    }
+    return par;
+  }
+
+  /* ── Find lignende kilder (§23) ── */
+  function lignende(kildeId, { ikkeAnvendtDage = 0, antal = 12 } = {}) {
+    const k = store.hent('Kilder', kildeId);
+    if (!k) return [];
+    const I = K.indeks();
+    const saet = (id) => ({
+      emner: new Set((I.emner.get(id) || []).map((r) => r.emneord_id)),
+      roller: new Set((I.roller.get(id) || []).map((r) => r.kilderolle_id)),
+      typer: new Set((I.typer.get(id) || []).map((r) => r.kildetype_id)),
+      org: new Set((I.tilknytninger.get(id) || []).filter((t) => t.nuvaerende !== 'nej' && t.organisation_id).map((t) => t.organisation_id)),
+    });
+    const stofFor = (emner) => new Set([...emner].map((e) => store.hent('Emneord', e)?.stofomraade_id).filter(Boolean));
+    const profilTok = new Map();
+    for (const r of store.raekker('JournalistiskeProfiler')) {
+      if (!['ekspertise', 'personlige_erfaringer', 'faglig_viden', 'tidligere_anvendelse', 'fremtidig_anvendelse'].includes(r.felt)) continue;
+      if (!profilTok.has(r.kilde_id)) profilTok.set(r.kilde_id, new Set());
+      for (const t of tokens(r.tekst)) if (t.length > 4 && !STOPORD.has(t)) profilTok.get(r.kilde_id).add(t);
+    }
+    const mig = saet(kildeId); const migStof = stofFor(mig.emner); const migTok = profilTok.get(kildeId) || new Set();
+    const graense = ikkeAnvendtDage ? new Date(Date.now() - ikkeAnvendtDage * 86400000).toISOString().slice(0, 10) : '';
+    const fælles = (a, b) => [...a].filter((x) => b.has(x));
+    const ud = [];
+    for (const o of store.raekker('Kilder')) {
+      if (o.id === kildeId || o.status === 'arkiveret') continue;
+      if (graense && o.seneste_anvendelse && o.seneste_anvendelse >= graense) continue;
+      const s = saet(o.id); const grunde = []; let score = 0;
+      const fe = fælles(mig.emner, s.emner);
+      if (fe.length) { score += fe.length * 3; grunde.push(`${fe.length === 1 ? 'Fælles emneord' : `${fe.length} fælles emneord`}: ${fe.map((e) => store.hent('Emneord', e)?.navn).join(', ')}`); }
+      const fs = fælles(migStof, stofFor(s.emner));
+      if (fs.length && !fe.length) { score += fs.length * 1.5; grunde.push(`Stofområde: ${fs.map((x) => store.hent('Stofområder', x)?.navn).join(', ')}`); }
+      const fr = fælles(mig.roller, s.roller);
+      if (fr.length) { score += fr.length * 1.5; grunde.push(`Rolle: ${fr.map((x) => store.hent('Kilderoller', x)?.navn).join(', ')}`); }
+      const ft = fælles(mig.typer, s.typer);
+      if (ft.length) { score += ft.length; grunde.push(`Kildetype: ${ft.map((x) => store.hent('Kildetyper', x)?.navn).join(', ')}`); }
+      const fo = fælles(mig.org, s.org);
+      if (fo.length) { score += 1.5; grunde.push(`Samme organisation: ${fo.map((x) => store.hent('Organisationer', x)?.navn).join(', ')}`); }
+      if (k.kommune && o.kommune === k.kommune) { score += 0.75; grunde.push(`Samme kommune: ${k.kommune}`); }
+      else if (k.region && o.region === k.region) score += 0.25;
+      const fp = fælles(migTok, profilTok.get(o.id) || new Set());
+      if (fp.length) { score += Math.min(4, fp.length * 1.5); grunde.push(`Ekspertise eller erfaring: ${fp.slice(0, 3).join(', ')}`); }
+      if (score >= 2.5 && grunde.length) ud.push({ kilde: o, score, grunde, ikkeAnvendt: !o.seneste_anvendelse });
+    }
+    ud.sort((a, b) => b.score - a.score || KOLL.compare(M.visningsnavn(a.kilde), M.visningsnavn(b.kilde)));
+    return ud.slice(0, antal);
+  }
+  const KOLL = new Intl.Collator('da');
+
+  return { tokens, afstand, byg, soeg, uddrag, TOMME_FILTRE, aktiveFiltre, filtrer, gemSoegning, laesSoegning, medlemmer, opretSamling, tilfoejTilSamling, fjernFraSamling, sletSamling, emneordBrug, flet, lignendeEmneord, lignende, get indeks() { return idx; } };
+})();
+
 /* ── KK.kildeUI: kildeoversigt, profiler, oprettelse og redigering (fase 2) ── */
 KK.kildeUI = (() => {
   const U = KK.util; const { h } = U; const ic = KK.ikon; const store = KK.store; const M = KK.model; const K = KK.kilder;
@@ -3246,6 +3713,8 @@ KK.kildeUI = (() => {
   let kolonner = lsHent('kk-kolonner', STD_KOL).filter((k) => KOL[k]);
   let visning = 'aktive';
   let filter = '';
+  let filtre = KK.soeg.TOMME_FILTRE();
+  let grundeFor = new Map();
   let graense = 200;
   let markerTilstand = false;
   const markeret = new Set();
@@ -3285,13 +3754,19 @@ KK.kildeUI = (() => {
     else if (visning === 'papirkurv') liste = liste.filter((k) => k.slettet);
     else if (visning === 'arkiverede') liste = liste.filter((k) => k.status === 'arkiveret');
     else liste = liste.filter((k) => k.status !== 'arkiveret');
+    liste = KK.soeg.filtrer(liste, filtre);
+    grundeFor = new Map();
+    if (filter.trim()) {
+      const hits = KK.soeg.soeg(filter, { typer: ['kilde'], medArkiverede: true, graense: 100000 });
+      const ider = new Set(liste.map((k) => k.id));
+      const res = [];
+      for (const r of hits) if (ider.has(r.id)) { res.push(store.hent('Kilder', r.id)); grundeFor.set(r.id, r.grunde.filter((g) => !g.navn)); }
+      return { alle: ider.size, vis: res };
+    }
     const s = SORT[sortering];
     const med = liste.map((k) => [s.noegle(k), k]);
     med.sort((a, b) => (s.faldende ? KOLL.compare(b[0], a[0]) : KOLL.compare(a[0], b[0])) || KOLL.compare(M.visningsnavn(a[1]), M.visningsnavn(b[1])));
-    let res = med.map((x) => x[1]);
-    const f = U.normaliser(filter);
-    if (f) { const ord = f.split(/\s+/); res = res.filter((k) => { const tekst = U.normaliser(`${M.visningsnavn(k)} ${k.kaldenavn || ''} ${undertekst(k)} ${k.kommune || ''}`); return ord.every((o) => tekst.includes(o)); }); }
-    return { alle: liste.length, vis: res };
+    return { alle: liste.length, vis: med.map((x) => x[1]) };
   }
 
   function side(rute) {
@@ -3313,10 +3788,11 @@ KK.kildeUI = (() => {
     const fuld = layout !== 'liste';
     const panel = h('section', { class: 'list-pane' + (fuld ? ' fuld' : ''), 'aria-label': favSide ? 'Favoritter' : 'Kilder' });
     const krop = h('div', { class: fuld ? 'liste-krop' : 'list-scroll', 'data-rul': `liste-${favSide ? 'fav' : visning}-${layout}` });
+    let soegSnart = () => {};
     const antal = h('span', { class: 'muted tnum' });
     const tegn = () => {
-      const f = U.normaliser(filter);
-      const r = filter ? udvalg(favSide).vis : vis;
+      const f = filter.trim();
+      const r = udvalg(favSide).vis;
       antal.textContent = r.length === alle ? alle.toLocaleString('da-DK') : `${r.length.toLocaleString('da-DK')} af ${alle.toLocaleString('da-DK')}`;
       const del = r.slice(0, graense);
       let indhold;
@@ -3325,23 +3801,29 @@ KK.kildeUI = (() => {
       else indhold = listeRaekker(del, valgt, favSide, !f && SORT[sortering].bogstaver);
       U.fyld(krop, indhold,
         r.length > graense && h('button', { class: 'mere-knap', onclick: () => { graense += 500; tegn(); } }, `Vis flere (${(r.length - graense).toLocaleString('da-DK')} mere)`),
-        !r.length && h('div', { class: 'tom' }, alle ? 'Ingen kilder matcher filteret.' : favSide ? 'Du har ingen favoritter endnu. Markér en kilde med stjernen.' : visning === 'papirkurv' ? 'Papirkurven er tom.' : visning === 'arkiverede' ? 'Ingen arkiverede kilder.' : h('span', null, 'Kartoteket har ingen kilder endnu. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); hurtigOpret(); } }, 'Opret den første'), '.')));
+        !r.length && h('div', { class: 'tom' }, alle || KK.soeg.aktiveFiltre(filtre) ? 'Ingen kilder matcher filteret.' : favSide ? 'Du har ingen favoritter endnu. Markér en kilde med stjernen.' : visning === 'papirkurv' ? 'Papirkurven er tom.' : visning === 'arkiverede' ? 'Ingen arkiverede kilder.' : h('span', null, 'Kartoteket har ingen kilder endnu. ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); hurtigOpret(); } }, 'Opret den første'), '.')));
     };
     const seg = h('div', { class: 'seg icons', role: 'group', 'aria-label': 'Layout' },
       [['liste', 'list', 'Liste'], ['tabel', 'table', 'Kompakt tabel'], ['kort', 'cards', 'Kontaktkort']].map(([v, i, t]) => h('button', { class: layout === v ? 'on' : '', title: t, 'aria-label': t, 'aria-pressed': String(layout === v), onclick: () => { layout = v; lsGem('kk-layout', v); graense = 200; ui().render(); } }, ic(i))));
-    const sortKnap = h('button', { class: 'btn ghost sm', 'aria-haspopup': 'menu', onclick: (e) => ui().flydendeMenu(e.currentTarget, Object.entries(SORT).map(([n, s]) => ({ tekst: (n === sortering ? '✓ ' : '') + s.navn, handling: () => { sortering = n; lsGem('kk-sortering', n); ui().render(); } }))) }, SORT[sortering].navn, ic('chevd'));
+    const sortKnap = h('button', { class: 'btn ghost sm', 'aria-haspopup': 'menu', title: filter.trim() ? 'Under søgning sorteres efter relevans' : 'Sortering', onclick: (e) => ui().flydendeMenu(e.currentTarget, Object.entries(SORT).map(([n, s]) => ({ tekst: (n === sortering ? '✓ ' : '') + s.navn, handling: () => { sortering = n; lsGem('kk-sortering', n); ui().render(); } }))) }, filter.trim() ? 'Relevans' : SORT[sortering].navn, ic('chevd'));
+    const nFiltre = KK.soeg.aktiveFiltre(filtre);
+    const filterKnap = h('button', { class: 'btn sm' + (nFiltre ? ' aktiv-filter' : ' ghost'), onclick: () => KK.soegUI.filterPanel(filtre, (f) => { filtre = f; graense = 200; ui().render(); }) }, ic('filter'), nFiltre ? `Filtre (${nFiltre})` : 'Filtre');
+    const gemteKnap = h('button', { class: 'icon-btn', title: 'Gemte søgninger', 'aria-label': 'Gemte søgninger', 'aria-haspopup': 'menu', onclick: (e) => KK.soegUI.gemteMenu(e.currentTarget, { tekst: filter.trim(), filtre, sortering }, (g) => { filter = g.tekst; filtre = g.filtre; if (g.sortering && SORT[g.sortering]) sortering = g.sortering; graense = 200; ui().render(); ui().toast(`Gemt søgning: ${g.navn}`); }) }, ic('bookmark'));
+    const etiketter = KK.soegUI.filterEtiketter(filtre, () => ui().render());
     const papirAntal = store.raekker('Kilder', { medSlettede: true }).filter((k) => k.slettet).length;
     const visVaelger = !favSide && h('select', { class: 'select sm', 'aria-label': 'Vis', onchange: (e) => { visning = e.target.value; markeret.clear(); graense = 200; ui().gaaTil('kilder'); } },
       [['aktive', 'Aktive'], ['arkiverede', 'Arkiverede'], ['papirkurv', `Papirkurv${papirAntal ? ` (${papirAntal})` : ''}`]].map(([v, t]) => h('option', { value: v, selected: v === visning }, t)));
     U.fyld(panel,
       h('div', { class: 'list-head' },
         h('div', { class: 'list-titel' }, h('h1', null, favSide ? 'Favoritter' : visning === 'papirkurv' ? 'Papirkurv' : visning === 'arkiverede' ? 'Arkiverede kilder' : 'Alle kilder', ' ', antal), visVaelger),
-        h('div', { class: 'list-tools' }, seg, sortKnap, h('span', { style: { flex: '1' } }),
+        h('div', { class: 'list-tools' }, seg, sortKnap, filterKnap, h('span', { style: { flex: '1' } }), gemteKnap,
           h('button', { class: 'icon-btn' + (markerTilstand ? ' aktiv' : ''), title: 'Markér flere', 'aria-label': 'Markér flere', 'aria-pressed': String(markerTilstand), onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('checkc')),
           layout === 'tabel' && h('button', { class: 'icon-btn', title: 'Vælg kolonner', 'aria-label': 'Vælg kolonner', onclick: vaelgKolonner }, ic('sliders'))),
-        h('div', { class: 'filterfelt' }, ic('search'), h('input', { class: 'input', id: 'kildefilter', type: 'search', placeholder: 'Filtrér efter navn, titel, organisation eller kommune', 'aria-label': 'Filtrér kilder', value: filter, oninput: (e) => { filter = e.target.value; graense = 200; tegn(); } }))),
+        h('div', { class: 'filterfelt' }, ic('search'), h('input', { class: 'input', id: 'kildefilter', type: 'search', placeholder: 'Søg i kilder: navn, nummer, emne, ekspertise …', 'aria-label': 'Søg i kilder', value: filter, oninput: (e) => { filter = e.target.value; graense = 200; soegSnart(); } })),
+        etiketter.length > 0 && h('div', { class: 'filters' }, etiketter.map((x) => h('button', { class: 'chip active', onclick: x.fjern, 'aria-label': `Fjern filter ${x.tekst}` }, x.tekst, h('span', { class: 'x' }, ic('x')))), h('button', { class: 'linkknap small', onclick: () => { filtre = KK.soeg.TOMME_FILTRE(); ui().render(); } }, 'Nulstil'))),
       markeret.size > 0 && masseBjaelke(vis),
       krop);
+    soegSnart = U.debounce(() => { tegn(); const sk = panel.querySelector('.list-tools .btn.ghost'); if (sk) sk.firstChild.textContent = filter.trim() ? 'Relevans' : SORT[sortering].navn; }, 120);
     tegn();
     return panel;
   }
@@ -3359,7 +3841,7 @@ KK.kildeUI = (() => {
       if (bogstaver) { const nb = (SORT[sortering].noegle(k)[0] || '?').toLocaleUpperCase('da'); if (nb !== b) { b = nb; ud.push(h('div', { class: 'letter', 'aria-hidden': 'true' }, nb)); } }
       const erValgt = valgt?.id === k.id;
       ud.push(h('a', { class: 'lrow' + (erValgt ? ' sel' : ''), href: href(k.id, favSide ? 'favoritter' : 'kilder'), 'aria-current': erValgt ? 'true' : null, onkeydown: raekkeTaster(k) },
-        vaelgBoks(k), ui().avatar(k), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k)), h('div', { class: 'sub' }, undertekst(k) || ' ')),
+        vaelgBoks(k), ui().avatar(k), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k)), h('div', { class: 'sub' }, undertekst(k) || ' '), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         h('div', { class: 'meta' }, K.erFavorit(k.id) ? h('span', { class: 'star', title: 'Favorit' }, ic('star')) : k.seneste_kontakt ? U.fmtDato(k.seneste_kontakt) : ''), !mobil() && hurtigKnap(k)));
     }
     return ud;
@@ -3374,14 +3856,14 @@ KK.kildeUI = (() => {
         sortTh('Navn', 'efternavn'), kolDef.map(([, tekst, , sk]) => sortTh(tekst, sk)), h('th', null, h('span', { class: 'sr' }, 'Handlinger')))),
       h('tbody', null, liste.map((k) => h('tr', { class: valgt?.id === k.id || markeret.has(k.id) ? 'sel' : '', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter') location.hash = href(k.id, favSide ? 'favoritter' : 'kilder'); else raekkeTaster(k)(e); } },
         markerTilstand && h('td', { class: 'c' }, vaelgBoks(k)),
-        h('td', null, h('a', { class: 'namecell', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, ui().avatar(k, 's'), M.visningsnavn(k), K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star')))),
+        h('td', null, h('a', { class: 'namecell', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, ui().avatar(k, 's'), M.visningsnavn(k), K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star'))), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         kolDef.map(([n, , fn]) => h('td', { class: n === 'telefon' || n.startsWith('seneste') ? 'tnum' : '' }, fn(k))),
         h('td', { style: { textAlign: 'right' } }, hurtigKnap(k)))))));
   }
   function kontaktkort(k, favSide) {
     const ks = K.kontakter(k.id); const t = K.foretrukken(ks, 'telefon'); const m = K.foretrukken(ks, 'email');
     return h('div', { class: 'kkort card' + (markeret.has(k.id) ? ' sel' : ''), tabindex: '0', onkeydown: raekkeTaster(k) },
-      h('div', { class: 'kkort-top' }, vaelgBoks(k), ui().avatar(k, 'm'), h('div', { class: 'who' }, h('a', { class: 'name', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, M.visningsnavn(k)), h('div', { class: 'sub' }, titelLinje(k)), h('div', { class: 'sub' }, K.primaer(k.id).organisation)),
+      h('div', { class: 'kkort-top' }, vaelgBoks(k), ui().avatar(k, 'm'), h('div', { class: 'who' }, h('a', { class: 'name', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, M.visningsnavn(k)), h('div', { class: 'sub' }, titelLinje(k)), h('div', { class: 'sub' }, K.primaer(k.id).organisation), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star'))),
       h('div', { class: 'kkort-kontakt' },
         t ? h('a', { href: `tel:${M.telLink(t)}`, class: 'tnum' }, ic('phone'), t.vaerdi) : h('span', { class: 'muted' }, ic('phone'), 'Intet nummer'),
@@ -3413,6 +3895,7 @@ KK.kildeUI = (() => {
         knap('Favorit', (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Tilføj til favoritter', handling: () => kør(() => K.favoritter(ider, true), 'Tilføjet til favoritter') }, { tekst: 'Fjern fra favoritter', handling: () => kør(() => K.favoritter(ider, false), 'Fjernet fra favoritter') }]), { menu: true }),
         knap('Kildetype', (e) => ui().flydendeMenu(e.currentTarget, store.raekker('Kildetyper').filter((t) => t.aktiv !== 'nej').map((t) => ({ tekst: t.navn, handling: () => kør(() => K.tilfoejType(ider, t.id), `Kildetypen ${t.navn} er tilføjet`, { backup: stor }) }))), { menu: true }),
         knap('Kilderolle', (e) => ui().flydendeMenu(e.currentTarget, store.raekker('Kilderoller').filter((t) => t.aktiv !== 'nej').map((t) => ({ tekst: t.navn, handling: () => kør(() => K.tilfoejRolle(ider, t.id), `Kilderollen ${t.navn} er tilføjet`, { backup: stor }) }))), { menu: true }),
+        knap('Samling', (e) => KK.soegUI.samlingMenu(e.currentTarget, ider, () => { markeret.clear(); ui().render(); }), { menu: true }),
         knap('Emneord', async () => { const o = { navn: '' }; const v = await ui().dialog({ titel: `Tilføj emneord til ${n} ${n === 1 ? 'kilde' : 'kilder'}`, indhold: h('div', null, felt('Emneord', inp(o, 'navn', { list: 'dl-emne', id: 'masse-emne' })), datalisteEmne()), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] }); if (v && o.navn.trim()) kør(() => K.tilfoejEmneord(ider, o.navn), `Emneordet ${o.navn.trim()} er tilføjet`, { backup: stor }); }),
         visning === 'arkiverede' ? knap('Genaktivér', () => kør(() => K.arkiver(ider, false), 'Genaktiveret', { backup: stor })) : knap('Arkivér', () => kør(() => K.arkiver(ider, true), `${n} ${n === 1 ? 'kilde' : 'kilder'} arkiveret`, { backup: stor })),
         knap('Slet', async () => { if (await ui().bekraeft('Læg i papirkurven?', `${n} ${n === 1 ? 'kilde' : 'kilder'} lægges i papirkurven og kan gendannes, indtil slettefristen udløber.`, { ja: 'Læg i papirkurven' })) kør(() => K.slet(ider), 'Lagt i papirkurven', { backup: stor }); }),
@@ -3518,6 +4001,7 @@ KK.kildeUI = (() => {
       k.kontaktbetingelser && h('div', { class: 'note-warn' }, ic('info'), h('div', null, h('strong', null, 'Kontaktbetingelser: '), k.kontaktbetingelser)),
       h('div', { class: 'sec-actions' },
         h('button', { class: 'btn sm', 'aria-haspopup': 'menu', onclick: (e) => ui().flydendeMenu(e.currentTarget, kopiPunkter(k)) }, ic('copy'), 'Kopiér', ic('chevd')),
+        !k.slettet && h('button', { class: 'btn sm', onclick: () => KK.soegUI.lignende(k.id) }, ic('users'), 'Find lignende kilder'),
         !k.slettet && h('button', { class: 'btn ghost sm', onclick: () => redigerKilde(k.id) }, ic('pencil'), 'Redigér')));
   }
 
@@ -3836,7 +4320,13 @@ KK.kildeUI = (() => {
         sek('typer', 'Kildetyper og kilderoller',
           h('div', { class: 'h3' }, 'Kildetyper'), chipValg(typer, f.typer, (v) => { f.typer = v; }),
           h('div', { class: 'h3', style: { marginTop: '14px' } }, 'Journalistiske kilderoller'), chipValg(roller, f.roller, (v) => { f.roller = v; }),
-          h('div', { class: 'hint' }, 'Rollen i en konkret historie registreres på anvendelsen. Felterne nedenfor afhænger af de valgte kildetyper.')),
+          h('div', { class: 'hint' }, 'Rollen i en konkret historie registreres på anvendelsen. Felterne nedenfor afhænger af de valgte kildetyper.'),
+          h('div', { class: 'h3', style: { marginTop: '14px' } }, 'Stofområder'), chipValg(store.raekker('Stofområder').filter((t) => t.aktiv !== 'nej' || f.stof.includes(t.id)), f.stof, (v) => { f.stof = v; }),
+          h('div', { class: 'h3', style: { marginTop: '14px' } }, 'Emneord'),
+          h('div', { class: 'opt-chips' }, f.emneordAlle.map((navn, i) => h('span', { class: 'chip active' }, navn, h('button', { class: 'chip-x', 'aria-label': `Fjern ${navn}`, onclick: () => { f.emneordAlle.splice(i, 1); tegn(); } }, ic('x'))))),
+          (() => { const o = { navn: '' }; const tilfoejEmne = () => { const n = o.navn.trim(); if (n && !f.emneordAlle.some((x) => U.normaliser(x) === U.normaliser(n))) f.emneordAlle.push(n); tegn(); document.getElementById('ed-emne')?.focus(); };
+            return h('div', { class: 'inline', style: { marginTop: '8px' } }, h('input', { class: 'input', id: 'ed-emne', list: 'dl-emne', placeholder: 'Tilføj emneord', 'aria-label': 'Tilføj emneord', oninput: (e) => { o.navn = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); tilfoejEmne(); } } }), h('button', { class: 'btn sm', onclick: tilfoejEmne }, ic('plus'), 'Tilføj')); })(),
+          datalisteEmne()),
         feltGrupper.size > 0 && sek('felter', 'Felter for de valgte kildetyper', [...feltGrupper].map(([g, liste]) => h('div', null, h('div', { class: 'h3' }, g), liste.map((bf) => brugerfeltInput(f, bf))))),
         sek('person', 'Geografi, kontaktbetingelser og status',
           h('div', { class: 'row' }, felt('By', inp(f.felter, 'by')), felt('Kommune', inp(f.felter, 'kommune'))),
@@ -3914,7 +4404,302 @@ KK.kildeUI = (() => {
     return h('div', { class: 'sek' }, h('h2', null, 'Kopieringsformater'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, eksempel ? `Eksempel: ${M.visningsnavn(eksempel)}` : 'Formaterne bruges i menuen Kopiér på kildens kontaktkort.'), h('div', { class: 'card' }, boks));
   }
 
-  return { side, hurtigOpret, redigerKilde, aabnEditor, hurtigvisning, indstillingKopiformater, hurtigTilForm, get markeret() { return markeret; } };
+  return { side, panel, hurtigOpret, redigerKilde, aabnEditor, hurtigvisning, indstillingKopiformater, hurtigTilForm, saetSoegning(t) { filter = t || ''; graense = 200; }, saetFiltre(f) { filtre = f; graense = 200; }, get markeret() { return markeret; } };
+})();
+
+/* ── KK.soegUI: global søgning, filtre, samlinger, emneord og lignende kilder (fase 3) ── */
+KK.soegUI = (() => {
+  const U = KK.util; const { h } = U; const ic = KK.ikon; const store = KK.store; const M = KK.model; const K = KK.kilder; const SG = KK.soeg;
+  const ui = () => KK.ui;
+  const TYPENAVN = { kilde: 'Kilder', case: 'Cases', organisation: 'Organisationer', artikel: 'Artikler' };
+  const TYPEIKON = { case: 'briefcase', organisation: 'building', artikel: 'file' };
+
+  /** Tekst med fremhævede søgeord – bygget som elementer, aldrig som HTML. */
+  function fremhaev(tekst, ord, max) { return SG.uddrag(tekst, ord, max).map((d) => (d.match ? h('mark', null, d.tekst) : d.tekst)); }
+  function grundLinje(g) { return h('div', { class: 'why' }, h('span', { class: 'f' }, `${g.felt}:`), h('span', null, fremhaev(g.tekst, g.ord))); }
+
+  /* ── Global søgning (⌘K) ── */
+  let paletAaben = false;
+  let sidsteSoegning = '';
+  function palet(startTekst = sidsteSoegning) {
+    if (paletAaben || !store.db) return;
+    paletAaben = true;
+    let type = 'alle'; let markeret = 0; let res = [];
+    const foer = document.activeElement;
+    const input = h('input', { class: 'p-input', type: 'search', 'aria-label': 'Søg', placeholder: 'Søg efter navn, nummer, emne, ekspertise, case …', value: startTekst, autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'p-res' });
+    const chips = h('div', { class: 'p-filters' });
+    const liste = h('div', { class: 'p-res', id: 'p-res', role: 'listbox' });
+    const status = h('div', { class: 'sr', 'aria-live': 'polite' });
+    const luk = () => { paletAaben = false; lag.remove(); document.removeEventListener('keydown', taster, true); foer?.focus?.(); };
+    const aabn = (r, nyt = false) => {
+      sidsteSoegning = input.value;
+      luk();
+      if (r.type === 'kilde') ui().gaaTil('kilder', r.id);
+      else if (r.type === 'case') visCase(r.id);
+      else if (r.type === 'organisation') visOrganisation(r.id);
+      else if (r.type === 'artikel') visArtikel(r.id);
+      void nyt;
+    };
+    const visAlleIListe = () => { sidsteSoegning = input.value; luk(); KK.kildeUI.saetSoegning(input.value); ui().gaaTil('kilder'); };
+    const tegn = () => {
+      const q = input.value.trim();
+      const alle = q ? SG.soeg(q, { graense: 300 }) : [];
+      const antal = { kilde: 0, case: 0, organisation: 0, artikel: 0 };
+      for (const r of alle) antal[r.type]++;
+      const ORD = { kilde: 0, case: 1, organisation: 2, artikel: 3 };
+      res = (type === 'alle' ? alle.slice(0, 60) : alle.filter((r) => r.type === type)).sort((x, y) => ORD[x.type] - ORD[y.type]);
+      if (markeret >= res.length) markeret = Math.max(0, res.length - 1);
+      U.fyld(chips, [['alle', 'Alt', alle.length], ...Object.entries(TYPENAVN).map(([t, n]) => [t, n, antal[t]])].map(([t, n, a]) => h('button', { class: 'chip' + (type === t ? ' active' : ''), 'aria-pressed': String(type === t), onclick: () => { type = t; markeret = 0; tegn(); input.focus(); } }, n, q && t !== 'alle' ? ` ${a}` : '')),
+        h('span', { style: { flex: '1' } }), q && antal.kilde > 0 && h('button', { class: 'chip outline', onclick: visAlleIListe }, ic('list'), 'Vis kilder i listen'));
+      if (!q) { U.fyld(liste, h('div', { class: 'p-tom' }, h('p', null, 'Søg i navne, tidligere navne, telefonnumre, e-mails, titler, organisationer, geografi, emneord, ekspertise, erfaringer, noter, cases og artikler.'), h('p', { class: 'muted small' }, 'Stavefejl, æ/ae, ø/oe, å/aa og synonymer håndteres. Flere ord skal alle passe.'))); status.textContent = ''; return; }
+      if (!res.length) { U.fyld(liste, h('div', { class: 'p-tom' }, `Ingen resultater for "${q}".`)); status.textContent = 'Ingen resultater'; return; }
+      status.textContent = `${res.length} resultater`;
+      const grupper = new Map(); res.slice(0, 60).forEach((r, i) => { if (!grupper.has(r.type)) grupper.set(r.type, []); grupper.get(r.type).push([r, i]); });
+      U.fyld(liste, [...grupper].map(([t, rs]) => [h('div', { class: 'p-grp' }, TYPENAVN[t], h('span', null, `${type === 'alle' ? antal[t] : rs.length} ${antal[t] === 1 ? 'resultat' : 'resultater'}`)), rs.map(([r, i]) => hit(r, i))]));
+      liste.querySelector('.hit.hl')?.scrollIntoView({ block: 'nearest' });
+    };
+    const hit = (r, i) => {
+      let ikon, titel, under;
+      if (r.type === 'kilde') { const k = store.hent('Kilder', r.id); ikon = ui().avatar(k); titel = M.visningsnavn(k); under = [K.primaer(k.id).titel, K.primaer(k.id).organisation, K.roller(k.id).map((x) => x.navn).join(', ')].filter(Boolean).join(' · '); if (k.status === 'arkiveret') under += ' · Arkiveret'; }
+      else if (r.type === 'case') { const c = store.hent('Cases', r.id); ikon = h('div', { class: 'ic' }, ic('briefcase')); titel = [c.arbejdstitel, ' ', h('span', { class: 'muted small' }, c.case_nr)]; under = `${store.raekker('Casekilder').filter((x) => x.case_id === c.id).length} kilder`; }
+      else if (r.type === 'organisation') { const o = store.hent('Organisationer', r.id); ikon = h('div', { class: 'ic' }, ic('building')); titel = o.navn; under = `${store.raekker('Organisationstilknytninger').filter((t) => t.organisation_id === o.id && t.nuvaerende !== 'nej').length} kontaktpersoner`; }
+      else { const a = store.hent('Artikler', r.id); ikon = h('div', { class: 'ic' }, ic('file')); titel = a.titel; under = [a.medie, U.fmtDato(a.publiceringsdato)].filter(Boolean).join(' · '); }
+      const grunde = r.grunde.filter((g) => !g.navn);
+      return h('div', { class: 'hit' + (i === markeret ? ' hl' : ''), role: 'option', 'aria-selected': String(i === markeret), id: `hit-${i}`, onmousemove: () => { if (markeret !== i) { markeret = i; liste.querySelectorAll('.hit').forEach((x) => x.classList.toggle('hl', x.id === `hit-${i}`)); } }, onclick: () => aabn(r) },
+        ikon, h('div', { class: 'b' }, h('div', { class: 't' }, titel), under && h('div', { class: 's' }, under), grunde.slice(0, 1).map(grundLinje)), h('span', { class: 'go' }, ic('chevr')));
+    };
+    const taster = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); luk(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); markeret = Math.min(res.length - 1, markeret + 1); tegn(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); markeret = Math.max(0, markeret - 1); tegn(); }
+      else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); visAlleIListe(); }
+      else if (e.key === 'Enter' && res[markeret]) { e.preventDefault(); aabn(res[markeret]); }
+      else if (e.key === ' ' && e.shiftKey && res[markeret]?.type === 'kilde') { e.preventDefault(); const r = res[markeret]; KK.kildeUI.hurtigvisning(store.hent('Kilder', r.id), liste.querySelector('.hit.hl')); }
+    };
+    const soegSnart = U.debounce(() => { markeret = 0; tegn(); }, 120);
+    input.addEventListener('input', soegSnart);
+    const lag = h('div', { class: 'p-lag', onmousedown: (e) => { if (e.target === lag) luk(); } },
+      h('div', { class: 'palette card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Søg' },
+        h('div', { class: 'p-in' }, ic('search', 'xl muted'), input, h('span', { class: 'kbd' }, 'Esc')), chips, liste, status,
+        h('div', { class: 'p-foot' }, h('span', null, h('span', { class: 'kbd' }, '↑'), h('span', { class: 'kbd' }, '↓'), 'Vælg'), h('span', null, h('span', { class: 'kbd' }, '↵'), 'Åbn'), h('span', null, h('span', { class: 'kbd' }, '⇧'), h('span', { class: 'kbd' }, 'Mellemrum'), 'Hurtigvisning'), h('span', null, h('span', { class: 'kbd' }, '⌘'), h('span', { class: 'kbd' }, '↵'), 'Vis i kildelisten'))));
+    document.addEventListener('keydown', taster, true);
+    document.body.append(lag);
+    input.focus(); input.select();
+    tegn();
+  }
+
+  /* ── Visning af cases, organisationer og artikler fra søgningen ── */
+  const kildeLink = (k, efter) => h('a', { class: 'lrow', href: `#/kilder/${encodeURIComponent(k.id)}`, onclick: efter }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k)), h('div', { class: 'sub' }, [K.primaer(k.id).titel, K.primaer(k.id).organisation].filter(Boolean).join(' · '))));
+  const kvListe = (par) => h('dl', { class: 'kv', style: { padding: '0 0 10px' } }, par.filter(([, v]) => v).flatMap(([t, v]) => [h('dt', null, t), h('dd', null, v)]));
+  const CASESTATUS = { mulig: 'Mulig case', ikke_kontaktet: 'Ikke kontaktet', kontakt_forsoegt: 'Kontakt forsøgt', kontakt_etableret: 'Kontakt etableret', kraever_opfoelgning: 'Kræver opfølgning', relevant_nu: 'Relevant nu', tidligere_anvendt: 'Tidligere anvendt', afventer: 'Afventer', ikke_aktuel: 'Ikke længere aktuel', arkiveret: 'Arkiveret' };
+  function visCase(id) {
+    const c = store.hent('Cases', id); if (!c) return;
+    let luk;
+    const kilder = store.raekker('Casekilder').filter((r) => r.case_id === id).map((r) => [r, store.hent('Kilder', r.kilde_id)]).filter(([, k]) => k && !k.slettet);
+    const p = ui().dialog({ titel: `${c.arbejdstitel} (${c.case_nr || 'case'})`, bred: true, knapper: [{ tekst: 'Luk', vaerdi: null, primaer: true }],
+      indhold: h('div', null, kvListe([['Status', CASESTATUS[c.status] || c.status], ['Problemstilling', c.problemstilling], ['Beskrivelse', c.beskrivelse], ['Personlige erfaringer', c.personlige_erfaringer], ['Mulige vinkler', c.vinkler], ['Geografi', [c.geografi, c.kommune].filter(Boolean).join(' · ')], ['Aktualitet', c.aktualitet], ['Næste opfølgning', U.fmtDato(c.naeste_opfoelgning)]]),
+        c.foelsom === 'ja' && h('div', { class: 'hint advar' }, ic('shield'), ' Casen er markeret som følsom.'),
+        h('div', { class: 'h3' }, `Tilknyttede kilder (${kilder.length})`), h('div', { class: 'card', style: { overflow: 'hidden' } }, kilder.length ? kilder.map(([r, k]) => kildeLink(k, () => luk?.())) : h('div', { class: 'tom' }, 'Ingen kilder.'))) });
+    luk = () => document.querySelector('.dlg-lag')?.remove();
+    return p;
+  }
+  function visOrganisation(id) {
+    const o = store.hent('Organisationer', id); if (!o) return;
+    const nu = store.raekker('Organisationstilknytninger').filter((t) => t.organisation_id === id);
+    const kilder = (filt) => nu.filter(filt).map((t) => [t, store.hent('Kilder', t.kilde_id)]).filter(([, k]) => k && !k.slettet);
+    const aktive = kilder((t) => t.nuvaerende !== 'nej'); const tidl = kilder((t) => t.nuvaerende === 'nej');
+    const over = o.overordnet_id ? store.hent('Organisationer', o.overordnet_id)?.navn : '';
+    const under = store.raekker('Organisationer').filter((x) => x.overordnet_id === id).map((x) => x.navn);
+    const ks = K.kontakter(id, 'organisation');
+    const luk = () => document.querySelector('.dlg-lag')?.remove();
+    return ui().dialog({ titel: o.navn, bred: true, knapper: [{ tekst: 'Luk', vaerdi: null, primaer: true }],
+      indhold: h('div', null, kvListe([['Type', store.raekker('Kategorier').find((c) => c.liste === 'organisationstype' && c.noegle === o.organisationstype)?.navn], ['Overordnet', over], ['Underorganisationer', under.join(', ')], ['Geografi', [o.geografisk_omraade, o.kommune, o.region].filter(Boolean).join(' · ')], ['CVR', o.cvr], ['Presseberedskab', o.presseberedskab], ...ks.map((c) => [ui().kontaktEtiket(c), c.vaerdi])]),
+        h('div', { class: 'h3' }, `Kontaktpersoner (${aktive.length})`), h('div', { class: 'card', style: { overflow: 'hidden' } }, aktive.length ? aktive.map(([, k]) => kildeLink(k, luk)) : h('div', { class: 'tom' }, 'Ingen kontaktpersoner.')),
+        tidl.length > 0 && [h('div', { class: 'h3', style: { marginTop: '14px' } }, `Tidligere tilknyttede (${tidl.length})`), h('div', { class: 'card', style: { overflow: 'hidden' } }, tidl.map(([, k]) => kildeLink(k, luk)))]) });
+  }
+  function visArtikel(id) {
+    const a = store.hent('Artikler', id); if (!a) return;
+    const anv = store.raekker('Kildeanvendelse').filter((r) => r.artikel_id === id).map((r) => store.hent('Kilder', r.kilde_id)).filter((k) => k && !k.slettet);
+    const luk = () => document.querySelector('.dlg-lag')?.remove();
+    return ui().dialog({ titel: a.titel, knapper: [{ tekst: 'Luk', vaerdi: null, primaer: true }],
+      indhold: h('div', null, kvListe([['Medie', a.medie], ['Publiceret', U.fmtDato(a.publiceringsdato)], ['Link', /^https?:\/\//.test(a.url || '') ? h('a', { href: a.url, target: '_blank', rel: 'noopener noreferrer' }, a.url) : a.url]]),
+        h('div', { class: 'h3' }, `Kilder i artiklen (${anv.length})`), h('div', { class: 'card', style: { overflow: 'hidden' } }, anv.length ? anv.map((k) => kildeLink(k, luk)) : h('div', { class: 'tom' }, 'Ingen registrerede kilder.'))) });
+  }
+
+  /* ── Filterpanel (§22) ── */
+  const FILTER_NAVN = { kildetype: 'Kildetype', kilderolle: 'Kilderolle', stofomraade: 'Stofområde', emneord: 'Emneord', kommune: 'Kommune', region: 'Region', land: 'Land', organisation: 'Organisation', sprog: 'Sprog', samling: 'Samling', favorit: 'Kun favoritter', medTelefon: 'Med telefonnummer', medEmail: 'Med e-mail', uverificeret: 'Har ikke-verificerede oplysninger', genkontakt: 'Ønsker genkontakt', foelsom: 'Følsom', medvirket: 'Medvirket i historie', harCase: 'Knyttet til case', synlighed: 'Synlighed', kontakt: 'Seneste kontakt', opdateretDage: 'Opdateret' };
+  function valgmuligheder() {
+    const aktive = (ark) => store.raekker(ark).filter((x) => x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0) || a.navn.localeCompare(b.navn, 'da')).map((x) => [x.id, x.navn]);
+    const kilder = store.raekker('Kilder');
+    const unik = (fn) => [...new Set(kilder.map(fn).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da')).map((v) => [v, v]);
+    const brug = SG.emneordBrug();
+    const orgs = new Map();
+    for (const t of store.raekker('Organisationstilknytninger')) if (t.nuvaerende !== 'nej') { const n = t.organisation_id ? store.hent('Organisationer', t.organisation_id)?.navn : t.organisation_tekst; if (n) orgs.set(t.organisation_id || `tekst:${U.normaliser(t.organisation_tekst)}`, n); }
+    return {
+      kildetype: aktive('Kildetyper'), kilderolle: aktive('Kilderoller'), stofomraade: aktive('Stofområder'),
+      emneord: store.raekker('Emneord').filter((e) => !e.sammenflettet_til_id && brug.get(e.id)).sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((e) => [e.id, `${e.navn} (${brug.get(e.id)})`]),
+      kommune: unik((k) => k.kommune), region: unik((k) => k.region), land: unik((k) => k.land), sprog: [...new Set(kilder.flatMap((k) => String(k.sprog || '').split(/\s*;\s*/)).filter(Boolean))].sort().map((v) => [v, v]),
+      organisation: [...orgs].sort((a, b) => a[1].localeCompare(b[1], 'da')),
+      samling: store.raekker('Samlinger').map((s) => [s.id, s.navn]),
+    };
+  }
+  /** Etiketter for aktive filtre: [{tekst, fjern()}] */
+  function filterEtiketter(f, opdater) {
+    const v = valgmuligheder(); const ud = [];
+    for (const [k, liste] of Object.entries(f)) {
+      if (Array.isArray(liste)) { for (const x of liste) ud.push({ tekst: `${FILTER_NAVN[k]}: ${(v[k]?.find((o) => o[0] === x)?.[1] || x).replace(/ \(\d+\)$/, '')}`, fjern: () => { f[k] = liste.filter((y) => y !== x); opdater(); } }); }
+      else if (liste && !['kontaktDage'].includes(k)) {
+        let t = FILTER_NAVN[k];
+        if (k === 'foelsom' || k === 'medvirket' || k === 'harCase') t += liste === 'ja' ? ': ja' : ': nej';
+        if (k === 'synlighed') t += liste === 'personlig' ? ': personlig' : ': fælles';
+        if (k === 'kontakt') t = liste === 'inden' ? `Kontaktet inden for ${f.kontaktDage} dage` : `Ikke kontaktet i ${f.kontaktDage} dage`;
+        if (k === 'opdateretDage') t = `Opdateret inden for ${liste} dage`;
+        ud.push({ tekst: t, fjern: () => { f[k] = typeof liste === 'boolean' ? false : ''; if (k === 'kontakt') f.kontaktDage = ''; opdater(); } });
+      }
+    }
+    return ud;
+  }
+  function filterPanel(start, anvend) {
+    const f = JSON.parse(JSON.stringify(start));
+    const v = valgmuligheder();
+    const panel = KK.kildeUI.panel({ titel: 'Filtre' });
+    const multi = (noegle) => {
+      const liste = v[noegle]; if (!liste.length) return null;
+      const vist = liste.length > 14 ? liste.filter((o, i) => i < 12 || f[noegle].includes(o[0])) : liste;
+      const boks = h('div', { class: 'opt-chips' });
+      const tegnChips = (alle) => U.fyld(boks, (alle ? liste : vist).map(([id, navn]) => { const on = f[noegle].includes(id); return h('button', { class: 'chip' + (on ? ' active' : ''), 'aria-pressed': String(on), onclick: (e) => { f[noegle] = on ? f[noegle].filter((x) => x !== id) : [...f[noegle], id]; e.currentTarget.classList.toggle('active'); e.currentTarget.setAttribute('aria-pressed', String(!on)); tegnChips(alle); } }, on && ic('check'), navn); }),
+        !alle && vist.length < liste.length && h('button', { class: 'chip outline', onclick: () => tegnChips(true) }, `Alle ${liste.length} …`));
+      tegnChips(false);
+      return h('div', { class: 'field' }, h('span', { class: 'label' }, FILTER_NAVN[noegle]), boks);
+    };
+    const flueben = (noegle) => { const id = `flt-${noegle}`; return h('label', { class: 'check', for: id, style: { margin: '4px 0' } }, h('input', { type: 'checkbox', id, checked: !!f[noegle], onchange: (e) => { f[noegle] = e.target.checked; } }), FILTER_NAVN[noegle]); };
+    const valg = (noegle, muligheder) => h('div', { class: 'field' }, h('label', { class: 'label', for: `flt-${noegle}` }, FILTER_NAVN[noegle]), h('select', { class: 'select', id: `flt-${noegle}`, onchange: (e) => { f[noegle] = e.target.value; } }, muligheder.map(([x, t]) => h('option', { value: x, selected: f[noegle] === x }, t))));
+    U.fyld(panel.krop,
+      h('div', { class: 'h3' }, 'Kilden'), multi('kildetype'), multi('kilderolle'), multi('stofomraade'), multi('emneord'),
+      h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Organisation og geografi'), multi('organisation'), multi('kommune'), multi('region'), multi('land'), multi('sprog'), multi('samling'),
+      h('div', { class: 'h3', style: { marginTop: '18px' } }, 'Kontakt og anvendelse'),
+      flueben('favorit'), flueben('medTelefon'), flueben('medEmail'), flueben('uverificeret'), flueben('genkontakt'),
+      h('div', { class: 'row', style: { marginTop: '10px' } }, valg('medvirket', [['', 'Alle'], ['ja', 'Har medvirket i en historie'], ['nej', 'Har endnu ikke medvirket']]), valg('harCase', [['', 'Alle'], ['ja', 'Knyttet til en case'], ['nej', 'Ikke knyttet til en case']])),
+      h('div', { class: 'row' }, valg('kontakt', [['', 'Seneste kontakt: alle'], ['inden', 'Kontaktet inden for'], ['ikke', 'Ikke kontaktet i']]), valg('kontaktDage', [['', '–'], ['30', '30 dage'], ['90', '3 måneder'], ['180', '6 måneder'], ['365', '1 år'], ['730', '2 år']])),
+      h('div', { class: 'row' }, valg('opdateretDage', [['', 'Opdateret: alle'], ['7', 'Inden for 7 dage'], ['30', 'Inden for 30 dage'], ['365', 'Inden for 1 år']]), valg('synlighed', [['', 'Synlighed: alle'], ['faelles', 'Fælles'], ['personlig', 'Personlig']])),
+      valg('foelsom', [['', 'Følsomme og ikke-følsomme'], ['ja', 'Kun følsomme'], ['nej', 'Kun ikke-følsomme']]));
+    U.fyld(panel.fod, h('button', { class: 'btn ghost', onclick: () => { anvend(SG.TOMME_FILTRE()); panel.luk(true); } }, 'Nulstil alle'), h('span', { class: 'grow' }), h('button', { class: 'btn primary', onclick: () => { if (f.kontakt && !f.kontaktDage) f.kontaktDage = '180'; anvend(f); panel.luk(true); } }, 'Vis resultater'));
+  }
+
+  /* ── Gemte søgninger ── */
+  function gemteMenu(anker, nu, anvend) {
+    const gemte = store.raekker('GemteSøgninger').filter((g) => g.bruger_id === store.brugerId || !g.bruger_id).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+    const punkter = [];
+    const kanGemme = nu.tekst || SG.aktiveFiltre(nu.filtre);
+    punkter.push({ tekst: kanGemme ? 'Gem den aktuelle søgning …' : 'Gem søgning (søg eller filtrér først)', handling: async () => {
+      if (!kanGemme) return;
+      const o = { navn: nu.tekst || 'Min søgning' };
+      const id = 'gs-navn';
+      const v = await ui().dialog({ titel: 'Gem søgning', indhold: h('div', null, h('label', { class: 'label', for: id }, 'Navn'), h('input', { class: 'input', id, value: o.navn, oninput: (e) => { o.navn = e.target.value; } }), h('p', { class: 'muted small' }, 'Den gemte søgning kan bruges igen og som grundlag for en dynamisk samling.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] });
+      if (v && o.navn.trim()) { SG.gemSoegning(o.navn, nu); ui().toast('Søgningen er gemt'); }
+    } });
+    if (gemte.length) punkter.push('-', ...gemte.map((g) => ({ tekst: g.navn, eks: [g.soegetekst && `"${g.soegetekst}"`, SG.aktiveFiltre(SG.laesSoegning(g.id).filtre) && `${SG.aktiveFiltre(SG.laesSoegning(g.id).filtre)} filtre`].filter(Boolean).join(' · '), handling: () => anvend(SG.laesSoegning(g.id)) })),
+      '-', { tekst: 'Slet en gemt søgning …', handling: async () => {
+        const valg = { id: gemte[0].id };
+        const v = await ui().dialog({ titel: 'Slet gemt søgning', indhold: h('select', { class: 'select', 'aria-label': 'Gemt søgning', onchange: (e) => { valg.id = e.target.value; } }, gemte.map((g) => h('option', { value: g.id }, g.navn))), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Slet', fare: true, vaerdi: true }] });
+        if (v) { store.slet('GemteSøgninger', valg.id); ui().toast('Den gemte søgning er slettet'); }
+      } });
+    ui().flydendeMenu(anker, punkter);
+  }
+
+  /* ── Samlinger (§20) ── */
+  function samlingMenu(anker, ider, efter) {
+    const manuelle = store.raekker('Samlinger').filter((s) => s.type !== 'dynamisk').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+    ui().flydendeMenu(anker, [
+      ...manuelle.map((s) => ({ tekst: s.navn, handling: () => { SG.tilfoejTilSamling(s.id, ider); ui().toast(`Tilføjet til ${s.navn}`); efter?.(); } })),
+      manuelle.length && '-',
+      { tekst: 'Ny samling …', handling: async () => { const navn = await spoergNavn('Ny samling'); if (!navn) return; const s = SG.opretSamling(navn); SG.tilfoejTilSamling(s.id, ider); ui().toast(`Samlingen ${navn} er oprettet`); efter?.(); } },
+    ].filter(Boolean));
+  }
+  async function spoergNavn(titel, start = '') {
+    const o = { navn: start }; const id = `navn-${Date.now()}`;
+    const v = await ui().dialog({ titel, indhold: h('div', null, h('label', { class: 'label', for: id }, 'Navn'), h('input', { class: 'input', id, value: start, oninput: (e) => { o.navn = e.target.value; } })), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] });
+    return v && o.navn.trim() ? o.navn.trim() : null;
+  }
+  function samlingerSide(rute) {
+    if (rute.id) return samlingSide(rute.id);
+    const samlinger = store.raekker('Samlinger').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+    const gemte = store.raekker('GemteSøgninger');
+    const nyDynamisk = async () => {
+      if (!gemte.length) { ui().dialog({ titel: 'Ingen gemte søgninger', indhold: h('p', null, 'En dynamisk samling bygger på en gemt søgning. Søg eller filtrér i kildelisten, og vælg Gemte søgninger → Gem den aktuelle søgning.') }); return; }
+      const o = { navn: '', gs: gemte[0].id };
+      const v = await ui().dialog({ titel: 'Ny dynamisk samling', indhold: h('div', null, h('label', { class: 'label', for: 'dyn-navn' }, 'Navn'), h('input', { class: 'input', id: 'dyn-navn', oninput: (e) => { o.navn = e.target.value; } }),
+        h('label', { class: 'label', for: 'dyn-gs', style: { marginTop: '12px' } }, 'Gemt søgning'), h('select', { class: 'select', id: 'dyn-gs', onchange: (e) => { o.gs = e.target.value; } }, gemte.map((g) => h('option', { value: g.id }, g.navn))),
+        h('p', { class: 'muted small' }, 'Samlingen opdateres automatisk, når kilder kommer til eller ændres.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Opret', primaer: true, vaerdi: true }] });
+      if (v && o.navn.trim()) { const s = SG.opretSamling(o.navn, { type: 'dynamisk', gemtSoegningId: o.gs }); ui().gaaTil('samlinger', s.id); }
+    };
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Samlinger'), h('p', { class: 'lead' }, 'Egne grupper af kilder. Dynamiske samlinger bygger på en gemt søgning og holder sig selv opdateret.')),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyDynamisk }, 'Ny dynamisk samling'), h('button', { class: 'btn primary sm', onclick: async () => { const n = await spoergNavn('Ny samling'); if (n) { const s = SG.opretSamling(n); ui().gaaTil('samlinger', s.id); } } }, ic('plus'), 'Ny samling'))),
+      samlinger.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, samlinger.map((s) => h('a', { class: 'lrow', href: `#/samlinger/${encodeURIComponent(s.id)}` }, h('div', { class: 'ic-rund' }, ic(s.type === 'dynamisk' ? 'refresh' : 'folder')), h('div', { class: 'who' }, h('div', { class: 'name' }, s.navn), h('div', { class: 'sub' }, s.type === 'dynamisk' ? `Dynamisk · ${store.hent('GemteSøgninger', s.gemt_soegning_id)?.navn || 'gemt søgning mangler'}` : s.beskrivelse || 'Manuel')), h('div', { class: 'meta tnum' }, `${SG.medlemmer(s.id).length} kilder`))))
+        : h('div', { class: 'card tom' }, 'Ingen samlinger endnu. Markér kilder i kildelisten, og vælg Samling, eller opret en samling her.'));
+  }
+  function samlingSide(id) {
+    const s = store.hent('Samlinger', id);
+    if (!s) return h('div', { class: 'side' }, h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, 'Samlingen findes ikke længere.'), h('a', { class: 'btn sm', href: '#/samlinger' }, 'Til samlinger')));
+    const ider = SG.medlemmer(id);
+    const kilder = ider.map((x) => store.hent('Kilder', x)).filter(Boolean).sort((a, b) => M.visningsnavn(a).localeCompare(M.visningsnavn(b), 'da'));
+    return h('div', { class: 'side' },
+      h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/samlinger' }, ic('chevl'), 'Samlinger')),
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, s.type === 'dynamisk' ? `Dynamisk samling baseret på den gemte søgning "${store.hent('GemteSøgninger', s.gemt_soegning_id)?.navn || '(slettet)'}" · ${kilder.length} kilder` : `${kilder.length} kilder`)),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm ghost', onclick: async () => { const n = await spoergNavn('Omdøb samling', s.navn); if (n) store.aendr('Samlinger', id, { navn: n }); } }, 'Omdøb'),
+          h('button', { class: 'btn sm ghost', onclick: () => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), samling: [id] }); ui().gaaTil('kilder'); } }, 'Vis i kildelisten'),
+          h('button', { class: 'btn sm ghost', onclick: async () => { if (await ui().bekraeft('Slet samling?', 'Samlingen slettes. Kilderne i den bliver ikke slettet.', { ja: 'Slet samling', fare: true })) { SG.sletSamling(id); ui().gaaTil('samlinger'); } } }, 'Slet'))),
+      kilder.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, kilder.map((k) => h('div', { class: 'lrow-wrap' }, kildeLink(k), s.type !== 'dynamisk' && h('button', { class: 'btn ghost sm', onclick: () => { SG.fjernFraSamling(id, [k.id]); ui().toast('Fjernet fra samlingen'); } }, 'Fjern'))))
+        : h('div', { class: 'card tom' }, s.type === 'dynamisk' ? 'Ingen kilder matcher søgningen lige nu.' : 'Samlingen er tom. Markér kilder i kildelisten, og vælg Samling.'));
+  }
+
+  /* ── Find lignende kilder (§23) ── */
+  async function lignende(kildeId) {
+    const k = store.hent('Kilder', kildeId);
+    const boks = h('div');
+    let ikkeNylig = false;
+    const tegn = () => {
+      const r = SG.lignende(kildeId, { ikkeAnvendtDage: ikkeNylig ? 180 : 0 });
+      U.fyld(boks, r.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, r.map(({ kilde, grunde }) => h('a', { class: 'sim', href: `#/kilder/${encodeURIComponent(kilde.id)}`, onclick: () => document.querySelector('.dlg-lag')?.remove() },
+        ui().avatar(kilde, 's'), h('div', null, h('div', { class: 'name' }, M.visningsnavn(kilde), h('span', { class: 'muted small' }, `  ${[K.primaer(kilde.id).titel, K.primaer(kilde.id).organisation].filter(Boolean).join(' · ')}`)), grunde.slice(0, 3).map((g) => h('div', { class: 'why' }, g)),
+          h('div', { class: 'muted small' }, kilde.seneste_anvendelse ? `Senest anvendt ${U.fmtDato(kilde.seneste_anvendelse)}` : 'Ikke anvendt endnu'))))) : h('div', { class: 'card tom' }, 'Ingen lignende kilder fundet. Tilføj emneord, roller og ekspertise på kilden for bedre forslag.'));
+    };
+    const cb = h('input', { type: 'checkbox', id: 'lign-ny', onchange: (e) => { ikkeNylig = e.target.checked; tegn(); } });
+    tegn();
+    await ui().dialog({ titel: `Kilder, der ligner ${M.visningsnavn(k)}`, bred: true, knapper: [{ tekst: 'Luk', vaerdi: null, primaer: true }],
+      indhold: h('div', null, h('label', { class: 'check', for: 'lign-ny', style: { margin: '0 0 12px' } }, cb, 'Kun alternative kilder, der ikke er anvendt de seneste 6 måneder'), boks,
+        h('p', { class: 'muted small', style: { marginTop: '10px' } }, 'Forslagene bygger på fælles emneord, stofområder, roller, kildetyper, organisationer, geografi og ord i ekspertise og erfaringer. Der udledes ingen personlige forbindelser.')) });
+  }
+
+  /* ── Emneord, stofområder og synonymer under Indstillinger ── */
+  function indstillingEmneord() {
+    const brug = SG.emneordBrug();
+    const emner = store.raekker('Emneord').filter((e) => !e.sammenflettet_til_id).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+    const stof = store.raekker('Stofområder').filter((s) => s.aktiv !== 'nej');
+    const par = SG.lignendeEmneord().slice(0, 8);
+    const flet = async (fra, til) => { if (!(await ui().bekraeft('Sammenflet emneord?', `"${fra.navn}" lægges sammen med "${til.navn}". Alle kilder og cases med "${fra.navn}" får "${til.navn}" i stedet.`, { ja: 'Sammenflet' }))) return; const n = SG.flet(fra.id, til.id); ui().toast(`${n} tilknytninger er flyttet til ${til.navn}`); };
+    const rk = (e) => h('tr', null,
+      h('td', null, e.navn), h('td', { class: 'tnum' }, brug.get(e.id) || 0),
+      h('td', null, h('select', { class: 'select sm', 'aria-label': `Stofområde for ${e.navn}`, onchange: (ev) => store.aendr('Emneord', e.id, { stofomraade_id: ev.target.value }) }, h('option', { value: '' }, '–'), stof.map((s) => h('option', { value: s.id, selected: e.stofomraade_id === s.id }, s.navn)))),
+      h('td', { style: { textAlign: 'right' } },
+        h('button', { class: 'btn ghost sm', onclick: async () => { const n = await spoergNavn('Omdøb emneord', e.navn); if (n) store.aendr('Emneord', e.id, { navn: n }); } }, 'Omdøb'),
+        h('button', { class: 'btn ghost sm', onclick: (ev) => ui().flydendeMenu(ev.currentTarget, emner.filter((x) => x.id !== e.id).map((x) => ({ tekst: x.navn, handling: () => flet(e, x) }))) }, 'Flet ind i …'),
+        !brug.get(e.id) && h('button', { class: 'btn ghost sm', onclick: () => { store.slet('Emneord', e.id); ui().toast('Emneordet er slettet'); } }, 'Slet')));
+    const synon = store.raekker('Synonymer');
+    const ny = { udtryk: '', synonymer: '' };
+    return h('div', null,
+      h('div', { class: 'sek' }, h('h2', null, 'Emneord og stofområder'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, 'Emneord er specifikke søgeord. Knyttes et emneord til et stofområde, findes kilden også ved filtrering på stofområdet.'),
+        par.length > 0 && h('div', { class: 'banner info' }, ic('info', 'l'), h('div', { class: 't' }, h('strong', null, 'Emneord, der ligner hinanden: '), par.map(([a, b], i) => [i ? ' · ' : '', h('button', { class: 'linkknap', onclick: () => flet((brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? a : b, (brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? b : a) }, `${a.navn} / ${b.navn}`)]))),
+        h('div', { class: 'card', style: { overflow: 'hidden' } }, emner.length ? h('div', { class: 'tabel-wrap', style: { maxHeight: '420px' } }, h('table', { class: 'table' }, h('thead', null, h('tr', null, h('th', null, 'Emneord'), h('th', null, 'Brugt'), h('th', null, 'Stofområde'), h('th', null, ''))), h('tbody', null, emner.map(rk)))) : h('div', { class: 'tom' }, 'Ingen emneord endnu. De oprettes, når du giver kilder emneord.'))),
+      h('div', { class: 'sek' }, h('h2', null, 'Synonymer og forkortelser'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, 'Søgningen finder også synonymerne. Fx finder "skolelukning" også "skolestruktur".'),
+        h('div', { class: 'card' },
+          synon.map((s) => h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, s.udtryk), h('span', null, s.synonymer)), h('div', { class: 'k' }, h('button', { class: 'icon-btn', 'aria-label': `Slet ${s.udtryk}`, onclick: () => store.slet('Synonymer', s.id) }, ic('x'))))),
+          h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('div', { class: 'row' }, h('input', { class: 'input', placeholder: 'Udtryk, fx skolelukning', 'aria-label': 'Udtryk', oninput: (e) => { ny.udtryk = e.target.value; } }), h('input', { class: 'input', placeholder: 'Synonymer adskilt af semikolon', 'aria-label': 'Synonymer', oninput: (e) => { ny.synonymer = e.target.value; } }))),
+            h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: () => { if (!ny.udtryk.trim() || !ny.synonymer.trim()) return; store.opret('Synonymer', { udtryk: ny.udtryk.trim(), synonymer: ny.synonymer.trim(), type: 'synonym' }); ui().toast('Synonymet er tilføjet'); } }, ic('plus'), 'Tilføj'))))));
+  }
+
+  return { palet, fremhaev, grundLinje, visCase, visOrganisation, visArtikel, filterPanel, filterEtiketter, gemteMenu, samlingMenu, samlingerSide, lignende, indstillingEmneord };
 })();
 </script>
 </body>

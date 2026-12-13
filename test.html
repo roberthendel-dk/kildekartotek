@@ -462,6 +462,138 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(ider.filter((id) => KI.erFavorit(id)).length, 0);
   });
 
+  /* ── Fase 3: søgning ── */
+  const SG = KK.soeg;
+  const demoKartotek = () => { store.indlaes(store.ny()); demo.indlaes(); };
+  const kildeMed = (fornavn) => store.raekker('Kilder').find((k) => k.fornavn === fornavn);
+  const navneI = (res) => res.filter((r) => r.type === 'kilde').map((r) => store.hent('Kilder', r.id).fornavn);
+
+  test('Søgning: delvise ord, stavefejl og æ/ae, ø/oe, å/aa', () => {
+    demoKartotek();
+    ok(navneI(SG.soeg('kragel')).includes('Anne-Marie'), 'Præfiks fandt ikke Kragelund');
+    ok(navneI(SG.soeg('skolelukinger')).includes('Anne-Marie'), 'Stavefejl fandt ikke skolelukninger');
+    for (const q of ['Østergaard', 'Oestergaard', 'Ostergaard']) ok(navneI(SG.soeg(q)).includes('Jens Peter'), `${q} fandt ikke Jens Peter`);
+    ok(navneI(SG.soeg('Molgaard')).includes('Lars Erik'), 'Mølgaard uden ø blev ikke fundet');
+  });
+
+  test('Søgning: "skolelukninger" finder ekspert, forælder og politiker med begrundelse (§21)', () => {
+    demoKartotek();
+    const r = SG.soeg('skolelukninger');
+    const n = navneI(r);
+    for (const x of ['Anne-Marie', 'Sofie', 'Jens Peter']) ok(n.includes(x), `${x} mangler`);
+    const am = r.find((x) => x.id === kildeMed('Anne-Marie').id);
+    ok(am.grunde.length > 0 && am.grunde.every((g) => g.felt && g.ord.size), 'Matchforklaring mangler');
+    ok(r.some((x) => x.type === 'case'), 'Casen om lukningstruet skole mangler');
+  });
+
+  test('Søgning: synonymer, flere søgeord og telefonnummer uden mellemrum (§49 nr. 5–7)', () => {
+    demoKartotek();
+    ok(navneI(SG.soeg('skolestruktur')).includes('Sofie'), 'Synonym virkede ikke');
+    const begge = navneI(SG.soeg('skolelukninger politiker'));
+    ok(begge.includes('Jens Peter') && !begge.includes('Anne-Marie'), `Flere søgeord gav ${begge.join(', ')}`);
+    const jp = kildeMed('Jens Peter');
+    const nr = KI.foretrukken(KI.kontakter(jp.id), 'telefon').vaerdi;
+    for (const q of [nr.replace(/\s/g, ''), nr.replace('+45', '').trim(), nr.replace(/\D/g, '').slice(2), '0045' + nr.replace(/\D/g, '').slice(2)]) eq(navneI(SG.soeg(q))[0], 'Jens Peter', `Telefon ${q}:`);
+    ok(navneI(SG.soeg('plejefamilier')).includes('Jonas'), 'Erfaringskilde via case blev ikke fundet');
+    ok(SG.soeg('boegeskolen', { typer: ['organisation'] }).length === 1, 'Organisation blev ikke fundet');
+  });
+
+  test('Søgning: arkiverede kilder udelades som standard', () => {
+    demoKartotek();
+    const k = kildeMed('Karim');
+    KI.arkiver([k.id]);
+    ok(!navneI(SG.soeg('Haddad')).includes('Karim'), 'Arkiveret kilde blev vist');
+    ok(navneI(SG.soeg('Haddad', { medArkiverede: true })).includes('Karim'), 'Arkiveret kilde kunne ikke findes med filter');
+    KI.slet([kildeMed('Mira').id]);
+    ok(!navneI(SG.soeg('Mira')).includes('Mira'), 'Slettet kilde blev vist');
+  });
+
+  test('Filtre kan kombineres', () => {
+    demoKartotek();
+    const alle = store.raekker('Kilder');
+    const f = SG.TOMME_FILTRE();
+    f.kildetype = [typeId('politiker')]; f.kommune = ['Strandby'];
+    eq(SG.filtrer(alle, f).map((k) => k.fornavn).sort(), ['Fatima', 'Jens Peter', 'Peter']);
+    const g = SG.TOMME_FILTRE(); g.stofomraade = [store.raekker('Stofområder').find((s) => s.noegle === 'uddannelse').id]; g.medvirket = 'nej';
+    const r = SG.filtrer(alle, g).map((k) => k.fornavn);
+    ok(r.includes('Birgit') && !r.includes('Anne-Marie'), `Stofområde + ikke medvirket gav ${r.join(', ')}`);
+    const h2 = SG.TOMME_FILTRE(); h2.favorit = true; h2.medTelefon = true;
+    eq(SG.filtrer(alle, h2).length, 3);
+    const i = SG.TOMME_FILTRE(); i.kontakt = 'ikke'; i.kontaktDage = '30';
+    ok(!SG.filtrer(alle, i).some((k) => k.fornavn === 'Anne-Marie'), 'Nyligt kontaktet kilde blev vist som ikke kontaktet');
+  });
+
+  test('Gemte søgninger og dynamiske samlinger', () => {
+    demoKartotek();
+    const f = SG.TOMME_FILTRE(); f.kildetype = [typeId('borger')];
+    const g = SG.gemSoegning('Borgere om skolelukninger', { tekst: 'skolelukninger', filtre: f });
+    const laest = SG.laesSoegning(g.id);
+    eq([laest.tekst, laest.filtre.kildetype], ['skolelukninger', [typeId('borger')]]);
+    const s = SG.opretSamling('Dynamisk', { type: 'dynamisk', gemtSoegningId: g.id });
+    const navne = SG.medlemmer(s.id).map((id) => store.hent('Kilder', id).fornavn).sort();
+    eq(navne, ['Pia', 'Sofie']);
+    const ny = KI.gem(Object.assign(KI.tomForm(), { felter: { ...KI.tomForm().felter, fornavn: 'Ny', efternavn: 'Forælder' }, typer: [typeId('borger')], emneord: ['Skolelukninger'] }));
+    ok(SG.medlemmer(s.id).includes(ny), 'Dynamisk samling blev ikke opdateret');
+    const m = SG.opretSamling('Manuel');
+    SG.tilfoejTilSamling(m.id, [ny, ny]);
+    eq(SG.medlemmer(m.id), [ny]);
+    SG.fjernFraSamling(m.id, [ny]);
+    eq(SG.medlemmer(m.id), []);
+  });
+
+  test('Emneord kan sammenflettes uden at miste tilknytninger', () => {
+    demoKartotek();
+    const k = kildeMed('Gunnar');
+    KI.tilfoejEmneord([k.id], 'Skolelukning');
+    const fra = store.raekker('Emneord').find((e) => e.navn === 'Skolelukning');
+    const til = store.raekker('Emneord').find((e) => e.navn === 'Skolelukninger');
+    ok(SG.lignendeEmneord().some(([a, b]) => [a.id, b.id].includes(fra.id) && [a.id, b.id].includes(til.id)), 'Lignende emneord blev ikke foreslået');
+    SG.flet(fra.id, til.id);
+    eq(KI.emneord(k.id).map((e) => e.navn).sort(), ['Folkeskole', 'Skolelukninger']);
+    ok(store.hent('Emneord', fra.id).sammenflettet_til_id === til.id, 'Sammenfletning ikke registreret');
+    ok(KI.findEllerOpretEmneord('Skolelukning').id === til.id, 'Gammelt navn peger ikke på det nye emneord');
+  });
+
+  test('Find lignende kilder begrundes og kan udelade nyligt anvendte (§23)', () => {
+    demoKartotek();
+    const am = kildeMed('Anne-Marie');
+    const r = SG.lignende(am.id);
+    ok(r.length > 0, 'Ingen forslag');
+    const hb = r.find((x) => x.kilde.fornavn === 'Henriette');
+    ok(hb && hb.grunde.some((g) => g.includes('emneord')), 'Henriette Bach blev ikke foreslået med fælles emneord');
+    ok(r.some((x) => x.kilde.fornavn === 'Jens Peter'), 'Jens Peter mangler blandt alle forslag');
+    ok(!SG.lignende(am.id, { ikkeAnvendtDage: 180 }).some((x) => x.kilde.fornavn === 'Jens Peter'), 'Nyligt anvendt kilde blev ikke udeladt');
+  });
+
+  test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
+    const d = store.ny();
+    const t = KK.util.nu();
+    const fornavne = ['Anne', 'Jens', 'Mette', 'Lars', 'Sofie', 'Peter', 'Ida', 'Karim', 'Birgit', 'Henrik', 'Fatima', 'Ole', 'Signe', 'Mikkel', 'Nanna'];
+    const efternavne = ['Nielsen', 'Jensen', 'Hansen', 'Pedersen', 'Andersen', 'Christensen', 'Larsen', 'Sørensen', 'Rasmussen', 'Jørgensen', 'Østergaard', 'Kragelund', 'Haddad', 'Bach', 'Mølgaard'];
+    const emner = ['skolelukninger', 'kommunaløkonomi', 'sundhed', 'trafik', 'klima', 'kultur', 'havn', 'detailhandel', 'kriminalitet', 'ældrepleje'];
+    const push = (ark, r) => { d.ark[ark].raekker.push({ oprettet: t, version: '1', ...r }); };
+    const emneIder = emner.map((n, i) => { const id = 'emn_' + i; push('Emneord', { id, navn: n, aktiv: 'ja' }); return id; });
+    for (let i = 0; i < 5000; i++) {
+      const id = 'kil_' + String(i).padStart(5, '0');
+      push('Kilder', { id, fornavn: fornavne[i % 15], efternavn: efternavne[(i * 7) % 15] + (i % 3 ? '' : '-Holm'), kommune: ['Strandby', 'Vesterhavn', 'Bøgeby'][i % 3], status: 'aktiv' });
+      push('Kontaktoplysninger', { id: 'kon_t' + i, objekt_type: 'kilde', objekt_id: id, kanal: 'telefon', vaerdi: `+45 ${String(20000000 + i).replace(/(\d\d)(?=\d)/g, '$1 ')}`, primaer: 'ja' });
+      push('Kontaktoplysninger', { id: 'kon_e' + i, objekt_type: 'kilde', objekt_id: id, kanal: 'email', vaerdi: `person${i}@example.org`, primaer: 'ja' });
+      push('Organisationstilknytninger', { id: 'til_' + i, kilde_id: id, organisation_tekst: `Organisation ${i % 200}`, titel: ['Lektor', 'Direktør', 'Formand', 'Borger'][i % 4], primaer: 'ja', nuvaerende: 'ja' });
+      push('Emnetilknytninger', { id: 'emt_' + i, objekt_type: 'kilde', objekt_id: id, emneord_id: emneIder[i % 10] });
+      push('JournalistiskeProfiler', { id: 'jpf_' + i, kilde_id: id, felt: 'ekspertise', tekst: `Ekspert i ${emner[(i * 3) % 10]} og ${emner[(i * 5) % 10]} med erfaring fra projekt ${i}`, grundlag: 'ukendt' });
+    }
+    for (let i = 0; i < 6000; i++) push('Kontakthistorik', { id: 'kh_' + i, kilde_id: 'kil_' + String(i % 5000).padStart(5, '0'), dato: '2026-01-01', kontaktform: 'telefon', emne: `Samtale om ${emner[i % 10]}` });
+    for (const navn of KK.skema.navne) store.genindekser(d, navn);
+    store.indlaes(d);
+    const t0 = performance.now(); SG.byg(); const bygMs = performance.now() - t0;
+    const forespoergsler = ['skolelukninger', 'Østergaard', 'kragelnd', 'lektor strandby', '20001234', 'person4711', 'ekspert klima', 'Mette Hansen'];
+    const tider = forespoergsler.map((q) => { const s = performance.now(); SG.soeg(q); return performance.now() - s; });
+    const maks = Math.max(...tider); const snit = tider.reduce((a, b) => a + b, 0) / tider.length;
+    ok(navneI(SG.soeg('20001234')).length === 1, 'Telefonnummer blev ikke fundet i stort kartotek');
+    vis(`  Indeks: ${bygMs.toFixed(0)} ms · søgning gennemsnit ${snit.toFixed(1)} ms · langsomste ${maks.toFixed(1)} ms`, true);
+    ok(snit < 100, `Søgning tog i gennemsnit ${snit.toFixed(0)} ms`);
+  });
+
   function tilArk(d) {
     return KK.skema.navne.map((navn) => { const kol = store.kolonnerFor(navn, d); return { navn, kolonner: kol, raekker: d.ark[navn].raekker.map((r) => kol.map((c) => r[c] ?? '')) }; });
   }

@@ -1,5 +1,29 @@
 # Testrapport
 
+## Fase 3 – Søgning (13.12.2026)
+
+### Automatiske tests (`test.html`)
+
+Kørt i Chromium (headless): **37 af 37 bestået** (28 fra tidligere faser og 9 nye).
+
+| # | Test | Resultat |
+|---|---|---|
+| 29 | Søgning: delvise ord, stavefejl og æ/ae, ø/oe, å/aa | Bestået |
+| 30 | "skolelukninger" finder ekspert, forælder og politiker med begrundelse (§21) | Bestået |
+| 31 | Synonymer, flere søgeord og telefonnummer uden mellemrum (§49 nr. 5–7) | Bestået |
+| 32 | Arkiverede og slettede kilder udelades som standard | Bestået |
+| 33 | Filtre kan kombineres | Bestået |
+| 34 | Gemte søgninger og dynamiske samlinger | Bestået |
+| 35 | Emneord kan sammenflettes uden at miste tilknytninger | Bestået |
+| 36 | Find lignende kilder begrundes og kan udelade nyligt anvendte (§23) | Bestået |
+| 37 | Ydeevne med 5.000 kilder og 20.000 registreringer | Bestået |
+
+**Ydeevne (Chromium, udviklingsmaskine):** Indeks bygget på ca. 120 ms. Søgning i gennemsnit ca. 13 ms, langsomste ca. 26 ms. Kravet er under 100 ms.
+
+### Forløb i brugerfladen (Chromium, automatiseret)
+
+⌘K/Ctrl+K → søgning → piletast og Enter åbner kilden. Søgning i kildelisten med matchforklaring. Filterpanel → Politiker → 4 kilder. Gem søgning → ny dynamisk samling med 4 kilder. Find lignende kilder viser 12 forslag med begrundelser. Emneord og synonymer under Indstillinger. Ingen konsolfejl. Desktop og iPhone-størrelse.
+
 ## Fase 2 – Kilder (13.12.2026)
 
 ### Automatiske tests (`test.html`)
