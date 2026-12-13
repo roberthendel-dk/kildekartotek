@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.4.0 – 13. december 2026
+
+### Links til publicerede artikler
+- **Casebank**: Ny sektion *Publiceret* på casens side. **Link til artikel** gemmer link, titel, medie, publiceringsdato og en note (fx "Opfølgning"). Artiklerne står nyeste først og åbner i et nyt vindue. Artikler, som casens kilder er registreret med, vises også (*Via kilde*). Caselisten viser antal artikler, og søgningen finder cases via artiklernes titler.
+- **Kontaktpersoner**: **Registrér → Link til publiceret artikel …** og en knap under *Anvendelse*. Linket gemmes som en anvendelse med status *Medvirket i offentliggjort historie*. Kontaktkortet viser de seneste publicerede artikler.
+- Samme artikel genbruges, når det samme link sættes ind igen. Man kan også vælge en registreret artikel. Medie foreslås ud fra tidligere artikler fra samme domæne. Links uden https:// accepteres.
+- Artikler kan rettes med blyanten. Fjernes et link fra en case, bevares artiklen.
+- Artikelvisningen (fra søgning) viser nu også de cases, artiklen hører til.
+- Skemaversion 4 (nyt ark *Caseartikler*). Ældre filer opgraderes automatisk med backup først.
+
 ## 1.3.0 – 13. december 2026
 
 ### Parti og funktionsperiode for politikere

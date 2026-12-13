@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.2.0 · skemaversion 3
+Kildekartotek 1.4.0 · skemaversion 4
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -65,6 +65,7 @@ Alle dataark har disse kolonner først. Undtagelser er nævnt ved arket.
 | 17 | Artikler | `art_` | Artikler og publiceringer |
 | 18 | Cases | `cas_` | Casebank |
 | 19 | Casekilder | `cak_` | Cases og kilder |
+| 19a | Caseartikler | `caa_` | Publicerede artikler knyttet til cases *(skemaversion 4)* |
 | 20 | Relationer | `rel_` | Dokumenterede relationer |
 | 21 | Samlinger | `sam_` | Brugeroprettede samlinger |
 | 22 | Samlingsmedlemmer | `smm_` | Indhold i samlinger |
@@ -304,6 +305,10 @@ Stofområde, emneord og dokumentation ligger i relationsarkene.
 ### 19 · Casekilder
 
 F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note`.
+
+### 19a · Caseartikler *(skemaversion 4)*
+
+F + `case_id`, `artikel_id` (→ Artikler), `note` (fx "Første artikel", "Opfølgning"). En artikel kan høre til flere cases. Artikler, som en kilde i casen er registreret med (Kildeanvendelse med både `case_id` og `artikel_id`), vises også på casen uden en række her. Et link fra en kilde til en artikel gemmes som Kildeanvendelse med status `publiceret`.
 
 ### 20 · Relationer
 

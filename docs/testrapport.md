@@ -1,5 +1,25 @@
 # Testrapport
 
+## Version 1.4.0 – links til publicerede artikler (13.12.2026)
+
+**75 af 75 automatiske tests består.** Ny test dækker:
+- link fra case uden https:// og med medie gættet ud fra domænet;
+- sortering med nyeste artikel først;
+- genbrug ved samme link (med eller uden afsluttende skråstreg);
+- link fra kilde som publiceret anvendelse, der også vises på casen;
+- søgning på artiklens titel;
+- fjernelse af link, hvor artiklen bevares;
+- afvisning af ugyldigt link.
+
+Migreringstesten opgraderer nu en 1.0-fil gennem tre migreringer (skemaversion 1 → 4) uden bemærkninger.
+
+Brugerfladeforløb (Chromium, 1440 × 900 og 390 × 844):
+- *Link til artikel* på CASE-0001 gætter mediet og viser artiklen øverst med note.
+- Et ugyldigt link giver en forståelig fejl.
+- Fra Sofie Lunds kort vælges den registrerede artikel, som derefter vises i det simple kort og under *Anvendelse*.
+
+Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.3.0 – parti og funktionsperiode (13.12.2026)
 
 **74 af 74 automatiske tests består.** Ny test: partifortolkning ("v", "Venstre", lokale lister), periodefortolkning ("2022–2025", "2022-2025", "fra 2022", "til 2025", fulde datoer), udløbet periode, partibogstav fra titlen "Byrådsmedlem (Ø)", partifilter og partifordeling i statistikken.

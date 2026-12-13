@@ -1155,10 +1155,11 @@ document.getElementById('app').addEventListener('load', async () => {
     fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
+    ark.splice(ark.findIndex((x) => x.navn === 'Caseartikler'), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 2, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe/.test(x.besked)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 3, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1232,6 +1233,36 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(hits, ['Partisen'], 'Partifilter forkert');
     const s = KK.statistik.beregn({});
     ok(s.partier.some((x) => x.navn === 'Venstre (V)'), 'Statistikken mangler partifordeling');
+  });
+
+  test('Publicerede artikler: link fra case og kilde, genbrug af artikel, medie ud fra domæne og fjernelse', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const c1 = store.raekker('Cases').find((c) => c.case_nr === 'CASE-0001');
+    eq(A.caseArtikler(c1.id).map((x) => x.artikel.titel), ['Bøgeskolen kan spare 4 mio. – men hvad koster det?'], 'Demo-artiklen mangler');
+    // Link uden https:// og uden medie: medie gættes ud fra tidligere artikler fra samme domæne
+    eq(A.rensUrl('sydkystenavis.example/ny'), 'https://sydkystenavis.example/ny');
+    let fejl = ''; try { A.rensUrl('ikke et link'); } catch (e) { fejl = e.message; } ok(fejl, 'Ugyldigt link blev godtaget');
+    const r = A.linkArtikelTilCase(c1.id, { url: 'sydkystenavis.example/skolen-opfoelgning/', titel: 'Opfølgning: Forældrene samler underskrifter', publiceringsdato: U.dageFra(-1), note: 'Opfølgning' });
+    eq([r.artikel.medie, r.fandtes], ['Sydkysten Avis', false]);
+    eq(A.caseArtikler(c1.id).map((x) => x.artikel.publiceringsdato)[0], U.dageFra(-1), 'Nyeste artikel står ikke først');
+    // Samme link igen (med www og uden skråstreg) genbruger artiklen og linket
+    const n = store.raekker('Artikler').length;
+    const r2 = A.linkArtikelTilCase(c1.id, { url: 'https://sydkystenavis.example/skolen-opfoelgning' });
+    eq([r2.fandtes, store.raekker('Artikler').length], [true, n]);
+    // Kilde: samme artikel registreres som publiceret anvendelse og vises på casen
+    const sofie = kildeMed('Sofie');
+    const k = A.linkArtikelTilKilde(sofie.id, { artikel_id: r.artikel.id, case_id: c1.id });
+    eq([k.anvendelse.status, k.anvendelse.artikel_id], ['publiceret', r.artikel.id]);
+    ok(A.kildeArtikler(sofie.id).some((x) => x.artikel.id === r.artikel.id), 'Artiklen vises ikke på kilden');
+    ok(A.caseArtikler(c1.id).find((x) => x.artikel.id === r.artikel.id).kilder.some((x) => x.id === sofie.id), 'Kilden vises ikke ved artiklen i casen');
+    eq(A.linkArtikelTilKilde(sofie.id, { url: r.artikel.url }).fandtes, true, 'Dobbelt registrering');
+    // Søgning i cases finder artiklens titel
+    ok(KK.soeg.soeg('underskrifter', { typer: ['case'] }).some((x) => x.id === c1.id), 'Casen findes ikke via artiklens titel');
+    // Fjern direkte link – artiklen bevares
+    store.slet('Caseartikler', r.link.id);
+    ok(store.hent('Artikler', r.artikel.id), 'Artiklen blev slettet');
+    ok(A.caseArtikler(c1.id).some((x) => x.artikel.id === r.artikel.id && !x.link), 'Artikel via kilde forsvandt');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
