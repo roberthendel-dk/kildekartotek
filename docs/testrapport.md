@@ -4,7 +4,7 @@
 
 ### Automatiske tests (`test.html`)
 
-58 af 58 tests består. Fase 5 tilføjer:
+59 af 59 tests består. Fase 5 tilføjer:
 
 | # | Test | Resultat |
 |---|---|---|
@@ -13,6 +13,7 @@
 | 49 | Import: automatisk feltmatch for Outlook (engelsk og dansk) og Google med etiketkolonner | Bestået |
 | 50 | Import: nye, dubletter, ugyldige rækker og massetildeling (§25 trin 6–12) | Bestået |
 | 50b | Import: forhåndsvisning viser hver kontakt, som den importeres, og ændrer intet i kartoteket | Bestået |
+| 50c | Import: rigtig Outlook-eksport med 61 kolonner, linjeskift og tomme linjer i felter samt kontakter uden navn | Bestået |
 | 51 | Import: sikker fortrydelse bevarer senere ændringer og fjerner resten | Bestået |
 | 52 | Import: importprofil gemmes og genkendes | Bestået |
 | 53 | Eksport: vCard 3.0 gyldigt, foldet, uden private oplysninger som standard, kan læses igen; vCard 4.0 | Bestået |

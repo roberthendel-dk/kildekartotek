@@ -5820,18 +5820,24 @@ KK.indlaes = (() => {
     if (f !== '' || r.length) { r.push(f); raekker.push(r); }
     return raekker.filter((x) => x.some((v) => String(v).trim() !== ''));
   }
-  function gaetSeparator(tekst) {
-    const linjer = String(tekst).split(/\r?\n/).filter((l) => l.trim()).slice(0, 12);
-    let bedst = ','; let bedstScore = -1;
-    for (const s of ['\t', ';', ',', '|']) {
-      const antal = linjer.map((l) => l.split(s).length - 1);
-      if (!antal[0]) continue;
-      const ens = antal.filter((n) => n === antal[0]).length / antal.length;
-      const score = ens * 10 + Math.min(antal[0], 30) / 30;
-      if (score > bedstScore) { bedstScore = score; bedst = s; }
+  /**
+   * Finder separatoren ved at fortolke starten af teksten som CSV med hver kandidat. Tæller felter pr. post
+   * (ikke pr. linje), så felter med linjeskift – fx noter i Outlook-eksporter – ikke forvirrer.
+   */
+  function analyserTabel(tekst) {
+    const proeve = String(tekst).slice(0, 60000);
+    let bedst = { sep: ',', score: 0, kolonner: 0 };
+    for (const sep of ['\t', ';', ',', '|']) {
+      const r = csv(proeve, sep).slice(0, 40);
+      const n = r[0]?.length || 0;
+      if (n < 2 || r.length < 2) continue;
+      const ens = r.slice(1).filter((x) => x.length === n || (x.length >= n - 1 && x.length <= n + 1)).length / (r.length - 1);
+      const score = ens * 10 + Math.min(n, 30) / 30;
+      if (score > bedst.score) bedst = { sep, score, kolonner: n, ens };
     }
     return bedst;
   }
+  const gaetSeparator = (tekst) => analyserTabel(tekst).sep;
   const tabel = (raekker, extra = {}) => {
     const [hoved = [], ...data] = raekker;
     const bredde = Math.max(hoved.length, ...data.map((r) => r.length));
@@ -5947,9 +5953,9 @@ KK.indlaes = (() => {
     const t = String(tekst || '').replace(/^\ufeff/, '');
     if (!t.trim()) throw new KKFejl('Der er ingen tekst at importere.');
     if (/^\s*BEGIN:VCARD/im.test(t)) { const v = vcard(t); return { ...v, format: 'vcard', formatNavn: `vCard (${(t.match(/^VERSION:([\d.]+)/im) || [])[1] || '3.0'})`, filnavn, tegnsaet }; }
-    const sep = separator || gaetSeparator(t);
-    const linjer = t.split(/\r?\n/).filter((l) => l.trim());
-    const erTabel = linjer.length > 1 && linjer[0].split(sep).length >= 2 && linjer.slice(1, 6).every((l) => l.split(sep).length >= 2);
+    const a = analyserTabel(t);
+    const sep = separator || a.sep;
+    const erTabel = !!separator || (a.kolonner >= 2 && a.ens >= 0.6);
     if (erTabel) {
       const tb = tabel(csv(t, sep), { filnavn, tegnsaet, separator: sep });
       const k = tb.kolonner.map((x) => x.toLowerCase());
@@ -5987,7 +5993,7 @@ KK.indlaes = (() => {
     [/^(phone \d+ - value)$/, 'tlf:auto'], [/^(e-mail \d+ - value)$/, 'mail:auto'], [/^(phone|e-mail) \d+ - (label|type)$/, 'etiket'],
     [/^(e-?mail( \d)?( address)?|e-?mail( \d)? address|mail-adresse( \d)?|e-?mail-adresse( \d)?|e-?mail \(arbejde\)|email|mail)( \d+)?$/, 'mail:arbejde'],
     [/^(e-?mail \(privat\)|privat e-?mail)( \d+)?$/, 'mail:privat'], [/^(e-?mail \(andet\))( \d+)?$/, 'mail:andet'],
-    [/^(web ?page|website( \d+ - value)?|hjemmeside|webside|url|web)( \d+)?$/, 'web'], [/^(socialt medie|linkedin|twitter|x|facebook)( \d+)?$/, 'social'],
+    [/^((personal )?web ?page|website( \d+ - value)?|hjemmeside|webside|url|web)( \d+)?$/, 'web'], [/^(socialt medie|linkedin|twitter|x|facebook)( \d+)?$/, 'social'],
     [/^(business street|address (1 )?- ?street|adresse: gade|adresse|gade)$/, 'adr:gade'], [/^(business postal code|address (1 )?- ?postal code|adresse: postnr\.?|postnr\.?|postnummer)$/, 'adr:postnr'],
     [/^(business city|address (1 )?- ?city|adresse: by)$/, 'adr:by'], [/^(business country(\/region)?|address (1 )?- ?country|adresse: land)$/, 'adr:land'],
     [/^(home street|privatadresse: gade)$/, 'padr:gade'], [/^(home postal code|privatadresse: postnr\.?)$/, 'padr:postnr'], [/^(home city|privatadresse: by)$/, 'padr:by'], [/^(home country(\/region)?|privatadresse: land)$/, 'padr:land'],
@@ -6069,7 +6075,11 @@ KK.indlaes = (() => {
   function kvalitet(poster) {
     for (const p of poster) {
       p.fejl = []; p.advarsler = [];
-      if (!p.fornavn && !p.efternavn && !p.mellemnavne && !p.titel && !p.organisation) p.fejl.push('Hverken navn, titel eller organisation');
+      if (!p.fornavn && !p.efternavn && !p.mellemnavne && !p.titel && !p.organisation) {
+        const alt = p.emails[0]?.vaerdi || p.telefoner[0]?.vaerdi || '';
+        if (alt) { p.betegnelse = alt; p.navn = alt; p.advarsler.push(`Uden navn – "${alt}" bruges som midlertidig betegnelse`); }
+        else p.fejl.push('Hverken navn, titel, organisation, e-mail eller telefon');
+      }
       for (const e of p.emails) if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.vaerdi)) p.advarsler.push(`Ugyldig e-mail: ${e.vaerdi}`);
       for (const t of p.telefoner) { const n = M.normaliserTelefon(t.vaerdi); if (n.replace(/\D/g, '').length < 6) p.advarsler.push(`Telefonnummeret ser ufuldstændigt ud: ${t.vaerdi}`); }
       const alle = [p.fornavn, p.efternavn, p.titel, p.organisation, ...p.noter, ...p.emneord];
@@ -6121,7 +6131,7 @@ KK.indlaes = (() => {
   function tilForm(p, t) {
     const f = K.tomForm();
     Object.assign(f.felter, { fornavn: p.fornavn, mellemnavne: p.mellemnavne, efternavn: p.efternavn, kaldenavn: p.kaldenavn, ...p.felter });
-    if (!p.fornavn && !p.efternavn && !p.mellemnavne) f.felter.visningsnavn_bruger = [p.titel, p.organisation].filter(Boolean).join(', ');
+    if (!p.fornavn && !p.efternavn && !p.mellemnavne) f.felter.visningsnavn_bruger = [p.titel, p.organisation].filter(Boolean).join(', ') || p.betegnelse || '';
     if (t.kommune && !f.felter.kommune) f.felter.kommune = t.kommune;
     if (t.synlighed) f.felter.synlighed = t.synlighed;
     p.ugyldigeTlf = p.telefoner.filter((t) => t.vaerdi.replace(/\D/g, '').length < 3).map((t) => t.vaerdi);

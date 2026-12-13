@@ -798,6 +798,31 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(c2.emails.length === 0 && c2.noter.some((n) => n.includes('kim@@x')), 'Ugyldig e-mail ikke vist som note');
   });
 
+  test('Import: rigtig Outlook-eksport med 61 kolonner, linjeskift og tomme linjer i felter', () => {
+    demoKartotek();
+    const kol = 'First Name,Middle Name,Last Name,Title,Suffix,Nickname,Given Yomi,Surname Yomi,E-mail Address,E-mail 2 Address,E-mail 3 Address,Home Phone,Home Phone 2,Business Phone,Business Phone 2,Mobile Phone,Car Phone,Other Phone,Primary Phone,Pager,Business Fax,Home Fax,Other Fax,Company Main Phone,Callback,Radio Phone,Telex,TTY/TDD Phone,IMAddress,Job Title,Department,Company,Office Location,Manager\'s Name,Assistant\'s Name,Assistant\'s Phone,Company Yomi,Business Street,Business City,Business State,Business Postal Code,Business Country/Region,Home Street,Home City,Home State,Home Postal Code,Home Country/Region,Other Street,Other City,Other State,Other Postal Code,Other Country/Region,Personal Web Page,Spouse,Schools,Hobby,Location,Web Page,Birthday,Anniversary,Notes'.split(',');
+    const raekke = (v, sidste = '') => { const r = kol.map((k) => v[k] ?? ''); return r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',') + sidste; };
+    const linjer = [kol.join(','),
+      raekke({ 'First Name': 'Ada', 'Last Name': 'Ager', 'E-mail Address': 'ada@x.example', 'Mobile Phone': '(+45) 20 11 22 33', 'Job Title': 'Medlem af Kommunalbestyrelsen', 'Company': 'Strandby Kommune' }).replace(/,""$/, ',"\n"'),
+      raekke({ 'Mobile Phone': '+4550850044', 'Company': 'Strandby Politi: Vagtchefen', 'Notes': 'Ring ikke ved vagtskifte:\n\nKl. 06.30 - 07.30\nKl. 14.30 - 15.30' }),
+      raekke({ 'First Name': 'Bo', 'Last Name': 'Bak', 'E-mail Address': 'bo@x.example', 'Mobile Phone': '+45 3053 6001', 'Job Title': '\nKommunikationsansvarlig', 'Home Street': 'Vej 1', 'Home City': 'Strandby', 'Home Postal Code': '4000' }),
+      raekke({ 'E-mail Address': 'kontakt@kommune.example' }),
+      raekke({ 'First Name': 'Cille', 'Last Name': 'Cort', 'Home Phone': '+4542438534', 'Personal Web Page': 'https://cille.example', 'Notes': 'Linje 1\n\nhttps://cille.example/' })];
+    const tekst = '﻿' + linjer.join('\r\n') + '\r\n';
+    const tb = IM.fraTekst(tekst);
+    eq([tb.format, tb.formatNavn, tb.separator, tb.kolonner.length, tb.raekker.length], ['csv', 'Outlook CSV', ',', 61, 5]);
+    const poster = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner)); const k = IM.kvalitet(poster); IM.dubletter(poster);
+    eq(k.fejl, 0, 'Rækker blev afvist.');
+    eq([poster[0].navn, poster[0].titel, poster[0].organisation, poster[0].telefoner[0].undertype], ['Ada Ager', 'Medlem af Kommunalbestyrelsen', 'Strandby Kommune', 'mobil']);
+    eq([poster[1].navn, poster[1].noter[0]], ['Strandby Politi: Vagtchefen', 'Ring ikke ved vagtskifte:\n\nKl. 06.30 - 07.30\nKl. 14.30 - 15.30']);
+    eq([poster[2].titel, poster[2].padr.gade], ['Kommunikationsansvarlig', 'Vej 1']);
+    eq([poster[3].handling, poster[3].navn], ['opret', 'kontakt@kommune.example']);
+    eq([poster[4].telefoner[0].tilknytning, poster[4].web], ['privat', ['https://cille.example']]);
+    const { res } = importer(tb);
+    eq(res.oprettet.length, 5);
+    ok(store.raekker('Kilder').some((x) => x.visningsnavn_bruger === 'kontakt@kommune.example'), 'Kontakt uden navn fik ikke e-mailen som betegnelse');
+  });
+
   test('Import: sikker fortrydelse bevarer senere ændringer og fjerner resten', () => {
     demoKartotek();
     const karim = kildeMed('Karim'); const ktlf = KK.kilder.kontakter(karim.id).find((c) => c.kanal === 'telefon');
