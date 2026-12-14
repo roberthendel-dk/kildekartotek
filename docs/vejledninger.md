@@ -117,7 +117,7 @@ Fælles lagring på et webhotel (kravspecifikationens §34 C) findes ikke i vers
 7. **Dubletter:** Vælg for hver mulig dublet *Opret ny*, *Tilføj nye oplysninger til eksisterende* eller *Spring over*. "Tilføj" lægger kun nye numre, e-mails, titler og navne til og overskriver aldrig noter, historik, cases eller ekspertise.
 8. **Konsekvenser:** Oversigt over hvad der sker.
 9. **Tildeling:** Giv alle de importerede kontakter samme kildetype, rolle, stofområde, emneord, kommune, organisation, samling eller synlighed.
-10. **Forhåndsvisning:** Se hver kontakt, som den bliver lagt ind, og fravælg dem, du ikke vil have med.
+10. **Forhåndsvisning:** Se hver kontakt, som den bliver lagt ind, og fravælg dem, du ikke vil have med. **Vælg alle / Fravælg alle** øverst i listen gælder rækkerne i den viste fane, fx alle under *Springes over*.
 11–12. **Import og resultat:** Backup, import og resultat.
 
 **Myndigheder og funktioner:** Rækker uden personnavn, men med organisation – og rækker, hvor "navnet" er en myndighed eller funktion (fx "Aktindsigtspostkasse" / "Greve Kommune" eller firmaet "Københavns Vestegns Politi: Vagtchefen") – foreslås som funktioner. I forhåndsvisningen kan du skifte mellem *Importér som person* og *Importér som funktion* for hver kontakt.

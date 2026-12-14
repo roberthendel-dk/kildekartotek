@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.4.1 – 14. december 2026
+
+- Importens forhåndsvisning har fået **Vælg alle / Fravælg alle** øverst i listen. Valget gælder de rækker, der vises i den aktuelle fane (*Alle*, *Nye*, *Tilføjes* eller *Springes over*). Feltet viser fx "2 af 4 valgt" og står som delvist markeret, når kun nogle er valgt. Rækker med fejl kan stadig ikke vælges.
+
 ## 1.4.0 – 13. december 2026
 
 ### Links til publicerede artikler

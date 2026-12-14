@@ -785,6 +785,7 @@ h2.rod { color: var(--danger); }
   .stepper li .t { display: none; }
   .stepper li.on .t { display: inline; }
 }
+.fv-alle { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); cursor: pointer; position: sticky; top: 0; z-index: 1; }
 
 /* ── Fase 6: statistik, datakvalitet, genveje, tilgængelighed ── */
 .spring-link { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
@@ -946,7 +947,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.4.0';
+KK.VERSION = '1.4.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7571,7 +7572,17 @@ KK.udvekslingUI = (() => {
     const fv = imp.poster.map((p) => ({ p, f: IM.forhaandsvis(p, t) }));
     const antal = { alle: fv.length, opret: fv.filter((x) => x.f.handling === 'opret').length, tilfoej: fv.filter((x) => x.f.handling === 'tilfoej').length, spring: fv.filter((x) => x.f.handling === 'spring').length };
     const vist = fv.filter((x) => v.filter === 'alle' || x.f.handling === v.filter);
-    const medtag = (p, ja) => { if (ja) p.handling = p.forrigeHandling || 'opret'; else { if (p.handling !== 'spring') p.forrigeHandling = p.handling; p.handling = 'spring'; } ui().render(); };
+    const saet = (p, ja) => { if (ja) { if (p.handling === 'spring') p.handling = p.forrigeHandling || 'opret'; } else { if (p.handling !== 'spring') p.forrigeHandling = p.handling; p.handling = 'spring'; } };
+    const medtag = (p, ja) => { saet(p, ja); ui().render(); };
+    // Vælg/fravælg alle rækker i den aktuelle visning (rækker med fejl kan ikke vælges)
+    const valgbare = vist.filter((x) => !x.p.fejl.length);
+    const nValgt = valgbare.filter((x) => x.f.handling !== 'spring').length;
+    const alleValgt = valgbare.length > 0 && nValgt === valgbare.length;
+    const hvilke = v.filter === 'alle' ? 'alle' : 'alle viste';
+    const alleCb = h('input', { type: 'checkbox', class: 'opf-cb', checked: alleValgt, disabled: !valgbare.length || null, 'aria-label': alleValgt ? `Fravælg ${hvilke}` : `Vælg ${hvilke}`, onchange: (e) => { for (const x of valgbare) saet(x.p, e.target.checked); ui().render(); } });
+    alleCb.indeterminate = nValgt > 0 && !alleValgt;
+    const alleRaekke = valgbare.length > 0 && h('label', { class: 'fv-alle' }, alleCb,
+      h('span', null, h('strong', null, alleValgt ? `Fravælg ${hvilke}` : `Vælg ${hvilke}`), h('span', { class: 'muted small' }, ` · ${nValgt} af ${valgbare.length} valgt`)));
     const n = antal.opret + antal.tilfoej;
     return h('div', null,
       h('div', { class: 'banner info' }, ic('eye', 'l'), h('div', { class: 't' }, h('strong', null, 'Forhåndsvisning. '), 'Sådan bliver kontakterne lagt ind. Intet er gemt endnu. Fravælg de kontakter, du ikke vil have med, og åbn en kontakt for at se alle detaljer.')),
@@ -7579,7 +7590,7 @@ KK.udvekslingUI = (() => {
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis' }, [['alle', 'Alle'], ['opret', 'Nye'], ['tilfoej', 'Tilføjes'], ['spring', 'Springes over']].map(([k, l]) => h('button', { class: v.filter === k ? 'on' : '', 'aria-pressed': String(v.filter === k), onclick: () => { v.filter = k; v.antal = 50; ui().render(); } }, `${l} (${antal[k]})`))),
         h('span', { class: 'grow' }),
         h('button', { class: 'btn ghost sm', onclick: () => { v.alleAabne = !v.alleAabne; v.aabne.clear(); ui().render(); } }, v.alleAabne ? 'Luk alle' : 'Åbn alle')),
-      vist.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, vist.slice(0, v.antal).map(({ p, f }) => {
+      vist.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, alleRaekke, vist.slice(0, v.antal).map(({ p, f }) => {
         const aaben = v.alleAabne ? !v.aabne.has(p.nr) : v.aabne.has(p.nr);
         const [tag, cls] = HANDL_TAG[f.handling];
         const kort = f.handling === 'spring' ? f.grund : f.handling === 'tilfoej' ? (f.ingenNyt ? 'Intet nyt at tilføje' : `Fra filen: ${f.fraFil}`) : [f.titel, f.orgNavn, f.telefoner[0]?.vaerdi, f.emails[0]?.vaerdi].filter(Boolean).join(' · ');
