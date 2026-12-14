@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.4.2 – 14. december 2026
+
+- Organisationens side: Pressekontakter og kontaktpersoner har nu samme **ring-** og **mailknap** som funktionerne. Knapperne bruger personens foretrukne nummer og e-mail og spørger først, hvis personen har bedt om ikke at blive ringet op i tidsrummet.
+
 ## 1.4.1 – 14. december 2026
 
 - Importens forhåndsvisning har fået **Vælg alle / Fravælg alle** øverst i listen. Valget gælder de rækker, der vises i den aktuelle fane (*Alle*, *Nye*, *Tilføjes* eller *Springes over*). Feltet viser fx "2 af 4 valgt" og står som delvist markeret, når kun nogle er valgt. Rækker med fejl kan stadig ikke vælges.

@@ -922,6 +922,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .art-r a.name:hover { text-decoration: underline; }
 .art-r .who .sub { font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
 .fane-top { display: flex; gap: 8px; flex-wrap: wrap; }
+.tom-knap { visibility: hidden; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -947,7 +948,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.4.1';
+KK.VERSION = '1.4.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6181,17 +6182,22 @@ KK.arbejdeUI = (() => {
     };
     const funktioner = K.funktionerFor(id);
     const nyFunktion = () => kui().hurtigOpret({ titel: `Ny funktion hos ${o.navn}`, forudfyld: { kildeart: 'funktion', organisation: o.navn, telefoner: [{ vaerdi: '', type: 'fastnet|arbejde' }] }, blivPaaSiden: true });
+    /** Ring- og mailknap til en kilde – samme for funktioner og personer. Respekterer "ring ikke"-tidsrum. */
+    const kontaktKnapper = (k) => {
+      const t = K.foretrukken(K.kontakter(k.id), 'telefon'); const m = K.foretrukken(K.kontakter(k.id), 'email'); const nu = K.ringIkkeNu(k);
+      return [t ? h('a', { class: 'icon-btn', href: `tel:${M.telLink(t)}`, title: `Ring ${t.vaerdi}`, 'aria-label': `Ring til ${M.visningsnavn(k)}`, onclick: async (e) => { if (!nu) return; e.preventDefault(); if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${nu.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = `tel:${M.telLink(t)}`; } }, ic('phone')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }),
+        m ? h('a', { class: 'icon-btn', href: `mailto:${m.vaerdi}`, title: `Skriv til ${m.vaerdi}`, 'aria-label': `Skriv til ${M.visningsnavn(k)}` }, ic('mail')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' })];
+    };
     const funktionRaekke = (k) => {
       const t = K.foretrukken(K.kontakter(k.id), 'telefon'); const m = K.foretrukken(K.kontakter(k.id), 'email'); const nu = K.ringIkkeNu(k);
       return h('div', { class: 'funk-raekke' }, h('a', { class: 'lrow', href: hrefTil('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, k.visningsnavn_bruger || k.funktion || 'Hovedkontakt'), h('div', { class: 'sub' }, [t?.vaerdi, m?.vaerdi, nu ? `Ring ikke nu (${nu.tekst})` : k.bemanding].filter(Boolean).join(' · ')))),
-        t && h('a', { class: 'icon-btn', href: `tel:${M.telLink(t)}`, title: `Ring ${t.vaerdi}`, 'aria-label': `Ring til ${M.visningsnavn(k)}`, onclick: async (e) => { if (!nu) return; e.preventDefault(); if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${nu.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = `tel:${M.telLink(t)}`; } }, ic('phone')),
-        m && h('a', { class: 'icon-btn', href: `mailto:${m.vaerdi}`, title: `Skriv til ${m.vaerdi}`, 'aria-label': `Skriv til ${M.visningsnavn(k)}` }, ic('mail')));
+        ...kontaktKnapper(k));
     };
     const person = ({ kilde, tilknytning }) => {
       const pol = U.normaliser(tilknytning.gruppe) === 'politikere';
       const r = kildeRaekke(kilde, [tilknytning.titel, tilknytning.afdeling, pol && K.partiAf(kilde.id).tekst, pol && K.periodeTekst(tilknytning)].filter(Boolean).join(' · ') || kui().undertekst(kilde));
       if (K.periodeUdloebet(tilknytning)) r.querySelector('.sub')?.append(h('span', { class: 'mini advarsel' }, 'Periode udløbet'));
-      return r;
+      return h('div', { class: 'funk-raekke' }, r, ...kontaktKnapper(kilde));
     };
     const visGruppe = (g) => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), organisation: [id], gruppe: [g] }); ui().gaaTil('kilder'); };
     const kontaktIndhold = () => {
