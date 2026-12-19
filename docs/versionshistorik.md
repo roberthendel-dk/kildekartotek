@@ -2,6 +2,17 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.17.0 – 19. december 2026
+
+### Partier i flertal og opposition
+- I *Konstituering* på en kommunes eller regions side angiver du nu for hvert parti, om det er i **flertallet** eller i **oppositionen**. Du kan tilføje partier, også dem uden politikere i kartoteket, og lokallister.
+- Statistikken bruger placeringen direkte. Har du angivet en opposition, tælles partier, der hverken står i flertal eller opposition, som *Flertal ikke angivet*.
+- Skemaversion 13. Ældre filer opgraderes automatisk med backup først. Konstitueringer fra 1.16 virker uændret.
+
+### Borgmester
+- Titlen "Formand for Byrådet" eller "Formand for Kommunalbestyrelsen" bliver rettet til **Borgmester**, både når du gemmer og i eksisterende kilder, når filen åbnes. Et partibogstav bevares, fx "Borgmester (V)".
+- Er en politiker registreret som formand i udvalget *Byrådet* eller *Kommunalbestyrelsen*, vises posten som *Borgmester*.
+
 ## 1.16.0 – 19. december 2026
 
 ### Flertal og opposition

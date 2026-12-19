@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 11, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 12, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1698,9 +1698,38 @@ document.getElementById('app').addEventListener('load', async () => {
     eq([store.hent('Organisationer', vk.id).flertal, K.flertalStatus(navn('Tove').id)], ['Vesterhavnspartiet', K.FLERTAL]);
     K.saetParti(navn('Fatima').id, '');
     eq(K.flertalStatus(navn('Fatima').id), K.PARTI_UKENDT);
+    // Eksplicit opposition: partier, der hverken står i flertal eller opposition, er ikke placeret
+    K.gemFlertal(vk.id, ['Fælleslisten'], '', ['Vesterhavnspartiet', 'Fælleslisten']);
+    const vk2 = store.hent('Organisationer', vk.id);
+    eq([vk2.flertal, vk2.opposition, K.flertalStatus(navn('Tove').id)], ['Fælleslisten', 'Vesterhavnspartiet', K.OPPOSITION]);
+    eq([K.partiPlacering(vk2, 'Fælleslisten'), K.partiPlacering(vk2, 'Ukendt Liste'), K.partiPlacering({ flertal: 'Fælleslisten' }, 'Ukendt Liste')], ['flertal', '', 'opposition']);
+    K.gemFlertal(vk.id, [], '', ['Fælleslisten']);
+    eq([K.harKonstituering(store.hent('Organisationer', vk.id)), K.flertalStatus(navn('Tove').id)], [true, K.FLERTAL_UKENDT]);
     // Artiklernes politikere
     const art = store.raekker('Artikler').find((a) => /Bøgeskolen/.test(a.titel));
     ok(KK.statistik.artikler([art.id]).flertal.some((x) => x.navn === K.FLERTAL), 'Flertal mangler i artiklens statistik');
+  });
+
+  test('Borgmester: formand for byrådet eller kommunalbestyrelsen vises som borgmester', () => {
+    demoKartotek();
+    const K = KK.kilder; const A = KK.arbejde;
+    eq(['Formand for Byrådet', 'formand for kommunalbestyrelsen (V)', 'Formand for Byrådet i Næstved', 'Byrådsformand', 'Formand for Teknik- og Miljøudvalget', 'Formand for Regionsrådet', 'Næstformand for Byrådet'].map(K.borgmesterTitel),
+      ['Borgmester', 'Borgmester (V)', 'Borgmester', 'Borgmester', 'Formand for Teknik- og Miljøudvalget', 'Formand for Regionsrådet', 'Næstformand for Byrådet']);
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    const tove = store.raekker('Kilder').find((k) => k.fornavn === 'Tove');
+    const t = store.raekker('Organisationstilknytninger').find((x) => x.kilde_id === tove.id);
+    store.aendr('Organisationstilknytninger', t.id, { titel: 'Formand for Kommunalbestyrelsen' });
+    eq(K.retBorgmestertitler(), 1); eq(store.hent('Organisationstilknytninger', t.id).titel, 'Borgmester'); eq(K.retBorgmestertitler(), 0);
+    // Gem via formularen retter også
+    const f = K.hentForm(tove.id); f.tilknytninger[0].titel = 'Formand for Byrådet (V)'; K.gem(f);
+    eq(store.raekker('Organisationstilknytninger').find((x) => x.kilde_id === tove.id).titel, 'Borgmester (V)');
+    // Udvalgspost som formand i "Byrådet"
+    const peter = store.raekker('Kilder').find((k) => k.fornavn === 'Peter');
+    A.gemUdvalgspost({ kilde_id: peter.id, organisation_id: sk.id, udvalg_navn: 'Byrådet', rolle: 'formand' });
+    const x = A.udvalgsposter(peter.id).find((p) => p.udvalg.navn === 'Byrådet');
+    eq(A.postTekst(x, { periode: false }), 'Borgmester, Byrådet');
+    const y = A.udvalgsposter(peter.id).find((p) => p.udvalg.navn !== 'Byrådet');
+    ok(!y || !/^Borgmester/.test(A.postTekst(y)), 'Formand for et almindeligt udvalg må ikke blive borgmester');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
