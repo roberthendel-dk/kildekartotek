@@ -37,6 +37,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Artikelbank.** Under *Artikelbank* i menuen står alle publicerede artikler, også dem du har linket til fra en case eller et kontaktkort. Åbn en artikel for at tilføje medvirkende kilder og cases. Nøgletallene øverst og *Se statistik* viser, hvem der har fået ordet i de artikler, du har udvalgt. Samme artikel oprettes aldrig to gange: Sætter du et link ind, der allerede findes, bruges den eksisterende artikel.
 
+**Masseredigering.** Tryk *Markér flere* i kildelisten, markér kilder (eller *Vælg alle*), og brug **Køn og alder …** til hurtig udfyldning række for række (tast K, M, A eller 0) eller **Ret felter …** til at sætte samme værdi på alle. I *Statistik* åbner **Udfyld …** listen over kilder, der mangler køn eller fødselsår.
+
 **Køn og alder.** Under *Redigér → Diverse* kan du angive køn og fødselsår. Det bruges i **Statistik**, hvor du kan se fordelingen på køn og alder blandt de kilder, du har brugt. Med filtrene *Køn* og *Alder → Ikke angivet* finder du de kilder, der mangler oplysningerne.
 
 **Publicerede artikler.** På en case: **Link til artikel** under *Publiceret*. På en kilde: **Registrér → Link til publiceret artikel …**. Indsæt adressen fra browseren, og skriv titel og dato. Mediet foreslås, hvis du har brugt samme avis før. Sætter du samme link ind igen, genbruges artiklen, så den samme artikel kan hænge på både casen og de medvirkende kilder.

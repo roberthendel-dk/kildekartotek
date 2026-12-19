@@ -1413,6 +1413,26 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!A.udvalgsposter(store.raekker('Kilder').find((k) => k.fornavn === 'Jens Peter').id).some((x) => x.udvalg.id === bu.id), 'Poster i slettet udvalg vises stadig');
   });
 
+  test('Masseredigering: samme værdi på mange kilder og hurtig udfyldning af køn og fødselsår', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const uden = store.raekker('Kilder').filter((k) => k.kildeart !== 'funktion' && !k.koen).map((k) => k.id);
+    ok(uden.length > 1, 'Demodata har ingen uden køn');
+    const funk = store.raekker('Kilder').find((k) => k.kildeart === 'funktion');
+    eq(K.masseSaet([...uden, funk.id], { koen: 'kvinde', kommune: 'Vesterhavn', status: 'arkiveret' }), uden.length + 1, 'Antal rettede forkert (funktionen får kommune, ikke køn)');
+    ok(uden.every((id) => store.hent('Kilder', id).koen === 'kvinde' && store.hent('Kilder', id).kommune === 'Vesterhavn'), 'Felterne blev ikke sat');
+    ok(uden.every((id) => store.hent('Kilder', id).status !== 'arkiveret'), 'Ikke-tilladt felt blev ændret');
+    eq(store.hent('Kilder', funk.id).koen || '', '', 'Funktion fik køn');
+    eq(K.masseSaet(uden, { koen: 'kvinde' }), 0, 'Uændrede kilder blev talt med');
+    let fejl = ''; try { K.masseSaet(uden, { koen: 'x' }); } catch (e) { fejl = e.message; } ok(fejl, 'Ukendt køn blev godtaget');
+    // Hurtig udfyldning: hver kilde sin værdi
+    const [a, b] = uden;
+    eq(K.masseKoenAlder({ [a]: { koen: 'mand', foedselsaar: '1980' }, [b]: { koen: '' } }), 2);
+    eq([store.hent('Kilder', a).koen, store.hent('Kilder', a).foedselsaar, store.hent('Kilder', b).koen || ''], ['mand', '1980', '']);
+    fejl = ''; try { K.masseKoenAlder({ [a]: { foedselsaar: '80' } }); } catch (e) { fejl = e.message; } ok(/Fødselsåret/.test(fejl), 'Ugyldigt fødselsår blev godtaget');
+    eq(store.hent('Kilder', a).foedselsaar, '1980', 'Ugyldig værdi blev delvist gemt');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

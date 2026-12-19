@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.8.0 – 19. december 2026
+
+### Masseredigering
+- **Køn og alder …** i massebjælken (*Markér flere* i kildelisten) åbner en hurtig liste med én række pr. markeret kilde. Vælg Kvinde, Mand, Andet eller Ikke angivet og skriv fødselsår. Med tastaturet: markér en række og tryk **K**, **M**, **A** eller **0**, så springer du til næste række. Pil op og ned flytter. Intet gemmes, før du trykker *Gem*.
+- **Ret felter …** sætter samme værdi på alle markerede kilder: køn, kommune, region, land, sprog, synlighed eller ønsker genkontakt. Kun de felter, du slår til, ændres. Funktioner får ikke køn.
+- **Statistik** viser, hvor mange kilder der mangler køn eller fødselsår, med knappen **Udfyld …**, der åbner den hurtige liste med netop dem.
+- Der tages backup først, når 10 eller flere kilder ændres.
+
 ## 1.7.0 – 19. december 2026
 
 ### Udvalg og udvalgsposter
