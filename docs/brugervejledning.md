@@ -33,6 +33,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
+**Køn og alder.** Under *Redigér → Diverse* kan du angive køn og fødselsår. Det bruges i **Statistik**, hvor du kan se fordelingen på køn og alder blandt de kilder, du har brugt. Med filtrene *Køn* og *Alder → Ikke angivet* finder du de kilder, der mangler oplysningerne.
+
 **Publicerede artikler.** På en case: **Link til artikel** under *Publiceret*. På en kilde: **Registrér → Link til publiceret artikel …**. Indsæt adressen fra browseren, og skriv titel og dato. Mediet foreslås, hvis du har brugt samme avis før. Sætter du samme link ind igen, genbruges artiklen, så den samme artikel kan hænge på både casen og de medvirkende kilder.
 
 **Parti og funktionsperiode.** For politikere er der et partifelt under *Redigér → Titler og organisationer → Politik*. Skriv fx "V", "Venstre" eller et lokalt parti som "Strandbylisten (SL)". Start- og slutdato hedder *Funktionsperiode* for politikere. Skriv fx 2026 og 2029. Organisationens **Grupper …** har felter til parti og periode for alle politikerne på én gang (periode kan skrives som "2026–2029"). Udløbne perioder markeres, så du kan se, hvem der ikke længere sidder.

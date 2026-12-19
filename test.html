@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     ark.splice(ark.findIndex((x) => x.navn === 'Caseartikler'), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 3, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 4, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1288,6 +1288,35 @@ document.getElementById('app').addEventListener('load', async () => {
     // Har personen både en nuværende og en tidligere post, står hun ikke under tidligere
     store.opret('Organisationstilknytninger', { kilde_id: bente, organisation_id: sk.id, titel: 'Viceborgmester', nuvaerende: 'nej', primaer: 'nej' });
     ok(!A.tidligereTilknyttede(sk.id).some((x) => x.kilde.id === bente), 'Nuværende person står under tidligere');
+  });
+
+  test('Køn og fødselsår: validering, import fra Outlook/Google/vCard, filter og statistik', () => {
+    demoKartotek();
+    const K = KK.kilder; const IM = KK.indlaes;
+    eq(['K', 'kvinde', 'Female', 'm', 'Mand', 'Male', 'Andet', 'Ikke angivet', 'Unspecified', ''].map(K.fortolkKoen), ['kvinde', 'kvinde', 'kvinde', 'mand', 'mand', 'mand', 'andet', '', '', '']);
+    eq(['1975', '1975-03-12', '12-03-1975', '19750312', '0/0/00', '3000'].map(K.fortolkFoedselsaar), ['1975', '1975', '1975', '1975', '', '']);
+    eq([K.aldersgruppe('2000', 2026), K.aldersgruppe('1980', 2026), K.aldersgruppe('1951', 2026), K.aldersgruppe('')], ['Under 30 år', '45–59 år', '75 år og derover', '']);
+    // Validering
+    const f = K.tomForm(); f.felter.fornavn = 'Kim'; f.felter.foedselsaar = '75';
+    ok(K.valider(f).some((x) => /Fødselsåret/.test(x)), 'Ugyldigt fødselsår blev godtaget');
+    f.felter.foedselsaar = '1975'; f.felter.koen = 'andet';
+    const id = K.gem(f);
+    eq([store.hent('Kilder', id).koen, store.hent('Kilder', id).foedselsaar], ['andet', '1975']);
+    // Import: Outlook (dansk) og vCard
+    const csv = 'Fornavn;Efternavn;Køn;Fødselsdag\nLis;Lund;Kvinde;12-03-1968\nBo;Berg;Ikke angivet;0/0/00\n';
+    const tb = IM.fraTekst(csv); const pp = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner));
+    eq(pp.map((p) => [p.felter.koen || '', p.felter.foedselsaar || '']), [['kvinde', '1968'], ['', '']]);
+    const vc = 'BEGIN:VCARD\r\nVERSION:4.0\r\nN:Ny;Ane;;;\r\nFN:Ane Ny\r\nGENDER:F\r\nBDAY:19820704\r\nEND:VCARD\r\n';
+    const tv = IM.fraTekst(vc); const pv = IM.tilPoster(tv, IM.foreslaaMatch(tv.kolonner));
+    eq([pv[0].felter.koen, pv[0].felter.foedselsaar], ['kvinde', '1982']);
+    // Filter og statistik
+    const kv = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), koen: ['kvinde'] });
+    ok(kv.length > 0 && kv.every((k) => k.koen === 'kvinde'), 'Kønsfilter forkert');
+    const uden = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), koen: ['ikke_angivet'] });
+    ok(uden.length > 0 && uden.every((k) => !k.koen), 'Filter "Ikke angivet" forkert');
+    const s = KK.statistik.beregn({});
+    ok(s.koen.some((x) => x.navn === 'Kvinde') && s.koen.some((x) => x.navn === 'Mand') && s.koen.some((x) => x.navn === 'Ikke angivet'), 'Kønsfordeling mangler');
+    eq(s.alder.map((x) => x.navn).filter((n) => n !== 'Ikke angivet'), K.ALDERSGRUPPER.filter((g) => s.alder.some((x) => x.navn === g)), 'Aldersgrupper står ikke i aldersorden');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

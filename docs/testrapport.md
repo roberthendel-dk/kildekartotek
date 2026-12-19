@@ -1,5 +1,13 @@
 # Testrapport
 
+## Version 1.5.0 – køn og alder (19.12.2026)
+
+**77 af 77 automatiske tests består.** Nye tests:
+- Køn og fødselsår: fortolkning ("K", "Female", "Mand", "Ikke angivet", datoformater), validering, gem, import fra dansk Outlook-CSV og vCard 4.0 (GENDER/BDAY), filtre inklusive *Ikke angivet*, og fordeling i statistikken i aldersorden.
+- 1.4.3: samme person med flere poster står én gang på organisationssiden, og nuværende personer står ikke under tidligere.
+
+Migreringstesten går nu fra skemaversion 1 til 5. Brugerfladeforløb på 1440 og 390 px: *Diverse* i editoren afviser "19x" og gemmer "Kvinde, 1971". Statistikken viser *Køn* og *Alder*. Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.4.0 – links til publicerede artikler (13.12.2026)
 
 **75 af 75 automatiske tests består.** Ny test dækker:

@@ -2,6 +2,17 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.5.0 – 19. december 2026
+
+### Køn og alder i statistikken
+- Ny sektion **Diverse** under *Redigér* på personkilder med **Køn** (kvinde, mand, andet, ikke angivet) og **Fødselsår**. Fødselsåret valideres (fire cifre).
+- **Statistik** viser nu *Køn* og *Alder* (under 30, 30–44, 45–59, 60–74, 75+ og ikke angivet) for de kilder, statistikken bygger på, fx de anvendte i en periode. Funktioner tæller ikke med.
+- Nye filtre i kildelisten: *Køn* og *Alder*, inklusive *Ikke angivet*, så du kan finde dem, der mangler.
+- Kontaktkortet (avanceret visning) viser køn og fødselsår med aldersgruppe.
+- Import: Kolonnerne Køn/Gender og Fødselsdag/Birthday fra Outlook og Google samt GENDER og BDAY fra vCard genkendes. Kun årstallet gemmes.
+- Demodata har fiktivt køn og fødselsår.
+- Skemaversion 5. Ældre filer opgraderes automatisk med backup først. Eksisterende kilder står som *Ikke angivet*.
+
 ## 1.4.3 – 19. december 2026
 
 - Organisationens side: En person med flere poster i samme organisation står nu kun én gang, både blandt nuværende kontaktpersoner, pressekontakter og *Tidligere tilknyttede*. Posterne står samlet i undertitlen med nyeste først, fx "Formand for Ældre- og Sundhedsudvalget (2022–2025) · Medlem af kommunalbestyrelsen (2018–2021)", og mærket *3 poster*. Hold musen over undertitlen for at se hele teksten.

@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.4.0 · skemaversion 4
+Kildekartotek 1.5.0 · skemaversion 5
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -123,6 +123,8 @@ Alle dataark har disse kolonner først. Undtagelser er nævnt ved arket.
 | `seneste_kontakt` | *(afledt)* Dato fra Kontakthistorik. |
 | `seneste_anvendelse` | *(afledt)* Dato fra Kildeanvendelse. |
 | `kildeart` | `person` eller tom (person) / `funktion` – en myndighed eller organisation uden en bestemt person, fx vagtchef eller hovedpostkasse. *Skemaversion 2.* |
+| `koen` | `kvinde` / `mand` / `andet` / tom (ikke angivet). Til statistik over kildernes sammensætning. *Skemaversion 5.* |
+| `foedselsaar` | Fødselsår med fire cifre (1900–i år). Aldersgrupper beregnes, så oplysningen ikke forældes. *Skemaversion 5.* |
 | `funktion` | Funktionens navn ("Vagtchef", "Pressetelefon", "Aktindsigt"). Tom = organisationens hovedkontakt. Organisationen ligger i Organisationstilknytninger. Forslag i Kategorier (`funktion`). *Skemaversion 2.* |
 | `ring_ikke` | Tidsrum, hvor man ikke må ringe ("06.30–07.30, 14.30–15.30 (vagtskifte)"). Appen advarer ved Ring i tidsrummet. *Skemaversion 2.* |
 | `bemanding` | Bemanding og åbningstider ("Døgnbemandet", "Hverdage 8–16"). *Skemaversion 2.* |
