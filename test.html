@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 10, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 11, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1679,6 +1679,28 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(K.retPartiforkortelser(), 2);
     eq([K.partiAf(a).tekst, K.partiAf(b).tekst, K.partiAf(c).tekst], ['Socialdemokratiet (S)', 'Enhedslisten (EL)', 'Strandbylisten (SL)']);
     eq(K.retPartiforkortelser(), 0, 'Anden kørsel ændrede noget');
+  });
+
+  test('Konstituering: politikere fordelt på flertal og opposition i statistikken', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    eq(K.flertalPartier(sk), ['Fælleslisten']);
+    const navn = (fn) => store.raekker('Kilder').find((k) => k.fornavn === fn);
+    eq([K.flertalStatus(navn('Peter').id), K.flertalStatus(navn('Fatima').id)], [K.FLERTAL, K.OPPOSITION]);
+    ok(K.partierIOrganisation(sk.id).some((p) => p.navn === 'Fælleslisten' && p.antal >= 2), 'Partier i kommunen tælles forkert');
+    const s = KK.statistik.beregn({ periode: 'alle' });
+    eq(s.flertal.map((x) => x.navn).slice(0, 2), [K.FLERTAL, K.OPPOSITION], 'Flertal/opposition mangler eller står i forkert rækkefølge');
+    // Uden konstituering og uden parti
+    const vk = store.raekker('Organisationer').find((o) => o.navn === 'Vesterhavn Kommune');
+    eq(K.flertalStatus(navn('Tove').id), K.FLERTAL_UKENDT);
+    K.gemFlertal(vk.id, ['Vesterhavnspartiet', 'Vesterhavnspartiet', ' '], 'Aftale');
+    eq([store.hent('Organisationer', vk.id).flertal, K.flertalStatus(navn('Tove').id)], ['Vesterhavnspartiet', K.FLERTAL]);
+    K.saetParti(navn('Fatima').id, '');
+    eq(K.flertalStatus(navn('Fatima').id), K.PARTI_UKENDT);
+    // Artiklernes politikere
+    const art = store.raekker('Artikler').find((a) => /Bøgeskolen/.test(a.titel));
+    ok(KK.statistik.artikler([art.id]).flertal.some((x) => x.navn === K.FLERTAL), 'Flertal mangler i artiklens statistik');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

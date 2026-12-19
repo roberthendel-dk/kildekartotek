@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.14.0 · skemaversion 11
+Kildekartotek 1.16.0 · skemaversion 12
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -319,6 +319,10 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Artikler: geografi *(skemaversion 11)*
 
 `sted` (fx Fensmark), `kommune` (rettes til navnet på listen over de 98 kommuner, fx "næstved kommune" → "Næstved") og `land` (tomt = Danmark; ellers fx Tyskland = udlandet).
+
+### Organisationer: konstituering *(skemaversion 12)*
+
+`flertal` = partierne bag konstitueringen (borgmesterflertallet), adskilt af semikolon, fx "Socialdemokratiet; Venstre". `flertal_note` = fx "Konstitueringsaftale 2026–2029". Politikere, hvis parti ikke er i flertallet, regnes som opposition i statistikken.
 
 ### 19a · Caseartikler *(skemaversion 4)*
 

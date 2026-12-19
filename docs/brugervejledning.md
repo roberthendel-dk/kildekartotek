@@ -33,6 +33,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
+**Flertal og opposition.** På en kommunes side under *Konstituering* vælger du partierne bag flertallet. Så viser statistikken, hvor mange af dine politiske kilder der er fra flertallet og fra oppositionen.
+
 **Politikeres geografi.** Er en kilde politiker i en kommune eller region, udfylder appen selv kildens kommune eller region, hvis feltet er tomt.
 
 **Udvalg.** På en kommunes side står sektionen *Udvalg* med medlemmer, roller og perioder. Opret udvalg med **+ Udvalg** og tilføj medlemmer med **+ Medlem**. Du kan også tilføje udvalgsposter fra politikerens *Redigér → Politik*. Har dine kilder titler som "Formand for Teknik- og Miljøudvalget", kan **Opret udvalgsposter …** lave dem om på én gang. Søg fx på "formand teknik", eller brug filteret *Udvalg*.

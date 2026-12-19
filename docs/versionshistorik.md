@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.16.0 – 19. december 2026
+
+### Flertal og opposition
+- Kommuner og regioner har fået sektionen **Konstituering** på organisationens side. Her vælger du partierne bag konstitueringen (borgmesterflertallet) og kan skrive en note, fx "Konstitueringsaftale 2026–2029". Siden viser flertallet og oppositionen med antal politikere pr. parti.
+- **Statistik** har fået kortet **Politikere: flertal og opposition**. Hver politiker placeres ud fra sit parti og konstitueringen i sin kommune eller region. Mangler parti eller konstituering, står det som *Parti ikke angivet* eller *Flertal ikke angivet*.
+- Artiklens side viser også politikerne fordelt på flertal og opposition. Talspersoner tæller ikke med.
+- Skemaversion 12. Ældre filer opgraderes automatisk med backup først.
+
 ## 1.15.1 – 19. december 2026
 
 - **Partiforkortelser følger Ritzau**: S (Socialdemokratiet), V, M, SF, DD, LA, K (Konservative), EL, RV, ALT, DF, KD og BP. Listebogstaverne fra valgsedlen (A, B, C, F, I, O, Ø, Å, Æ) og KF genkendes stadig, når du skriver dem, men gemmes med Ritzaus forkortelse. "A" bliver altså til "Socialdemokratiet (S)", og "Byrådsmedlem (Ø)" giver Enhedslisten (EL).
