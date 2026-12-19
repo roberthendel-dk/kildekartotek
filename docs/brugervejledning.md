@@ -39,6 +39,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Overblikket.** Klik *Tilpas* på forsiden for at vælge moduler og deres rækkefølge. Træk i ⋮⋮ eller brug pilene.
 
+**Ret flere artikler på én gang.** Klik *Markér* i Artikelbanken, markér artiklerne, og vælg *Ret felter …* for at sætte fx sted, kommune og stofområde på dem alle.
+
 **Artikelsamlinger.** I Artikelbanken skifter du til *Artikelsamlinger* og klikker *Ny samling*. Vælg, om det er et emne eller en sag. Artikler lægger du i samlingen fra samlingens side (*Tilføj artikler*), fra artiklens side (*Læg i samling*) eller ved import. Samlingens side viser artiklerne som en tidslinje og statistik over kilderne.
 
 **Flertal og opposition.** På en kommunes side under *Konstituering* angiver du for hvert parti, om det er i flertallet eller i oppositionen. Under *Tilføj parti* kan du tilføje landsdækkende partier og lokallister. Løsgængere skrives som parti "Løsgænger" eller "UP" og vises som *Uden for partierne (UP)*. I *Konstituering* placeres hver løsgænger for sig.

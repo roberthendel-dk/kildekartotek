@@ -1886,6 +1886,22 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(/^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){4}$/.test(TB.nyAdgangskode()), 'Adgangskoden har forkert form');
   });
 
+  test('Masseredigering af artikler: sted, kommune, land, stofområde og medie', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const arts = store.raekker('Artikler').slice(0, 3); const ider = arts.map((a) => a.id);
+    const stof = store.raekker('Stofområder')[0];
+    eq(A.masseRetArtikler(ider, { sted: ' Fensmark ', kommune: 'næstved kommune', stofomraade_id: stof.id }), 3);
+    ok(ider.every((id) => { const a = store.hent('Artikler', id); return a.sted === 'Fensmark' && a.kommune === 'Næstved' && a.stofomraade_id === stof.id; }), 'Felterne er ikke sat (eller ikke normaliseret)');
+    const titler = arts.map((a) => store.hent('Artikler', a.id).titel); eq(titler, arts.map((a) => a.titel), 'Andre felter må ikke ændres');
+    eq(A.masseRetArtikler(ider, { sted: 'Fensmark' }), 0, 'Uændrede artikler tæller ikke');
+    eq(A.masseRetArtikler([ider[0]], { land: 'Danmark', stofomraade_id: '' }), 1);
+    eq([store.hent('Artikler', ider[0]).land || '', store.hent('Artikler', ider[0]).stofomraade_id || ''], ['', '']);
+    let fejl = ''; try { A.masseRetArtikler(ider, {}); } catch (e) { fejl = e.message; } ok(fejl, 'Uden felter skal der komme en fejl');
+    fejl = ''; try { A.masseRetArtikler(ider, { titel: 'Hacket' }); } catch (e) { fejl = e.message; } ok(fejl, 'Kun tilladte felter må rettes');
+    fejl = ''; try { A.masseRetArtikler(ider, { stofomraade_id: 'stf_findes_ikke' }); } catch (e) { fejl = e.message; } ok(/findes ikke/.test(fejl));
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

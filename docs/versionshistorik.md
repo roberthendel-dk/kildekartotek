@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.23.0 – 19. december 2026
+
+- **Masseredigering i Artikelbanken.** Klik *Markér* ved filtrene, og sæt flueben ved artiklerne, eller vælg alle viste. Bjælken har:
+  - *Ret felter …* til sted, kommune, land, stofområde og medie. Kun de felter, du slår til, ændres.
+  - *Stofområde*, som sætter ét stofområde direkte.
+  - *Læg i samling*, i en eksisterende eller ny samling.
+  - *Papirkurv*.
+- Kommune og land normaliseres som ellers, fx "næstved kommune" → "Næstved" og "Danmark" → tom. Ved 10 artikler eller flere tages en backup først.
+
 ## 1.22.0 – 19. december 2026
 
 - Geografifilteret i Artikelbanken kan nu vælge **flere kommuner, steder og lande på én gang**. Knappen *Alle steder* åbner en liste, hvor stederne står under deres kommune eller land. Listen har søgning og viser antal artikler. Vælger du en kommune, kommer alle dens steder med.
