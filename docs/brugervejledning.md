@@ -33,6 +33,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
+**Politikeres geografi.** Er en kilde politiker i en kommune eller region, udfylder appen selv kildens kommune eller region, hvis feltet er tomt.
+
 **Udvalg.** På en kommunes side står sektionen *Udvalg* med medlemmer, roller og perioder. Opret udvalg med **+ Udvalg** og tilføj medlemmer med **+ Medlem**. Du kan også tilføje udvalgsposter fra politikerens *Redigér → Politik*. Har dine kilder titler som "Formand for Teknik- og Miljøudvalget", kan **Opret udvalgsposter …** lave dem om på én gang. Søg fx på "formand teknik", eller brug filteret *Udvalg*.
 
 **Artikelbank.** Under *Artikelbank* i menuen står alle publicerede artikler, også dem du har linket til fra en case eller et kontaktkort. Åbn en artikel for at tilføje medvirkende kilder og cases. Nøgletallene øverst og *Se statistik* viser, hvem der har fået ordet i de artikler, du har udvalgt. Samme artikel oprettes aldrig to gange: Sætter du et link ind, der allerede findes, bruges den eksisterende artikel.

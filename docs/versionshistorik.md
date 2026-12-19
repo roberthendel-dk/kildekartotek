@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.15.0 – 19. december 2026
+
+### Geografi for politikere udfyldes automatisk
+- En kilde med en nuværende politisk post i en kommune (gruppen Politikere, en politisk titel som byrådsmedlem eller borgmester, kildetypen Politiker eller en udvalgspost) får **kommunen** udfyldt automatisk. En regionspolitiker får **regionen**.
+- Kommunens navn findes ud fra organisationens kommunefelt eller navnet ("Næstved Kommune" → Næstved, "Københavns Kommune" → København).
+- Felter, du selv har udfyldt, **overskrives aldrig**. Administrative medarbejdere får ikke kommunen.
+- Udfyldningen sker, når du gemmer en kilde, knytter en politiker til kommunen, ændrer gruppen til Politikere eller tilføjer en udvalgspost, og ved import. Når filen åbnes, udfyldes manglende felter for eksisterende politikere. Du får en besked om, hvor mange der blev udfyldt, og ændringerne gemmes som alle andre ændringer.
+
 ## 1.14.1 – 19. december 2026
 
 - **Statistik** med grundlaget *I artikler* har fået kortet **Artiklernes geografi**. Hver artikel vises med sit sted, og er stedet ikke udfyldt, vises kommunens navn. Artikler fra udlandet vises som "Sted (Land)" eller landet. Kortet med kildernes geografi hedder her *Kildernes geografi*.

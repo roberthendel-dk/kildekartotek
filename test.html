@@ -1630,6 +1630,39 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(st.artikelGeografi.some((x) => x.navn === 'Fensmark') && st.artikelGeografi.some((x) => x.navn === 'Faxe'), 'Artiklernes geografi mangler i statistikken');
   });
 
+  test('Politikeres geografi: kommune og region udfyldes automatisk ud fra den politiske post – uden at overskrive', () => {
+    demoKartotek();
+    const K = KK.kilder; const A = KK.arbejde;
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    eq([K.orgKommune({ navn: 'Næstved Kommune' }), K.orgKommune({ navn: 'Københavns Kommune' }), K.orgKommune({ navn: 'Faxe Kommune', kommune: '' }), K.orgKommune({ navn: 'Sydkystens Politi' })], ['Næstved', 'København', 'Faxe', '']);
+    // Ny politiker uden geografi
+    const f = K.tomForm(); f.felter.fornavn = 'Bo'; f.felter.efternavn = 'Byråd';
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Byrådsmedlem', organisation_tekst: sk.navn, primaer: 'ja' }));
+    const id = K.gem(f);
+    eq(store.hent('Kilder', id).kommune, K.orgKommune(sk), 'Kommunen blev ikke udfyldt');
+    // Administrativ medarbejder: ingen udfyldning
+    const g = K.tomForm(); g.felter.fornavn = 'Anna'; g.felter.efternavn = 'Admin';
+    g.tilknytninger.push(K.nyTilknytning({ titel: 'Kontorchef', organisation_tekst: sk.navn, primaer: 'ja' }));
+    const aid = K.gem(g); eq(store.hent('Kilder', aid).kommune || '', '', 'Administrativ medarbejder fik kommune');
+    // Overskriver ikke
+    const h2 = K.tomForm(); h2.felter.fornavn = 'Carl'; h2.felter.efternavn = 'Pendler'; h2.felter.kommune = 'Vesterhavn';
+    h2.tilknytninger.push(K.nyTilknytning({ titel: 'Borgmester', organisation_tekst: sk.navn, primaer: 'ja' }));
+    const cid = K.gem(h2); eq(store.hent('Kilder', cid).kommune, 'Vesterhavn', 'Eksisterende kommune blev overskrevet');
+    // Region
+    const reg = store.opret('Organisationer', { navn: 'Region Sydkysten', organisationstype: 'region', status: 'aktiv' });
+    const r = K.tomForm(); r.felter.fornavn = 'Rita'; r.felter.efternavn = 'Region';
+    r.tilknytninger.push(K.nyTilknytning({ titel: 'Regionsrådsmedlem', organisation_tekst: 'Region Sydkysten', primaer: 'ja' }));
+    const rid = K.gem(r); eq(store.hent('Kilder', rid).region, 'Region Sydkysten', 'Regionen blev ikke udfyldt');
+    // Udvalgspost alene er nok
+    const e = K.tomForm(); e.felter.fornavn = 'Erik'; e.felter.efternavn = 'Udvalg'; const eid = K.gem(e);
+    A.gemUdvalgspost({ kilde_id: eid, organisation_id: sk.id, udvalg_navn: 'Økonomiudvalget', rolle: 'medlem' });
+    eq(store.hent('Kilder', eid).kommune, K.orgKommune(sk), 'Udvalgspost udfyldte ikke kommunen');
+    // Eksisterende data: kør for alle
+    store.aendr('Kilder', id, { kommune: '' });
+    ok(K.udfyldAllePolitikeresGeografi() >= 1 && store.hent('Kilder', id).kommune === K.orgKommune(sk), 'Kørsel for alle virkede ikke');
+    eq(K.udfyldAllePolitikeresGeografi(), 0, 'Anden kørsel ændrede noget');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

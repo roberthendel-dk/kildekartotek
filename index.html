@@ -1014,7 +1014,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.14.1';
+KK.VERSION = '1.15.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3351,7 +3351,7 @@ KK.ui = (() => {
     const bem = rapport ? rapport.poster.filter((p) => p.niveau !== 'rettet').length : 0;
     if (rapport?.blokerer) toast('Filen har fejl, der forhindrer lagring. Se Vedligeholdelse.', { fejl: true, ms: 7000 });
     else if (bem) toast(`Datakontrollen har ${bem} ${bem === 1 ? 'bemærkning' : 'bemærkninger'}. Se Vedligeholdelse.`, { ms: 6000 });
-    KK.backup.automatisk().catch((e) => console.warn('Automatisk backup mislykkedes', e)).then(rydPapirkurv);
+    KK.backup.automatisk().catch((e) => console.warn('Automatisk backup mislykkedes', e)).then(rydPapirkurv).then(() => { try { const n = KK.kilder.udfyldAllePolitikeresGeografi(); if (n) toast(`Kommune eller region er udfyldt for ${n} ${n === 1 ? 'politiker' : 'politikere'} ud fra deres politiske post`); } catch (e) { console.warn('Geografi for politikere', e); } });
   }
   /** Rydder ændringsloggen for poster ældre end slettefristen (B-12). */
   function rydAendringslog() {
@@ -3847,6 +3847,48 @@ KK.kilder = (() => {
     const s = String(t.slutdato).trim(); const slut = /^\d{4}$/.test(s) ? `${s}-12-31` : /^\d{4}-\d{2}$/.test(s) ? `${s}-31` : s;
     return slut < nu;
   }
+  /* ── Politikeres geografi: en kommunalpolitiker bor i kommunen, en regionspolitiker i regionen ── */
+  /** Kommunens navn for en organisation: organisationens kommunefelt, ellers navnet ("Næstved Kommune" → "Næstved", "Københavns Kommune" → "København"). */
+  function orgKommune(o) {
+    if (!o) return '';
+    const navn = String(o.kommune || '').trim() || ((String(o.navn || '').match(/^(.+?)\s+kommune$/i) || [])[1] || '').trim();
+    if (!navn) return '';
+    const liste = KK.skema.KOMMUNER;
+    return liste.find((x) => U.normaliser(x) === U.normaliser(navn)) || liste.find((x) => U.normaliser(`${x}s`) === U.normaliser(navn)) || navn;
+  }
+  const orgRegion = (o) => (o ? String(o.region || '').trim() || (/^region\s+\S/i.test(o.navn || '') ? o.navn.trim() : '') : '');
+  /** Kommuner og regioner, hvor kilden har en nuværende politisk post (titel/gruppe/kildetype eller udvalgspost). */
+  function politiskeOrganisationer(id) {
+    const erPol = typer(id).some((t) => t.noegle === 'politiker');
+    const ud = [];
+    for (const t of tilknytninger(id)) {
+      if (t.nuvaerende === 'nej' || !t.organisation_id) continue;
+      const o = store.hent('Organisationer', t.organisation_id); if (!o || o.slettet || !erPolitiskOrg(o)) continue;
+      const pol = U.normaliser(t.gruppe) === 'politikere' || (!t.gruppe && POLITISK.test(t.titel || '') && !ADMINISTRATIV.test(t.titel || '')) || (erPol && !ADMINISTRATIV.test(t.titel || ''));
+      if (pol) ud.push({ o, primaer: t.primaer === 'ja' });
+    }
+    for (const p of store.raekker('Udvalgsposter').filter((x) => x.kilde_id === id && x.nuvaerende !== 'nej')) { const u = store.hent('Udvalg', p.udvalg_id); const o = u && store.hent('Organisationer', u.organisation_id); if (o && !o.slettet && erPolitiskOrg(o)) ud.push({ o, primaer: false }); }
+    return ud.sort((a, b) => b.primaer - a.primaer).map((x) => x.o);
+  }
+  /** Udfylder tom kommune/region for politikere. Overskriver aldrig noget. Returnerer de udfyldte felter. */
+  function udfyldPolitikerGeografi(id) {
+    const k = store.hent('Kilder', id); if (!k || k.slettet || k.kildeart === 'funktion') return null;
+    if (k.kommune && k.region) return null;
+    const orgs = politiskeOrganisationer(id); if (!orgs.length) return null;
+    const ret = {};
+    if (!k.kommune) { const kom = orgs.map(orgKommune).find(Boolean); if (kom) ret.kommune = kom; }
+    if (!k.region) { const reg = orgs.map((o) => (/region/i.test(`${o.organisationstype || ''} ${o.navn || ''}`) ? orgRegion(o) : String(o.region || '').trim())).find(Boolean); if (reg) ret.region = reg; }
+    if (!Object.keys(ret).length) return null;
+    store.aendr('Kilder', id, ret);
+    return ret;
+  }
+  /** Kører udfyldningen for alle kilder (fx når filen åbnes). Returnerer antal udfyldte. */
+  function udfyldAllePolitikeresGeografi() {
+    let n = 0;
+    const kandidater = new Set([...store.raekker('Organisationstilknytninger').filter((t) => t.organisation_id && t.nuvaerende !== 'nej').map((t) => t.kilde_id), ...store.raekker('Udvalgsposter').map((p) => p.kilde_id)]);
+    store.batch(() => { for (const id of kandidater) { const k = store.hent('Kilder', id); if (k && (!k.kommune || !k.region) && udfyldPolitikerGeografi(id)) n++; } });
+    return n;
+  }
   /** Gruppenavne i fast rækkefølge: standardgrupperne først, derefter egne grupper alfabetisk. */
   function sorterGrupper(navne) {
     const u = [...new Set(navne.filter(Boolean))];
@@ -3915,6 +3957,7 @@ KK.kilder = (() => {
         for (const p of f.udvalgsposter) { if (!String(p.udvalg_navn || '').trim()) continue; behold.add(KK.arbejde.gemUdvalgspost({ ...p, kilde_id: id, udvalg_id: '' }, p.id || null).id); }
         for (const p of store.raekker('Udvalgsposter').filter((x) => x.kilde_id === id)) if (!behold.has(p.id)) store.slet('Udvalgsposter', p.id);
       }
+      if (!f.felter.kommune || !f.felter.region) udfyldPolitikerGeografi(id);
       for (const [feltId, vaerdi] of Object.entries(f.brugerfelter || {})) {
         const eks = store.raekker('Brugerfeltværdier').find((v) => v.felt_id === feltId && v.objekt_type === 'kilde' && v.objekt_id === id);
         const v = String(vaerdi ?? '').trim();
@@ -4037,7 +4080,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -6006,9 +6049,11 @@ KK.arbejde = (() => {
     for (const n of ['startdato', 'slutdato']) if (d[n]) krav(/^\d{4}(-\d{2}(-\d{2})?)?$/.test(d[n]), 'Perioden skal skrives som år eller dato, fx 2026 eller 2026-01-01.');
     const eks = nu === 'ja' && store.raekker('Udvalgsposter').find((p) => p.id !== id && p.kilde_id === d.kilde_id && p.udvalg_id === udvalg.id && postAktiv(p));
     const v = { udvalg_id: udvalg.id, kilde_id: d.kilde_id, rolle, startdato: d.startdato || '', slutdato: d.slutdato || '', nuvaerende: nu, note: String(d.note || '').trim() };
-    if (eks && !id) return store.aendr('Udvalgsposter', eks.id, v);
+    if (eks && !id) { const r = store.aendr('Udvalgsposter', eks.id, v); K.udfyldPolitikerGeografi(d.kilde_id); return r; }
     krav(!eks, `${M.visningsnavn(store.hent('Kilder', d.kilde_id))} har allerede en nuværende post i ${udvalg.navn}.`);
-    return id ? store.aendr('Udvalgsposter', id, v) : store.opret('Udvalgsposter', v);
+    const r = id ? store.aendr('Udvalgsposter', id, v) : store.opret('Udvalgsposter', v);
+    K.udfyldPolitikerGeografi(d.kilde_id);
+    return r;
   }
   function sletUdvalg(id) { store.batch(() => { for (const p of store.raekker('Udvalgsposter').filter((x) => x.udvalg_id === id)) store.slet('Udvalgsposter', p.id); store.slet('Udvalg', id); }); }
   const TITEL_UDVALG = /^\s*(formand|næstformand|naestformand|medlem|stedfortræder|suppleant)\s+(?:for|af|i)\s+(?:det\s+)?(.*?udvalg(?:et)?|.*?regionsrådet|.*?byrådet|.*?kommunalbestyrelsen)\b/i;
@@ -6330,7 +6375,7 @@ KK.arbejde = (() => {
   /** Gemmer grupper for flere tilknytninger på én gang: [{ id, gruppe }]. */
   function saetGrupper(liste) {
     let n = 0;
-    store.batch(() => { for (const { id, gruppe } of liste) { const t = store.hent('Organisationstilknytninger', id); const g = String(gruppe || '').trim(); if (t && (t.gruppe || '') !== g) { store.aendr('Organisationstilknytninger', id, { gruppe: g }); n++; } } });
+    store.batch(() => { for (const { id, gruppe } of liste) { const t = store.hent('Organisationstilknytninger', id); const g = String(gruppe || '').trim(); if (t && (t.gruppe || '') !== g) { store.aendr('Organisationstilknytninger', id, { gruppe: g }); n++; if (U.normaliser(g) === 'politikere') K.udfyldPolitikerGeografi(t.kilde_id); } } });
     return n;
   }
 
@@ -6885,6 +6930,7 @@ KK.arbejdeUI = (() => {
       if (t.primaer === 'ja') for (const y of K.tilknytninger(kildeId)) if (y.primaer === 'ja') store.aendr('Organisationstilknytninger', y.id, { primaer: 'nej' });
       if (ingenTekst && !t.titel && !ingenTekst.titel) store.aendr('Organisationstilknytninger', ingenTekst.id, { organisation_id: o.id, afdeling: t.afdeling.trim(), gruppe: t.gruppe.trim(), primaer: t.primaer });
       else store.opret('Organisationstilknytninger', { kilde_id: kildeId, organisation_id: o.id, titel: t.titel.trim(), afdeling: t.afdeling.trim(), gruppe: t.gruppe.trim(), nuvaerende: 'ja', primaer: t.primaer });
+      K.udfyldPolitikerGeografi(kildeId);
     });
     ui().toast(`${M.visningsnavn(k)} er knyttet til ${o.navn}`);
   }
@@ -6946,7 +6992,7 @@ KK.arbejdeUI = (() => {
       const v = await ui().dialog({ titel: `${kildeNavn(x.id)} hos ${o.navn}`, indhold: h('div', null, felt('Titel', tiInp), h('div', { class: 'row' }, felt('Afdeling', inp(t, 'afdeling')), grFelt)), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] });
       if (!v) return;
       const harPrimaer = store.raekker('Organisationstilknytninger').some((y) => y.kilde_id === x.id && y.primaer === 'ja' && y.nuvaerende !== 'nej');
-      store.opret('Organisationstilknytninger', { kilde_id: x.id, organisation_id: id, titel: t.titel.trim(), afdeling: t.afdeling.trim(), gruppe: t.gruppe.trim(), nuvaerende: 'ja', primaer: harPrimaer ? 'nej' : 'ja' });
+      store.batch(() => { store.opret('Organisationstilknytninger', { kilde_id: x.id, organisation_id: id, titel: t.titel.trim(), afdeling: t.afdeling.trim(), gruppe: t.gruppe.trim(), nuvaerende: 'ja', primaer: harPrimaer ? 'nej' : 'ja' }); K.udfyldPolitikerGeografi(x.id); });
       ui().toast('Kontaktpersonen er tilføjet');
     };
     const funktioner = K.funktionerFor(id);
@@ -7729,7 +7775,7 @@ KK.indlaes = (() => {
     const tilk = K.tilknytninger(id);
     if ((p.titel || p.organisation) && !tilk.some((x) => U.normaliser(x.titel) === U.normaliser(p.titel) && U.normaliser(K.orgNavn(x)) === U.normaliser(p.organisation))) {
       const org = K.findOrganisation(p.organisation);
-      store.opret('Organisationstilknytninger', { kilde_id: id, titel: p.titel, organisation_id: org?.id || '', organisation_tekst: org ? '' : p.organisation, afdeling: p.afdeling, gruppe: p.kildeart === 'funktion' ? '' : KK.kilder.gaetGruppe(p.titel, org || p.organisation), nuvaerende: 'ja', primaer: tilk.length ? 'nej' : 'ja' }); n++;
+      store.opret('Organisationstilknytninger', { kilde_id: id, titel: p.titel, organisation_id: org?.id || '', organisation_tekst: org ? '' : p.organisation, afdeling: p.afdeling, gruppe: p.kildeart === 'funktion' ? '' : KK.kilder.gaetGruppe(p.titel, org || p.organisation), nuvaerende: 'ja', primaer: tilk.length ? 'nej' : 'ja' }); K.udfyldPolitikerGeografi(id); n++;
     }
     const navne = new Set([M.visningsnavn(store.hent('Kilder', id)), ...K.aliaser(id).map((a) => a.navn)].map(U.normaliser));
     for (const a of [...p.aliaser, p.navn]) if (a && !navne.has(U.normaliser(a))) { store.opret('Navnealiaser', { objekt_type: 'kilde', objekt_id: id, type: 'andet', navn: a }); navne.add(U.normaliser(a)); n++; }
