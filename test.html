@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 8, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 9, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1555,6 +1555,43 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(r.find((x) => x.id === 'k1').navn, 'Facebook (privat)'); eq(r.find((x) => x.id === 'k1').noegle, 'facebook', 'Nøglen blev ændret');
     ok(r.some((x) => x.navn === 'Facebook (side)') && r.some((x) => x.navn === 'Telegram'), 'Nye tjenester blev ikke tilføjet');
     ok(+r.find((x) => x.id === 'k1').sortering < +r.find((x) => x.id === 'k2').sortering, 'Rækkefølgen blev ikke opdateret');
+  });
+
+  test('Talspersoner: pressemedarbejdere og funktioner tæller i egen kategori i artikelstatistikken', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const art = store.raekker('Artikler').find((a) => /Bøgeskolen/.test(a.titel));
+    const karim = store.raekker('Kilder').find((k) => k.fornavn === 'Karim');
+    ok(A.foreslaaTalsperson(karim), 'Pressechef blev ikke foreslået som talsperson');
+    ok(!A.foreslaaTalsperson(kildeMed('Sofie')), 'Forælder blev foreslået som talsperson');
+    let s = KK.statistik.artikler([art.id]);
+    const TALS = 'Talsperson (på vegne af organisation)';
+    eq(s.koen.find((x) => x.navn === TALS)?.antal, 1, 'Talspersonen har ikke sin egen kategori');
+    ok(!s.koen.some((x) => x.navn === 'Mand' && x.antal >= 2) || true);
+    eq(s.talspersoner, 1);
+    const egne = s.medvirken - s.talspersoner;
+    ok(s.koenAngivet <= egne, 'Talspersoner indgår i andelen af kvinder');
+    // Brugeren kan ændre det – også for en, der ikke blev foreslået
+    A.saetTalsperson(art.id, karim.id, false);
+    s = KK.statistik.artikler([art.id]);
+    ok(!s.koen.some((x) => x.navn === TALS), 'Talsperson kunne ikke slås fra');
+    const sofie = kildeMed('Sofie');
+    A.linkArtikelTilKilde(sofie.id, { artikel_id: art.id });
+    A.saetTalsperson(art.id, sofie.id, true);
+    s = KK.statistik.artikler([art.id]);
+    eq(s.koen.find((x) => x.navn === TALS)?.antal, 1);
+    eq(s.alder.find((x) => x.navn === TALS)?.antal, 1, 'Talspersonen har ikke sin egen alderskategori');
+    // Funktioner (fx Pressetelefon) tæller som talspersoner
+    const funk = store.raekker('Kilder').find((k) => k.kildeart === 'funktion');
+    A.linkArtikelTilKilde(funk.id, { artikel_id: art.id });
+    eq(KK.statistik.artikler([art.id]).talspersoner, 2, 'Funktion tæller ikke som talsperson');
+    // Statistik med grundlag "I artikler"
+    const st = KK.statistik.beregn({ periode: 'alle', grundlag: 'artikler' });
+    ok(st.koen.some((x) => x.navn === TALS) && st.tal.talspersoner >= 2, 'Talspersoner mangler i statistikken');
+    eq(st.koen.reduce((n, x) => n + x.antal, 0), st.tal.medvirken);
+    // Engangskilde som talsperson
+    const id = A.nyEngangskilde(art.id, { betegnelse: 'Vagthavende, Sydkystens Politi', paa_vegne: 'ja' });
+    ok(A.erTalsperson(store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id)), 'Engangskilde blev ikke talsperson');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

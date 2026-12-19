@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.13.0 – 19. december 2026
+
+### Talspersoner
+- En kilde, der udtaler sig **på vegne af en myndighed eller organisation**, fx en pressemedarbejder, tæller nu som **talsperson** i artikelstatistikken i stedet for som mand eller kvinde.
+- Markeringen gælder den enkelte artikel. Appen foreslår den for kilder med kildetypen Pressekontakt, titler som pressechef, kommunikationsmedarbejder og talsperson, og for funktioner som Pressetelefon og Vagtchef.
+- På artikelsiden har hver medvirkende kilde en knap: **Egne vegne** / **Talsperson**. Klik for at skifte. Feltet findes også i *Registrér anvendelse* og ved *+ Engangskilde*.
+- Køn og alder har kategorien *Talsperson (på vegne af organisation)*. Andelen af kvinder regnes kun blandt kilder, der udtaler sig på egne vegne, og nøgletallene viser antallet af talspersoner.
+- Funktioner, der medvirker i artikler, tæller nu med som talspersoner.
+- Skemaversion 10. Ældre filer opgraderes automatisk med backup først. Eksisterende anvendelser får forslaget automatisk.
+
 ## 1.12.2 – 19. december 2026
 
 - Rettet: Sletteknapper i dialoger (fx *Slet* på en SoMe-profil, *Fjern fra udvalget* og *Slet registrering*) blev vist som en rød klods uden synlig tekst. De vises nu som rød tekst uden baggrund og står til venstre, væk fra *Gem*.
