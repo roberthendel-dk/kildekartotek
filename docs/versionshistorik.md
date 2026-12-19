@@ -2,6 +2,18 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.18.0 – 19. december 2026
+
+### Artikelsamlinger
+- Artikelbanken har fået fanen **Artikelsamlinger**. En samling grupperer artikler under et **emne**, fx "Skolestruktur", eller en **sag**, fx "Sagen om havnebadet". En artikel kan ligge i flere samlinger.
+- Hver samling har sin egen side. Artiklerne står som en tidslinje opdelt i måneder. Siden viser også nøgletal, de kilder der har medvirket mest, og statistik over køn, alder, kildetyper, partier og flertal/opposition.
+- På en artikels side kan du lægge artiklen i en samling, eksisterende eller ny, og fjerne den igen.
+- På samlingens side vælger du artikler med søgning og flueben under *Tilføj artikler*.
+- Artikellisten kan filtreres på samling.
+- **Import:** Du kan lægge alle importerede artikler i en samling, også dem der allerede findes. En kolonne "Samling", "Emne" eller "Sag" i filen bruges også. Samlinger, der ikke findes, bliver oprettet.
+- En samling i papirkurven kan gendannes med alle sine artikler. Artiklerne selv bliver aldrig slettet sammen med samlingen.
+- Skemaversion 14. Ældre filer opgraderes automatisk med backup først.
+
 ## 1.17.3 – 19. december 2026
 
 - *Konstituering* viser nu totalen i parentes ved Flertal og Opposition, fx "Flertal (3)". Tallet er antal politikere i kartoteket fra gruppens partier plus placerede løsgængere. Det er ikke antal mandater.

@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.17.0 · skemaversion 13
+Kildekartotek 1.18.0 · skemaversion 14
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -319,6 +319,10 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Artikler: geografi *(skemaversion 11)*
 
 `sted` (fx Fensmark), `kommune` (rettes til navnet på listen over de 98 kommuner, fx "næstved kommune" → "Næstved") og `land` (tomt = Danmark; ellers fx Tyskland = udlandet).
+
+### Artikelsamlinger og Samlingsartikler *(skemaversion 14)*
+
+`Artikelsamlinger` (`asm_`): `navn` (unikt), `type` (`emne` eller `sag`), `beskrivelse`, `status` (`aktiv` eller `afsluttet`). `Samlingsartikler` (`asa_`): `samling_id`, `artikel_id`, `note`. En artikel kan ligge i flere samlinger, men kun én gang i hver. En samling eller artikel i papirkurven skjuler linkene uden at slette dem, så alt kommer igen ved gendannelse. Sammenfletning af artikler flytter linkene.
 
 ### Organisationer: konstituering *(skemaversion 12–13)*
 

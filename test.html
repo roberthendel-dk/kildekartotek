@@ -1155,11 +1155,11 @@ document.getElementById('app').addEventListener('load', async () => {
     fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
-    for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
+    for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 12, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 13, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|Artikelsamlinger|Samlingsartikler/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1751,6 +1751,40 @@ document.getElementById('app').addEventListener('load', async () => {
     // Kun flertal angivet: andre partier er opposition, men løsgængere skal placeres hver for sig
     K.gemFlertal(sk.id, ['Fælleslisten'], '', []);
     eq([K.flertalStatus(fatima.id), K.partiPlacering(store.hent('Organisationer', sk.id), 'Strandbylisten')], [K.FLERTAL_UKENDT, 'opposition']);
+  });
+
+  test('Artikelsamlinger: emner og sager med artikler, statistik, import og sammenfletning', async () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const demo = A.findSamling('skolestrukturen');
+    ok(demo, 'Demosamlingen mangler'); eq(A.samlingArtikler(demo.id).length, 2);
+    const s = A.gemSamling({ navn: 'Havnebadet', type: 'sag', beskrivelse: 'Lukning?' });
+    let fejl = ''; try { A.gemSamling({ navn: ' havnebadet ' }); } catch (e) { fejl = e.message; } ok(/findes allerede/.test(fejl), 'Dublet-navn blev ikke afvist');
+    const arts = store.raekker('Artikler');
+    eq(A.foejTilSamling(s.id, [arts[0].id, arts[1].id, arts[0].id]), 2);
+    eq(A.foejTilSamling(s.id, [arts[1].id]), 0, 'En artikel må kun ligge i samlingen én gang');
+    ok(A.artikelSamlinger(arts[0].id).some((x) => x.id === s.id));
+    eq(A.artikelOversigt({ samling: s.id }).length, 2);
+    const ov = A.samlinger().find((x) => x.samling.id === s.id); eq(ov.antal, 2);
+    ok(A.samlingKilder(demo.id).length > 0, 'Kilder i samlingen mangler');
+    // Artikel i papirkurven tæller ikke – og kommer igen ved gendannelse
+    A.sletArtikel(arts[1].id); eq(A.samlingArtikler(s.id).length, 1); store.gendan('Artikler', arts[1].id); eq(A.samlingArtikler(s.id).length, 2);
+    // Samling i papirkurven og gendannet med artiklerne
+    A.sletSamling(s.id); ok(!A.samlinger().some((x) => x.samling.id === s.id)); eq(A.artikelSamlinger(arts[0].id).filter((x) => x.id === s.id).length, 0);
+    store.gendan('Artikelsamlinger', s.id); eq(A.samlingArtikler(s.id).length, 2);
+    // Sammenfletning flytter samlingen
+    const ny = store.opret('Artikler', { titel: 'Dublet af artiklen', url: '' });
+    A.foejTilSamling(s.id, [ny.id]); const s2 = A.gemSamling({ navn: 'Kun dubletten' }); A.foejTilSamling(s2.id, [ny.id]);
+    A.fletArtikler(arts[0].id, ny.id);
+    eq([A.samlingArtikler(s.id).length, A.samlingArtikler(s2.id).map((x) => x.artikel.id)], [2, [arts[0].id]]);
+    A.fjernFraSamling(s2.id, arts[0].id); eq(A.samlingArtikler(s2.id).length, 0);
+    // Import: kolonne "Emne" og samling for hele importen – også artikler, der allerede findes
+    const t = { kolonner: ['Rubrik', 'URL', 'Emne'], raekker: [['Ny om havnebad', 'https://eks.example/havn-1', 'Havnebadet'], ['Endnu en', 'https://eks.example/x-2', 'Trafik'], [arts[2].titel, arts[2].url, '']] };
+    const map = A.artikelKolonner(t.kolonner); eq(map, ['titel', 'url', 'samling']);
+    const rk = A.forhaandsvisArtikler(t, map);
+    const fl = A.gemSamling({ navn: 'Fælles' });
+    const r = A.importerArtikler(rk, { samlingId: fl.id });
+    eq([r.oprettet, A.samlingArtikler(fl.id).length, A.samlingArtikler(s.id).length, !!A.findSamling('Trafik')], [2, 3, 3, true]);
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
