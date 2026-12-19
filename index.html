@@ -1009,7 +1009,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.12.0';
+KK.VERSION = '1.12.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -4696,12 +4696,13 @@ KK.kildeUI = (() => {
   }
 
   /* ── Massehandlinger ── */
+  let masseKoenBesked = '';
   function masseBjaelke(vis) {
     const ider = [...markeret]; const n = ider.length;
     const papir = visning === 'papirkurv';
     const knap = (tekst, fn, o = {}) => h('button', { class: `btn sm${o.fare ? ' fare' : ' ghost'}`, onclick: fn, 'aria-haspopup': o.menu ? 'menu' : null }, tekst, o.menu && ic('chevd'));
     const kør = async (fn, besked, { backup = false, aarsag = 'masseaendring' } = {}) => {
-      try { if (backup) await KK.backup.tag(aarsag); fn(); ui().toast(besked); markeret.clear(); ui().render(); } catch (e) { ui().fejlDialog(e); }
+      try { if (backup) await KK.backup.tag(aarsag); fn(); ui().toast(typeof besked === 'function' ? besked() : besked); markeret.clear(); ui().render(); } catch (e) { ui().fejlDialog(e); }
     };
     const stor = n >= 10;
     return h('div', { class: 'bulk', role: 'region', 'aria-label': 'Handlinger for markerede kilder' }, h('strong', null, `${n} markeret`),
@@ -4713,6 +4714,7 @@ KK.kildeUI = (() => {
         knap('Favorit', (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Tilføj til favoritter', handling: () => kør(() => K.favoritter(ider, true), 'Tilføjet til favoritter') }, { tekst: 'Fjern fra favoritter', handling: () => kør(() => K.favoritter(ider, false), 'Fjernet fra favoritter') }]), { menu: true }),
         knap('Kildetype', (e) => ui().flydendeMenu(e.currentTarget, store.raekker('Kildetyper').filter((t) => t.aktiv !== 'nej').map((t) => ({ tekst: t.navn, handling: () => kør(() => K.tilfoejType(ider, t.id), `Kildetypen ${t.navn} er tilføjet`, { backup: stor }) }))), { menu: true }),
         knap('Kilderolle', (e) => ui().flydendeMenu(e.currentTarget, store.raekker('Kilderoller').filter((t) => t.aktiv !== 'nej').map((t) => ({ tekst: t.navn, handling: () => kør(() => K.tilfoejRolle(ider, t.id), `Kilderollen ${t.navn} er tilføjet`, { backup: stor }) }))), { menu: true }),
+        knap('Køn', (e) => ui().flydendeMenu(e.currentTarget, [['kvinde', 'Kvinde'], ['mand', 'Mand'], ['andet', 'Andet'], ['', 'Ikke angivet']].map(([v, t]) => ({ tekst: t, handling: () => kør(() => { const nPers = ider.filter((id) => store.hent('Kilder', id)?.kildeart !== 'funktion').length; const n2 = K.masseSaet(ider, { koen: v }); masseKoenBesked = `${t}: ${n2} ${n2 === 1 ? 'kilde ændret' : 'kilder ændret'}${nPers - n2 > 0 ? ` (${nPers - n2} havde det allerede)` : ''}${ider.length - nPers > 0 ? ` · ${ider.length - nPers} ${ider.length - nPers === 1 ? 'funktion' : 'funktioner'} sprunget over` : ''}`; }, () => masseKoenBesked, { backup: stor }) }))), { menu: true }),
         knap('Køn og alder …', () => koenAlderPanel(ider)),
         knap('Ret felter …', () => retFelterDialog(ider, () => { markeret.clear(); ui().render(); })),
         knap('Eksportér', () => KK.udvekslingUI.eksportPanel(ider, { omfang: 'markerede kilder' })),

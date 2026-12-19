@@ -41,7 +41,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Engangskilder.** Medvirker en person kun én gang, fx et øjenvidne, så åbn artiklen i artikelbanken og tryk **+ Engangskilde**. Kilden kommer ikke i kildelisten, men tæller med i statistikken over, hvem du giver ordet. Du finder dem under visningen *Engangskilder* i kildelisten.
 
-**Masseredigering.** Tryk *Markér flere* i kildelisten, markér kilder (eller *Vælg alle*), og brug **Køn og alder …** til hurtig udfyldning række for række (tast K, M, A eller 0) eller **Ret felter …** til at sætte samme værdi på alle. I *Statistik* åbner **Udfyld …** listen over kilder, der mangler køn eller fødselsår.
+**Masseredigering.** Tryk *Markér flere* i kildelisten, markér kilder (eller *Vælg alle*), og brug **Køn** til at give dem alle samme kønsmarkering, **Køn og alder …** til hurtig udfyldning række for række (tast K, M, A eller 0) eller **Ret felter …** til at sætte samme værdi på alle. I *Statistik* åbner **Udfyld …** listen over kilder, der mangler køn eller fødselsår.
 
 **Sociale medier.** Kontaktkortets fane **SoMe** (avanceret visning) samler kildens profiler på Facebook, Instagram, X, Bluesky, TikTok, Telegram, WhatsApp, Signal m.fl. Skriv bare brugernavnet (fx @navn) eller telefonnummeret, så laver appen linket.
 

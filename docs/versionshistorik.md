@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.12.1 – 19. december 2026
+
+- Massebjælken (*Markér flere* i kildelisten) har fået knappen **Køn** med Kvinde, Mand, Andet og Ikke angivet. Ét klik giver alle markerede kilder samme kønsmarkering. Funktioner springes over, og beskeden fortæller, hvor mange der blev ændret. *Køn og alder …* og *Ret felter …* findes stadig.
+
 ## 1.12.0 – 19. december 2026
 
 ### Sociale medier (SoMe)
