@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.18.2 – 19. december 2026
+
+- Kortet *Kilderoller* er fjernet fra statistiksiden. Kilderoller kan stadig registreres på kilderne og bruges i søgning og filtre.
+
 ## 1.18.1 – 19. december 2026
 
 - Artikellisten i Artikelbanken er delt op i måneder, fx "December 2026 · 3 artikler", med de nyeste øverst. Artikler uden dato står til sidst under "Uden dato". Opdelingen følger filtrene.
