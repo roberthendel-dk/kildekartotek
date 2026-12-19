@@ -44,6 +44,8 @@ Den fælles redaktionsversion (central PHP-lagring hos Simply.com) beskrives som
 
 **B-03 · Netværk vises som liste i 1.0.** Menupunktet *Netværk* viser relationer som en filtrerbar liste med fra, relation, til, periode og verificering. Grafen bygges i en senere version, og datamodellen ændres ikke for den.
 
+**B-03a · Forbindelser i kartoteket (1.20).** *Netværk* har en ekstra visning, der viser forbindelser mellem kilder ud fra fakta, der allerede står i kartoteket: samme organisation (nuværende eller tidligere), samme nuværende udvalg, samme case og samme artikel. Visningen har en stjernetegning af én kildes forbindelser. Forbindelserne beregnes hver gang siden vises og gemmes aldrig. De står adskilt fra de dokumenterede relationer og kaldes ikke relationer. Princippet om, at appen ikke selv registrerer relationer, gælder stadig: En forbindelse bliver kun til en relation, når brugeren selv gemmer den (formularen udfyldes med fra, til og grundene, verificering *ikke verificeret*). Engangskilder og kilder i papirkurven indgår ikke.
+
 **B-04 · PDF via udskrift.** Eksportformatet "PDF / printvenlig liste" åbner et udskriftslayout og browserens udskriftsdialog. Dialogen forklarer, at man vælger "Gem som PDF".
 
 **B-05 · Ingen filer i 1.0.** Profilbilleder vises som initialer med en stabil farve afledt af ID'et. *Dokumentation* er henvisninger (titel, URL eller fysisk/digital placering, dato, note).

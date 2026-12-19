@@ -714,6 +714,24 @@ h2.rod { color: var(--danger); }
 .i.vend { transform: rotate(180deg); }
 .ob-en { display: none; }
 @media (max-width: 760px) { .ob-to { display: none; } .ob-en { display: block; } }
+.net-hoved { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.net-hoved .grow { flex: 1; min-width: 160px; }
+.net-filtre { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.net-prik { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+.net-kort { padding: 6px; margin-bottom: 16px; }
+.net-svg { display: block; width: 100%; height: auto; max-height: 460px; }
+.net-svg .net-ini { font-size: 12px; font-weight: 650; fill: var(--text); }
+.net-svg .net-midt { fill: #fff; font-size: 16px; }
+.net-svg .net-navn { font-size: 12.5px; fill: var(--text-2); }
+.net-svg .net-midt-navn { font-weight: 600; fill: var(--text); font-size: 13.5px; }
+.net-svg .net-node:hover circle, .net-svg .net-node:focus circle { fill: var(--accent-soft); }
+.net-svg .net-node:focus { outline: none; }
+.net-svg .net-node:focus-visible circle { stroke-width: 4; }
+.net-chips { padding: 4px 0 0; gap: 4px; }
+.net-chip { height: 22px; font-size: 11.5px; gap: 5px; }
+.net-r .who { min-width: 0; }
+@media (max-width: 760px) { .net-svg .net-navn { font-size: 15px; } .net-svg .net-ini { font-size: 14px; } }
+.net-svg .net-navn { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 
 /* ── Fase 5: import, eksport og dubletter ── */
 .stepper { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0 0 20px; overflow-x: auto; }
@@ -1048,7 +1066,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.19.0';
+KK.VERSION = '1.20.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3074,7 +3092,7 @@ KK.ui = (() => {
     renderSidebar(); renderTopbar(); renderBundmenu();
     const ind = $('#indhold');
     const AU = KK.arbejdeUI;
-    const side = { overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: AU.sideNetvaerk, opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
+    const side = { overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
     ind.replaceChildren(side());
     document.title = `${TITLER[rute.side]} – Kildekartotek`;
     document.querySelectorAll('[data-rul]').forEach((el) => { if (rul[el.dataset.rul] != null) el.scrollTop = rul[el.dataset.rul]; });
@@ -5240,8 +5258,12 @@ KK.kildeUI = (() => {
   }
   function fRelationer(k, rel) {
     const knap = faneKnap(k, 'Ny relation', () => KK.arbejdeUI.relationForm(null, { type: 'kilde', id: k.id }));
-    if (!rel.length) return h('div', { class: 'stak' }, knap, tom('Ingen dokumenterede relationer.'));
-    return h('div', { class: 'stak' }, knap, h('div', { class: 'card', style: { overflow: 'hidden' } }, KK.arbejdeUI.relationListe(rel, { type: 'kilde', id: k.id })));
+    const forb = KK.arbejde.forbindelser(k.id).filter((x) => !x.grunde.every((g) => g.type === 'relation'));
+    return h('div', { class: 'stak' }, knap,
+      rel.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, KK.arbejdeUI.relationListe(rel, { type: 'kilde', id: k.id })) : tom('Ingen dokumenterede relationer.'),
+      forb.length > 0 && kortSek(`Forbindelser i kartoteket (${forb.length})`, h('div', null,
+        h('p', { class: 'muted small', style: { margin: '0 16px 6px' } }, 'Kilder med samme organisation, udvalg, case eller artikel. Ikke relationer – klik på bogmærket for at registrere en som relation.'),
+        KK.arbejdeUI.forbindelsesListe(k, forb, { max: 8 })), h('a', { class: 'btn ghost sm', href: `#/netvaerk/${encodeURIComponent(k.id)}` }, ic('network'), 'Netværk')));
   }
   function fNoter(k, noter) {
     const ny = { tekst: '', grundlag: 'journalistens_observation' };
@@ -6246,6 +6268,52 @@ KK.arbejde = (() => {
     const fejl = K.valider(f); krav(!fejl.length, fejl[0]);
     return store.batch(() => { const id = K.gem(f); const r = linkArtikelTilKilde(id, { artikel_id: artikelId, kilderolle_id: d.kilderolle_id || '' }); if (d.paa_vegne) store.aendr('Kildeanvendelse', r.anvendelse.id, { paa_vegne: d.paa_vegne === 'ja' ? 'ja' : 'nej' }); return id; });
   }
+  /* ── Forbindelser i kartoteket: fælles organisation, udvalg, case og artikel ──
+     Ikke relationer: Det er fakta, der allerede står i kartoteket. Intet gemmes. */
+  const FORB = {
+    relation: { navn: 'Dokumenteret relation', vaegt: 4 },
+    organisation: { navn: 'Samme organisation', vaegt: 3 },
+    udvalg: { navn: 'Samme udvalg', vaegt: 2 },
+    case: { navn: 'Samme case', vaegt: 2 },
+    artikel: { navn: 'Samme artikel', vaegt: 1 },
+    tidligere: { navn: 'Tidligere samme organisation', vaegt: 1 },
+  };
+  /** Kontekster (hubs) med mindst to kilder: { noegle, type, id, navn, kilder: Map(kildeId → note) }. */
+  function forbindelsesKontekster() {
+    const ok = (id) => { const k = store.hent('Kilder', id); return k && !k.slettet && k.engangskilde !== 'ja'; };
+    const hubs = new Map();
+    const til = (type, id, navn, kildeId, note = '') => { if (!id || !ok(kildeId)) return; const n = `${type}:${id}`; if (!hubs.has(n)) hubs.set(n, { noegle: n, type, id, navn, kilder: new Map() }); const h = hubs.get(n); if (!h.kilder.has(kildeId) || (note && !h.kilder.get(kildeId))) h.kilder.set(kildeId, note); };
+    for (const t of store.raekker('Organisationstilknytninger')) { const o = t.organisation_id && store.hent('Organisationer', t.organisation_id); if (!o || o.slettet) continue; til(t.nuvaerende === 'nej' ? 'tidligere' : 'organisation', o.id, o.navn, t.kilde_id, t.titel || ''); }
+    for (const p of store.raekker('Udvalgsposter')) { if (p.nuvaerende === 'nej') continue; const u = store.hent('Udvalg', p.udvalg_id); if (!u || u.slettet) continue; const o = store.hent('Organisationer', u.organisation_id); til('udvalg', u.id, `${u.navn}${o ? `, ${o.navn}` : ''}`, p.kilde_id, rolleNavn(p.rolle)); }
+    for (const r of store.raekker('Casekilder')) { const c = store.hent('Cases', r.case_id); if (c && !c.slettet) til('case', c.id, c.arbejdstitel, r.kilde_id); }
+    for (const r of store.raekker('Kildeanvendelse')) {
+      if (r.case_id) { const c = store.hent('Cases', r.case_id); if (c && !c.slettet) til('case', c.id, c.arbejdstitel, r.kilde_id); }
+      if (r.artikel_id) { const a = store.hent('Artikler', r.artikel_id); if (a && !a.slettet) til('artikel', a.id, a.titel || a.url, r.kilde_id); }
+    }
+    return [...hubs.values()].filter((h) => h.kilder.size >= 2);
+  }
+  /** En kildes forbindelser: [{ kilde, styrke, grunde: [{ type, id, navn, note }] }] – stærkest først. */
+  function forbindelser(kildeId, kontekster = forbindelsesKontekster()) {
+    const m = new Map();
+    const tilfoej = (andenId, g) => { if (andenId === kildeId) return; const k = store.hent('Kilder', andenId); if (!k || k.slettet || k.engangskilde === 'ja') return; if (!m.has(andenId)) m.set(andenId, { kilde: k, styrke: 0, grunde: [] }); const e = m.get(andenId); if (e.grunde.some((x) => x.type === g.type && x.id === g.id)) return; e.grunde.push(g); e.styrke += FORB[g.type].vaegt; };
+    for (const h of kontekster) { if (!h.kilder.has(kildeId)) continue; for (const [anden, note] of h.kilder) tilfoej(anden, { type: h.type, id: h.id, navn: h.navn, note }); }
+    for (const r of store.raekker('Relationer')) {
+      if (r.fra_type !== 'kilde' || r.til_type !== 'kilde') continue;
+      const anden = r.fra_id === kildeId ? r.til_id : r.til_id === kildeId ? r.fra_id : null;
+      if (anden) tilfoej(anden, { type: 'relation', id: r.id, navn: KK.store.raekker('Kategorier').find((c) => c.liste === 'relationstype' && c.noegle === r.relationstype)?.navn || r.relationstype || 'Relation', note: '' });
+    }
+    const orden = Object.keys(FORB);
+    for (const e of m.values()) e.grunde.sort((a, b) => orden.indexOf(a.type) - orden.indexOf(b.type));
+    return [...m.values()].sort((a, b) => b.styrke - a.styrke || M.visningsnavn(a.kilde).localeCompare(M.visningsnavn(b.kilde), 'da'));
+  }
+  /** De kilder, der har flest forbindelser: [{ kilde, antal }]. */
+  function mestForbundne(max = 12, kontekster = forbindelsesKontekster()) {
+    const m = new Map();
+    for (const h of kontekster) for (const id of h.kilder.keys()) { if (!m.has(id)) m.set(id, new Set()); for (const anden of h.kilder.keys()) if (anden !== id) m.get(id).add(anden); }
+    return [...m].map(([id, s]) => ({ kilde: store.hent('Kilder', id), antal: s.size })).filter((x) => x.kilde).sort((a, b) => b.antal - a.antal || M.visningsnavn(a.kilde).localeCompare(M.visningsnavn(b.kilde), 'da')).slice(0, max);
+  }
+  /** "Samme organisation: Strandby Kommune (Borgmester / Byrådsmedlem)" som tekst til en relation. */
+  const grundTekst = (g) => `${FORB[g.type].navn}: ${g.navn}`;
   /* ── Artikelsamlinger: artikler grupperet under et emne eller en sag ── */
   const SAMLINGSTYPER = [['emne', 'Emne'], ['sag', 'Sag']];
   const samlingstype = (t) => (SAMLINGSTYPER.find(([v]) => v === t) || SAMLINGSTYPER[0])[1];
@@ -6664,7 +6732,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -7393,9 +7461,9 @@ KK.arbejdeUI = (() => {
         h('button', { class: 'icon-btn', 'aria-label': 'Handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Redigér …', handling: () => relationForm(r.id) }, { tekst: 'Slet', handling: async () => { if (await ui().bekraeft('Slet relation?', 'Relationen lægges i papirkurven.', { ja: 'Slet' })) store.slet('Relationer', r.id); } }]) }, ic('more')));
     }));
   }
-  async function relationForm(eks = null, fra = null) {
+  async function relationForm(eks = null, fra = null, forslag = {}) {
     const r = eks ? store.hent('Relationer', eks) : null;
-    const o = r ? { ...r } : { fra_type: fra?.type || '', fra_id: fra?.id || '', til_type: '', til_id: '', relationstype: kat('relationstype')[0]?.[0] || '', verificering: 'ikke_verificeret' };
+    const o = r ? { ...r } : { fra_type: fra?.type || '', fra_id: fra?.id || '', til_type: forslag.til?.type || '', til_id: forslag.til?.id || '', relationstype: kat('relationstype')[0]?.[0] || '', verificering: 'ikke_verificeret', beskrivelse: forslag.beskrivelse || '', kildehenvisning: forslag.kildehenvisning || '' };
     const fejl = h('div', { role: 'alert' });
     const part = (side) => { const boks = h('div'); const tegn = () => U.fyld(boks, h('div', { class: 'field' }, h('div', { class: 'label' }, side === 'fra' ? 'Fra' : 'Til'), h('div', { class: 'knaprk', style: { margin: 0 } },
       o[`${side}_id`] ? h('strong', null, A.objektNavn(o[`${side}_type`], o[`${side}_id`])) : h('span', { class: 'muted' }, 'Ikke valgt'),
@@ -7410,13 +7478,80 @@ KK.arbejdeUI = (() => {
     if (v) ui().toast(r ? 'Relationen er opdateret' : 'Relationen er oprettet');
   }
   let netFilter = '';
-  function sideNetvaerk() {
+  let netFane = 'relationer';
+  const netTyper = new Set(['relation', 'organisation', 'udvalg', 'case', 'artikel']);
+  const FORB_FARVE = { relation: '#d1453b', organisation: '#2f6fed', udvalg: '#8b5cf6', case: '#c27a0e', artikel: '#1f9d55', tidligere: '#8a94a3' };
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svg = (tag, attrs = {}, ...born) => { const e = document.createElementNS(SVG_NS, tag); for (const [k, v] of Object.entries(attrs)) if (v != null) e.setAttribute(k, v); for (const b of born.flat()) if (b != null && b !== false) e.append(typeof b === 'string' ? document.createTextNode(b) : b); return e; };
+  const initialer = (k) => { const d = M.visningsnavn(k).replace(/[,(].*$/, '').split(/\s+/).filter(Boolean); return ((d[0]?.[0] || '') + (d.length > 1 ? d[d.length - 1][0] : '')).toUpperCase(); };
+  const kort = (t, n) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+  /** Stjernetegning: kilden i midten, forbindelserne rundt om. Viser højst 16; resten står i listen. */
+  function egoTegning(k, liste) {
+    const W = 640; const H = 440; const cx = W / 2; const cy = H / 2; const R = 165;
+    const vis = liste.slice(0, 16);
+    const kanter = []; const noder = [];
+    vis.forEach((x, i) => {
+      const v = -Math.PI / 2 + (2 * Math.PI * i) / vis.length; const x2 = cx + R * Math.cos(v); const y2 = cy + R * 0.92 * Math.sin(v);
+      const farve = FORB_FARVE[x.grunde[0].type];
+      kanter.push(svg('line', { x1: cx, y1: cy, x2, y2, stroke: farve, 'stroke-width': (1.5 + Math.min(x.styrke, 8) * 0.45).toFixed(1), 'stroke-opacity': '0.55', 'stroke-linecap': 'round' }));
+      const under = y2 > cy + 4; const ty = under ? y2 + 34 : y2 - 26;
+      noder.push(svg('a', { href: hrefTil('netvaerk', x.kilde.id), class: 'net-node' }, svg('title', {}, `${M.visningsnavn(x.kilde)}: ${x.grunde.map(A.grundTekst).join(' · ')}`),
+        svg('circle', { cx: x2, cy: y2, r: 17, fill: 'var(--surface)', stroke: farve, 'stroke-width': 2.5 }),
+        svg('text', { x: x2, y: y2 + 4, 'text-anchor': 'middle', class: 'net-ini' }, initialer(x.kilde)),
+        svg('text', { x: x2, y: ty, 'text-anchor': 'middle', class: 'net-navn' }, kort(M.visningsnavn(x.kilde), 20))));
+    });
+    return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'net-svg', role: 'img', 'aria-label': `Netværkstegning: ${M.visningsnavn(k)} og ${vis.length} forbundne kilder. Samme oplysninger står i listen nedenfor.` },
+      kanter, svg('circle', { cx, cy, r: 30, fill: 'var(--accent)' }), svg('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', class: 'net-ini net-midt' }, initialer(k)),
+      svg('text', { x: cx, y: cy + 50, 'text-anchor': 'middle', class: 'net-navn net-midt-navn' }, kort(M.visningsnavn(k), 26)), noder);
+  }
+  const grundChip = (g) => h('span', { class: 'chip net-chip', title: g.note ? `${A.FORB[g.type].navn} · ${g.note}` : A.FORB[g.type].navn }, h('span', { class: 'net-prik', style: { background: FORB_FARVE[g.type] }, 'aria-hidden': 'true' }), g.type === 'relation' ? `Relation: ${g.navn}` : kort(g.navn, 48));
+  /** Liste over forbindelser – bruges både på netværkssiden og på kildens fane Relationer. */
+  function forbindelsesListe(k, liste, { max = Infinity } = {}) {
+    const gem = (x) => relationForm(null, { type: 'kilde', id: k.id }, { til: { type: 'kilde', id: x.kilde.id }, beskrivelse: x.grunde.filter((g) => g.type !== 'relation').map(A.grundTekst).join('; '), kildehenvisning: 'Kildekartoteket' });
+    return h('div', null, liste.slice(0, max).map((x) => h('div', { class: 'funk-raekke net-r' },
+      h('a', { class: 'lrow', href: hrefTil('kilder', x.kilde.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(x.kilde, 's'),
+        h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(x.kilde)), h('div', { class: 'sub' }, kui().undertekst(x.kilde) || '—'), h('div', { class: 'chips net-chips' }, x.grunde.slice(0, 4).map(grundChip), x.grunde.length > 4 && h('span', { class: 'muted small' }, `+${x.grunde.length - 4}`)))),
+      h('a', { class: 'icon-btn', href: hrefTil('netvaerk', x.kilde.id), title: 'Vis netværk', 'aria-label': `Vis ${M.visningsnavn(x.kilde)}s netværk` }, ic('network')),
+      !x.grunde.some((g) => g.type === 'relation') ? h('button', { class: 'icon-btn', title: 'Gem som dokumenteret relation', 'aria-label': `Gem forbindelsen til ${M.visningsnavn(x.kilde)} som relation`, onclick: () => gem(x) }, ic('bookmark')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }))),
+      liste.length > max && h('div', { class: 'tom' }, h('a', { href: hrefTil('netvaerk', k.id) }, `Se alle ${liste.length} forbindelser i Netværk`)));
+  }
+  function forbindelserSide(kildeId) {
+    const kontekster = A.forbindelsesKontekster();
+    const k = kildeId && store.hent('Kilder', kildeId);
+    const vaelg = async () => { const x = await vaelgObjekt({ titel: 'Vis netværk for …', typer: ['kilde'] }); if (x) ui().gaaTil('netvaerk', x.id); };
+    const forklaring = h('div', { class: 'hint', style: { margin: '0 0 14px' } }, ic('info'), ' Forbindelserne kommer fra det, der allerede står i kartoteket: samme organisation, udvalg, case eller artikel. De er ikke relationer og gemmes ikke. Klik på bogmærket for selv at registrere en forbindelse som dokumenteret relation.');
+    if (!k || k.slettet) {
+      const top = A.mestForbundne(15, kontekster);
+      return h('div', null, forklaring,
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: vaelg }, ic('search'), 'Vælg kilde')),
+        top.length ? kui().kortSek('Kilder med flest forbindelser', h('div', null, top.map(({ kilde, antal }) => h('a', { class: 'lrow', href: hrefTil('netvaerk', kilde.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(kilde, 's'),
+          h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(kilde)), h('div', { class: 'sub' }, kui().undertekst(kilde) || '—')), h('div', { class: 'meta muted small tnum' }, `${antal} ${antal === 1 ? 'forbindelse' : 'forbindelser'}`)))))
+          : tom('Ingen forbindelser endnu. De opstår, når to kilder har samme organisation, udvalg, case eller artikel.'));
+    }
+    const alle = A.forbindelser(k.id, kontekster);
+    const liste = alle.map((x) => ({ ...x, grunde: x.grunde.filter((g) => netTyper.has(g.type === 'tidligere' ? 'organisation' : g.type)) })).filter((x) => x.grunde.length);
+    const antal = (t) => alle.filter((x) => x.grunde.some((g) => (g.type === 'tidligere' ? 'organisation' : g.type) === t)).length;
+    return h('div', null, forklaring,
+      h('div', { class: 'net-hoved' }, ui().avatar(k, 'm'), h('div', { class: 'grow' }, h('h2', { style: { margin: 0 } }, M.visningsnavn(k)), h('div', { class: 'muted small' }, kui().undertekst(k) || '')),
+        h('a', { class: 'btn sm', href: hrefTil('kilder', k.id) }, 'Kontaktkort'), h('button', { class: 'btn sm', onclick: vaelg }, 'Vælg anden kilde')),
+      h('div', { class: 'net-filtre', role: 'group', 'aria-label': 'Vis forbindelser via' }, [['relation', 'Relationer'], ['organisation', 'Organisation'], ['udvalg', 'Udvalg'], ['case', 'Case'], ['artikel', 'Artikel']].map(([t, n]) => h('button', { class: `chip${netTyper.has(t) ? ' active' : ''}`, 'aria-pressed': String(netTyper.has(t)), onclick: () => { if (netTyper.has(t)) netTyper.delete(t); else netTyper.add(t); ui().render(); } },
+        h('span', { class: 'net-prik', style: { background: FORB_FARVE[t] }, 'aria-hidden': 'true' }), `${n} (${antal(t)})`))),
+      liste.length ? [h('div', { class: 'card net-kort' }, egoTegning(k, liste), liste.length > 16 && h('div', { class: 'muted small', style: { textAlign: 'center', padding: '0 0 10px' } }, `Tegningen viser de 16 stærkeste af ${liste.length} forbindelser.`)),
+        kui().kortSek(`Forbindelser (${liste.length})`, forbindelsesListe(k, liste))]
+        : tom(alle.length ? 'Ingen forbindelser med de valgte filtre.' : `${M.visningsnavn(k)} har ingen forbindelser i kartoteket endnu.`));
+  }
+  function sideNetvaerk(rute = {}) {
+    if (rute.id) netFane = 'forbindelser';
+    const fane = h('div', { class: 'seg', role: 'group', 'aria-label': 'Visning', style: { marginBottom: '14px' } }, [['relationer', `Dokumenterede relationer (${store.raekker('Relationer').length})`], ['forbindelser', 'Forbindelser i kartoteket']].map(([v, t]) => h('button', { class: netFane === v ? 'on' : '', 'aria-pressed': String(netFane === v), onclick: () => { netFane = v; if (v === 'relationer' && rute.id) ui().gaaTil('netvaerk'); else ui().render(); } }, t)));
+    if (netFane === 'forbindelser') return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Netværk'), h('p', { class: 'lead' }, 'Hvem hænger sammen med hvem – ud fra det, der allerede står i kartoteket.'))), fane, forbindelserSide(rute.id));
     let rel = store.raekker('Relationer');
     if (netFilter) rel = rel.filter((r) => r.verificering === netFilter);
     rel.sort((a, b) => A.objektNavn(a.fra_type, a.fra_id).localeCompare(A.objektNavn(b.fra_type, b.fra_id), 'da'));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Netværk'), h('p', { class: 'lead' }, 'Dokumenterede forbindelser mellem kilder, organisationer og cases.')),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => relationForm() }, ic('plus'), 'Ny relation'))),
+      fane,
       h('div', { class: 'knaprk' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'Verificering' }, [['', 'Alle'], ['verificeret', 'Verificerede'], ['ikke_verificeret', 'Ikke verificerede'], ['tvivlsom', 'Tvivlsomme']].map(([v, t]) => h('button', { class: netFilter === v ? 'on' : '', 'aria-pressed': String(netFilter === v), onclick: () => { netFilter = v; ui().render(); } }, t)))),
       rel.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, relationListe(rel)) : tom('Ingen relationer registreret.'));
   }
@@ -7661,7 +7796,7 @@ KK.arbejdeUI = (() => {
 
   return {
     vaelgObjekt, registrerKontakt, registrerAnvendelse, registrerMenu, artikelDialog, linkArtikelCase, linkArtikelKilde, retArtikel, artikelRaekke, opfoelgningForm, downloadIcs, opfRaekke, fOpfoelgningerFor,
-    sideCases, caseEditor, knytTilCase, knytTilOrganisation, opdelGrupper, sideOrganisationer, orgEditor, relationForm, relationListe, sideNetvaerk, sideOpfoelgninger,
+    sideCases, caseEditor, knytTilCase, knytTilOrganisation, opdelGrupper, sideOrganisationer, orgEditor, relationForm, relationListe, sideNetvaerk, forbindelsesListe, sideOpfoelgninger,
     sideIndbakke, sideHistorik, huskVist, sidstViste, overblik, tilpasOverblik, valgteModuler, aktivitet,
     get indbakkeFane() { return indbakkeFane; }, set indbakkeFane(v) { indbakkeFane = v; },
   };

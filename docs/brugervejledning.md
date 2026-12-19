@@ -33,6 +33,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
+**Netværk.** Under *Netværk → Forbindelser i kartoteket* kan du se, hvem en kilde hænger sammen med via samme organisation, udvalg, case eller artikel. Klik på bogmærket for at gemme en forbindelse som dokumenteret relation.
+
 **Overblikket.** Klik *Tilpas* på forsiden for at vælge moduler og deres rækkefølge. Træk i ⋮⋮ eller brug pilene.
 
 **Artikelsamlinger.** I Artikelbanken skifter du til *Artikelsamlinger* og klikker *Ny samling*. Vælg, om det er et emne eller en sag. Artikler lægger du i samlingen fra samlingens side (*Tilføj artikler*), fra artiklens side (*Læg i samling*) eller ved import. Samlingens side viser artiklerne som en tidslinje og statistik over kilderne.

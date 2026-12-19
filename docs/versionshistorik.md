@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.20.0 – 19. december 2026
+
+### Forbindelser i kartoteket
+- *Netværk* har fået visningen **Forbindelser i kartoteket**. Den kobler kilder, der allerede hænger sammen i kartoteket: samme organisation, samme udvalg, samme case og samme artikel. Dokumenterede relationer mellem kilderne indgår også.
+- Uden en valgt kilde vises de kilder, der har flest forbindelser. Vælger du en kilde, vises en **stjernetegning** med kilden i midten og de 16 stærkeste forbindelser rundt om. Under den står en liste over alle forbindelser med grundene, fx "Strandby Kommune" og "Økonomiudvalget". Klikker du på en person i tegningen, bliver vedkommende midtpunkt.
+- Du kan filtrere på typen af forbindelse: relation, organisation, udvalg, case eller artikel.
+- **Bogmærket** ved en forbindelse åbner *Ny relation* med begge kilder og grundene udfyldt. Så kan du selv registrere forbindelsen som en dokumenteret relation.
+- Kildens fane *Relationer* (under Avanceret) viser også de vigtigste forbindelser og har et link til netværket.
+- Forbindelserne gemmes ikke og er ikke relationer (beslutning B-03a). Engangskilder og kilder i papirkurven indgår ikke.
+
 ## 1.19.0 – 19. december 2026
 
 - **Tilpas overblikket** kan nu også bestemme rækkefølgen af modulerne. Træk i ⋮⋮ eller brug pilene op og ned. Genveje og nøgletal står fast øverst.
