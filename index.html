@@ -651,7 +651,9 @@ button.chip.active { cursor: pointer; font: inherit; font-size: 12.5px; border: 
 .stak-s { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
 .fane-top { display: flex; justify-content: flex-end; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.btn.fare.ghost { color: var(--danger); }
+.btn.fare.ghost { background: transparent; border-color: transparent; color: var(--danger); }
+.btn.fare.ghost:hover { background: var(--danger-soft); border-color: transparent; }
+.dlg-f .btn.fare.ghost, .sheet-foot .btn.fare.ghost { margin-right: auto; }
 .tag.hoej { background: var(--danger-soft); color: var(--danger); margin-left: 6px; }
 .p-tools .registrer { white-space: nowrap; }
 h2.rod { color: var(--danger); }
@@ -1009,7 +1011,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.12.1';
+KK.VERSION = '1.12.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -4978,7 +4980,7 @@ KK.kildeUI = (() => {
   async function someDialog(k, c = null) {
     const tjenester = store.raekker('Kategorier').filter((x) => x.liste === 'kontaktkategori' && x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0));
     const o = { undertype: c?.undertype || tjenester[0]?.noegle || '', vaerdi: c?.vaerdi || '', betegnelse: c?.betegnelse || '', privat: c ? (c.tilknytning === 'privat' ? 'ja' : 'nej') : '' };
-    const hjaelp = h('div', { class: 'hint' }); const fejl = h('div', { role: 'alert' });
+    const hjaelp = h('div', { class: 'hint', style: { margin: '-2px 0 12px' } }); const fejl = h('div', { role: 'alert' });
     const vis = () => { const t = K.someTjeneste({ undertype: o.undertype }).type; hjaelp.textContent = ['whatsapp', 'signal'].includes(t) ? 'Skriv telefonnummeret, fx 20 30 40 50 eller +45 20 30 40 50.' : t === 'telegram' ? 'Skriv brugernavn (@navn) eller telefonnummer.' : t === 'mastodon' ? 'Skriv @navn@server, fx @lene@mastodon.social.' : 'Skriv brugernavnet (@navn) eller indsæt adressen til profilen.'; if (o.privat === '' || !c) { o.privat = t === 'facebook' ? 'ja' : 'nej'; privCb.checked = o.privat === 'ja'; } };
     const privCb = h('input', { type: 'checkbox', checked: o.privat === 'ja', onchange: (e) => { o.privat = e.target.checked ? 'ja' : 'nej'; } });
     vis();

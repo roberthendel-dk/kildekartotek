@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.12.2 – 19. december 2026
+
+- Rettet: Sletteknapper i dialoger (fx *Slet* på en SoMe-profil, *Fjern fra udvalget* og *Slet registrering*) blev vist som en rød klods uden synlig tekst. De vises nu som rød tekst uden baggrund og står til venstre, væk fra *Gem*.
+
 ## 1.12.1 – 19. december 2026
 
 - Massebjælken (*Markér flere* i kildelisten) har fået knappen **Køn** med Kvinde, Mand, Andet og Ikke angivet. Ét klik giver alle markerede kilder samme kønsmarkering. Funktioner springes over, og beskeden fortæller, hvor mange der blev ændret. *Køn og alder …* og *Ret felter …* findes stadig.
