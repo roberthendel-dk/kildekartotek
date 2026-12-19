@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 7, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 8, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -1536,6 +1536,25 @@ document.getElementById('app').addEventListener('load', async () => {
     const fk = K.tomForm(); fk.felter.kildeart = 'funktion'; fk.felter.funktion = 'Vagtchef'; fk.felter.foedselsaar = '1990';
     fk.tilknytninger.push(K.nyTilknytning({ organisation_tekst: 'Strandby Kommune', primaer: 'ja' }));
     const fid = K.gem(fk); eq(store.hent('Kilder', fid).foedselsaar || '', '');
+  });
+
+  test('Sociale medier: tjenester, links ud fra brugernavn eller nummer, og migrering af Facebook', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const kat = (navn) => store.raekker('Kategorier').find((x) => x.liste === 'kontaktkategori' && x.navn === navn)?.noegle;
+    for (const n of ['Facebook (privat)', 'Facebook (side)', 'Instagram', 'X', 'Bluesky', 'TikTok', 'Telegram', 'WhatsApp', 'Signal']) ok(kat(n), `Tjenesten ${n} mangler`);
+    const l = (navn, vaerdi) => K.someLink({ kanal: 'social', undertype: kat(navn), vaerdi });
+    eq([l('Instagram', '@lene.s').url, l('X', 'lene').url, l('Bluesky', '@lene').url, l('Bluesky', 'lene.dk').url, l('TikTok', 'lene').url, l('Telegram', '@lene').url, l('Telegram', '20 30 40 50').url, l('WhatsApp', '20 30 40 50').url, l('Signal', '+45 20 30 40 50').url, l('Facebook (side)', 'strandbyhavn').url, l('Facebook (privat)', 'https://www.facebook.com/lene.s').url],
+      ['https://www.instagram.com/lene.s', 'https://x.com/lene', 'https://bsky.app/profile/lene.bsky.social', 'https://bsky.app/profile/lene.dk', 'https://www.tiktok.com/@lene', 'https://t.me/lene', 'https://t.me/+4520304050', 'https://wa.me/4520304050', 'https://signal.me/#p/+4520304050', 'https://www.facebook.com/strandbyhavn', 'https://www.facebook.com/lene.s']);
+    eq([l('WhatsApp', 'lene').url, l('Instagram', 'lene <script>').url, l('Instagram', 'javascript:alert(1)').url], ['', '', ''], 'Usikre eller ugyldige værdier gav et link');
+    eq(K.someTjeneste({ undertype: kat('Facebook (side)') }).type, 'facebook_side');
+    // Migrering: en ældre fil med "Facebook" og uden Telegram
+    const d = { ark: { Kategorier: { raekker: [{ id: 'k1', liste: 'kontaktkategori', noegle: 'facebook', navn: 'Facebook', sortering: '2' }, { id: 'k2', liste: 'kontaktkategori', noegle: 'linkedin', navn: 'LinkedIn', sortering: '1' }], indeks: new Map() } } };
+    KK.migrering.MIGRERINGER.find((m) => m.fra === 8).koer(d);
+    const r = d.ark.Kategorier.raekker;
+    eq(r.find((x) => x.id === 'k1').navn, 'Facebook (privat)'); eq(r.find((x) => x.id === 'k1').noegle, 'facebook', 'Nøglen blev ændret');
+    ok(r.some((x) => x.navn === 'Facebook (side)') && r.some((x) => x.navn === 'Telegram'), 'Nye tjenester blev ikke tilføjet');
+    ok(+r.find((x) => x.id === 'k1').sortering < +r.find((x) => x.id === 'k2').sortering, 'Rækkefølgen blev ikke opdateret');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

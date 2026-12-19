@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.12.0 – 19. december 2026
+
+### Sociale medier (SoMe)
+- Ny fane **SoMe** på kontaktkortet (avanceret visning) med kildens profiler, sorteret efter tjeneste. **Tilføj profil** har en hjælpetekst, der passer til tjenesten, og hver profil kan kopieres, rettes og slettes.
+- Tjenester: **Facebook (privat)**, **Facebook (side)**, **Instagram**, **X**, **Bluesky**, **TikTok**, **Telegram**, **WhatsApp** og **Signal**, plus LinkedIn, Threads og Mastodon. Listen kan tilpasses under *Indstillinger → Kategorier*.
+- Links laves ud fra det, du skriver: "@navn" bliver til profilens adresse (fx instagram.com/navn, x.com/navn, bsky.app/profile/navn.bsky.social, tiktok.com/@navn, t.me/navn). Et telefonnummer giver et link til WhatsApp (wa.me), Signal eller Telegram, og danske numre får +45. Du kan også indsætte hele adressen. Ugyldige værdier giver ingen link.
+- Facebook (privat) markeres som privat og eksporteres derfor ikke som standard. Samme profil kan ikke tilføjes to gange.
+- Eksisterende filer: "Facebook" omdøbes til "Facebook (privat)" (eksisterende profiler følger med), og Facebook (side) og Telegram tilføjes. Skemaversion 9 med automatisk backup først.
+
 ## 1.11.0 – 19. december 2026
 
 ### Fuld fødselsdato

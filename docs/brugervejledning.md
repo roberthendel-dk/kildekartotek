@@ -43,6 +43,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Masseredigering.** Tryk *Markér flere* i kildelisten, markér kilder (eller *Vælg alle*), og brug **Køn og alder …** til hurtig udfyldning række for række (tast K, M, A eller 0) eller **Ret felter …** til at sætte samme værdi på alle. I *Statistik* åbner **Udfyld …** listen over kilder, der mangler køn eller fødselsår.
 
+**Sociale medier.** Kontaktkortets fane **SoMe** (avanceret visning) samler kildens profiler på Facebook, Instagram, X, Bluesky, TikTok, Telegram, WhatsApp, Signal m.fl. Skriv bare brugernavnet (fx @navn) eller telefonnummeret, så laver appen linket.
+
 **Køn og alder.** Under *Redigér → Diverse* kan du angive køn og fødselsdato eller -år. Med fuld dato vises alderen præcist, og runde fødselsdage kommer på *Overblik*. Det bruges i **Statistik**, hvor du kan se fordelingen på køn og alder blandt de kilder, du har brugt. Med filtrene *Køn* og *Alder → Ikke angivet* finder du de kilder, der mangler oplysningerne.
 
 **Publicerede artikler.** På en case: **Link til artikel** under *Publiceret*. På en kilde: **Registrér → Link til publiceret artikel …**. Indsæt adressen fra browseren, og skriv titel og dato. Mediet foreslås, hvis du har brugt samme avis før. Sætter du samme link ind igen, genbruges artiklen, så den samme artikel kan hænge på både casen og de medvirkende kilder.

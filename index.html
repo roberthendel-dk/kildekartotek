@@ -975,6 +975,15 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .imp-tag.info { background: var(--accent-soft); color: var(--accent-text); }
 .imp-tag.advarsel { background: var(--warn-soft); color: var(--warn); }
 .imp-tag.fejl { background: var(--danger-soft, var(--warn-soft)); color: var(--danger, var(--warn)); }
+.some-r { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); }
+.some-r:first-child { border-top: 0; }
+.some-r .who { flex: 1; min-width: 0; }
+.some-r .who .name { display: block; font-weight: 560; overflow-wrap: anywhere; }
+.some-r a.name { color: var(--accent-text); text-decoration: none; }
+.some-r a.name:hover { text-decoration: underline; }
+.some-r .who .sub { font-size: 12.5px; color: var(--text-3); }
+.some-tag { flex: none; min-width: 112px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 7px; background: var(--surface-2); color: var(--text-2); text-align: center; }
+@media (max-width: 600px) { .some-tag { min-width: 0; } }
 </style>
 </head>
 <body>
@@ -1000,7 +1009,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.11.0';
+KK.VERSION = '1.12.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1188,7 +1197,7 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 8;
+  const SKEMAVERSION = 9;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
@@ -1301,7 +1310,7 @@ KK.skema = (() => {
     organisationstype: ['Kommune', 'Region', 'Myndighed', 'Virksomhed', 'Universitet', 'Institution', 'Forening', 'Politisk parti', 'Fagforening', 'Medie', 'Anden'],
     relationstype: ['Ansat hos', 'Tidligere ansat hos', 'Medlem af', 'Formand for', 'Bestyrelsesmedlem i', 'Anbefalet af', 'Pressemedarbejder for', 'Kontaktperson for', 'Tilknyttet case'],
     interviewform: ['Telefon', 'Fysisk', 'Video', 'E-mail', 'Skriftligt', 'Andet'],
-    kontaktkategori: ['LinkedIn', 'Facebook', 'Instagram', 'X', 'Bluesky', 'Threads', 'Mastodon', 'TikTok', 'Signal', 'WhatsApp'],
+    kontaktkategori: ['Facebook (privat)', 'Facebook (side)', 'Instagram', 'X', 'Bluesky', 'TikTok', 'Telegram', 'WhatsApp', 'Signal', 'LinkedIn', 'Threads', 'Mastodon'],
     funktion: ['Vagtchef', 'Døgnvagt', 'Pressetelefon', 'Presseafdeling', 'Kommunikationsafdeling', 'Aktindsigt', 'Hovedpostkasse', 'Hovednummer', 'Omstilling', 'Sekretariat', 'Borgerservice', 'Kundeservice', 'Redaktion', 'Vagthavende'],
     indbakketype: ['Læsertip', 'Potentiel kilde', 'Interessant person', 'Kontaktoplysninger', 'Signatur', 'Henvisning', 'Link', 'Mulig case'],
   };
@@ -2031,6 +2040,20 @@ KK.migrering = (() => {
       fra: 7, beskrivelse: 'Fuld fødselsdato på kilder (version 1.11)',
       nyeKolonner: { Kilder: ['foedselsdato'] },
       koer() { /* Kolonnen tilføjes tom. Fødselsåret bevares. */ },
+    },
+    {
+      fra: 8, beskrivelse: 'Sociale medier: Facebook (privat/side) og Telegram (version 1.12)',
+      koer(d) {
+        // Facebook omdøbes til "Facebook (privat)" (nøglen bevares, så eksisterende profiler følger med). Nye tjenester tilføjes, og rækkefølgen opdateres.
+        const U = KK.util; const t = U.nu(); const a = d.ark.Kategorier; if (!a) return;
+        const liste = a.raekker.filter((r) => r.liste === 'kontaktkategori');
+        const fb = liste.find((r) => r.noegle === 'facebook' || U.normaliser(r.navn) === 'facebook');
+        if (fb) { fb.navn = 'Facebook (privat)'; fb.aendret = t; }
+        const findes = (n) => liste.some((r) => U.normaliser(r.navn) === U.normaliser(n));
+        for (const n of ['Facebook (side)', 'Telegram']) if (!findes(n)) { const r = { id: 'kat_' + U.ulid(), oprettet: t, aendret: t, version: '1', liste: 'kontaktkategori', noegle: U.slug(n), navn: n, aktiv: 'ja', sortering: '99' }; a.raekker.push(r); a.indeks.set(r.id, r); liste.push(r); }
+        const orden = KK.skema.KATEGORIER.kontaktkategori.map((n) => U.normaliser(n));
+        for (const r of liste) { const i = orden.indexOf(U.normaliser(r.navn)); if (i >= 0) { r.sortering = String(i + 1); r.aendret = t; } }
+      },
     },
   ];
   /** Fjerner bemærkninger om kolonner, som en kommende migrering selv tilføjer. */
@@ -3641,6 +3664,38 @@ KK.kilder = (() => {
     }
     return '';
   }
+  /* ── Sociale medier: link ud fra brugernavn, profil-adresse eller nummer ── */
+  /** Hvilken tjeneste er en social kontakt? Ud fra kategoriens nøgle og navn. */
+  function someTjeneste(c) {
+    const kat = store.raekker('Kategorier').find((x) => x.liste === 'kontaktkategori' && x.noegle === c.undertype);
+    const t = U.normaliser(`${c.undertype || ''} ${kat?.navn || ''}`);
+    const type = /facebook.*side|fb.*side/.test(t) ? 'facebook_side' : /facebook|fb\b/.test(t) ? 'facebook' : /instagram/.test(t) ? 'instagram' : /\bx\b|twitter/.test(t) ? 'x' : /bluesky|bsky/.test(t) ? 'bluesky' : /tiktok/.test(t) ? 'tiktok'
+      : /telegram/.test(t) ? 'telegram' : /whatsapp/.test(t) ? 'whatsapp' : /signal/.test(t) ? 'signal' : /linkedin/.test(t) ? 'linkedin' : /threads/.test(t) ? 'threads' : /mastodon/.test(t) ? 'mastodon' : 'andet';
+    return { type, navn: kat?.navn || c.undertype || 'Socialt medie' };
+  }
+  /** { url, tekst } for en social kontakt. url er '' hvis der ikke kan laves et sikkert link. */
+  function someLink(c) {
+    const v = String(c.vaerdi || '').trim(); const { type } = someTjeneste(c);
+    if (/^https?:\/\/[^\s]+$/i.test(v)) return { url: v, tekst: v.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') };
+    if (/^[\w-]+(\.[\w-]+)+\/\S+$/.test(v) && !/^\+?[\d\s-]+$/.test(v)) return { url: `https://${v}`, tekst: v.replace(/^www\./i, '') };
+    const h = v.replace(/^@/, '');
+    const tlf = () => { let d = v.replace(/[^\d+]/g, ''); if (/^00/.test(d)) d = `+${d.slice(2)}`; if (/^\d{8}$/.test(d)) d = `+45${d}`; return /^\+\d{8,15}$/.test(d) ? d : ''; };
+    const ok = /^[\w.\-]+$/.test(h);
+    switch (type) {
+      case 'facebook': case 'facebook_side': return { url: ok ? `https://www.facebook.com/${h}` : '', tekst: v };
+      case 'instagram': return { url: ok ? `https://www.instagram.com/${h}` : '', tekst: ok ? `@${h}` : v };
+      case 'x': return { url: ok ? `https://x.com/${h}` : '', tekst: ok ? `@${h}` : v };
+      case 'bluesky': return { url: ok ? `https://bsky.app/profile/${h.includes('.') ? h : `${h}.bsky.social`}` : '', tekst: ok ? `@${h.includes('.') ? h : `${h}.bsky.social`}` : v };
+      case 'tiktok': return { url: ok ? `https://www.tiktok.com/@${h}` : '', tekst: ok ? `@${h}` : v };
+      case 'threads': return { url: ok ? `https://www.threads.net/@${h}` : '', tekst: ok ? `@${h}` : v };
+      case 'telegram': { const n = tlf(); if (n && /^\+?[\d\s-]+$/.test(v)) return { url: `https://t.me/${n}`, tekst: v }; return { url: ok ? `https://t.me/${h}` : '', tekst: ok ? `@${h}` : v }; }
+      case 'whatsapp': { const n = tlf(); return { url: n ? `https://wa.me/${n.slice(1)}` : '', tekst: v }; }
+      case 'signal': { const n = tlf(); return { url: n ? `https://signal.me/#p/${n}` : '', tekst: v }; }
+      case 'linkedin': return { url: ok ? `https://www.linkedin.com/in/${h}` : '', tekst: v };
+      case 'mastodon': { const m = v.match(/^@?([\w.]+)@([\w.-]+\.[a-z]{2,})$/i); return { url: m ? `https://${m[2]}/@${m[1]}` : '', tekst: m ? `@${m[1]}@${m[2]}` : v }; }
+      default: return { url: '', tekst: v };
+    }
+  }
   /** Engangskilde: fx et øjenvidne, der kun bruges én gang. Vises ikke i kildelisten, men tæller med i statistikken over anvendte kilder. */
   const erEngang = (k) => k?.engangskilde === 'ja';
   /* ── Køn og alder (til statistik over kildernes sammensætning) ── */
@@ -3964,7 +4019,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -4738,7 +4793,8 @@ KK.kildeUI = (() => {
     let vaerdi;
     if (c.kanal === 'telefon') { const kk = store.hent('Kilder', c.objekt_id); vaerdi = h('a', { href: `tel:${M.telLink(c)}`, class: 'tnum', onclick: c.objekt_type === 'kilde' && kk ? ringVagt(kk, `tel:${M.telLink(c)}`) : null }, c.vaerdi); }
     else if (c.kanal === 'email') vaerdi = h('a', { href: `mailto:${c.vaerdi}` }, c.vaerdi);
-    else if (c.kanal === 'web' || c.kanal === 'social') { const url = /^https?:\/\//i.test(c.vaerdi) ? c.vaerdi : `https://${c.vaerdi}`; vaerdi = /^https?:\/\/[^\s]+$/i.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, c.vaerdi) : h('span', null, c.vaerdi); }
+    else if (c.kanal === 'social') { const l = K.someLink(c); vaerdi = l.url ? h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst) : h('span', null, l.tekst); }
+    else if (c.kanal === 'web') { const url = /^https?:\/\//i.test(c.vaerdi) ? c.vaerdi : `https://${c.vaerdi}`; vaerdi = /^https?:\/\/[^\s]+$/i.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, c.vaerdi) : h('span', null, c.vaerdi); }
     else if (c.kanal === 'adresse') vaerdi = h('span', null, [c.adresse_gade, [c.adresse_postnr, c.adresse_by].filter(Boolean).join(' '), c.adresse_land].filter(Boolean).join(', ') || c.vaerdi);
     else vaerdi = h('span', null, c.vaerdi);
     const kopiTekst = c.kanal === 'adresse' ? vaerdi.textContent : c.vaerdi;
@@ -4806,8 +4862,10 @@ KK.kildeUI = (() => {
     const noter = store.raekker('Noter').filter((r) => r.objekt_type === 'kilde' && r.objekt_id === k.id);
     const dok = store.raekker('Dokumentation').filter((r) => r.objekt_type === 'kilde' && r.objekt_id === k.id);
     const jp = store.raekker('JournalistiskeProfiler').filter((r) => r.kilde_id === k.id);
+    const some = K.kontakter(k.id).filter((c) => c.kanal === 'social');
     const FANER = [
       ['overblik', 'Overblik', null, () => fOverblik(k)],
+      ['some', 'SoMe', some.length, () => fSome(k, some)],
       ['profil', 'Journalistisk profil', jp.length, () => fProfil(k, jp)],
       ['anvendelse', 'Anvendelse', anv.length, () => fAnvendelse(k, anv)],
       ['kontaktlog', 'Kontaktlog', kh.length, () => fKontaktlog(k, kh)],
@@ -4898,6 +4956,43 @@ KK.kildeUI = (() => {
         (r.artikel_id || r.artikel_url) && h('div', { class: 'small' }, (() => { const a = store.hent('Artikler', r.artikel_id); const u = a?.url || r.artikel_url; return /^https?:\/\/[^\s]+$/i.test(u || '') ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, a?.titel || u) : a?.titel || ''; })()),
         (r.aftale_anonymitet === 'ja' || r.aftale_citat === 'ja' || r.aftale_baggrund === 'ja') && h('div', { class: 'mini adv blok' }, 'Aftale for netop denne historie: ', [r.aftale_anonymitet === 'ja' && 'anonymitet', r.aftale_citat === 'ja' && 'citatgodkendelse', r.aftale_baggrund === 'ja' && 'kun baggrund'].filter(Boolean).join(', '))),
       !k.slettet && redigerKnap(() => KK.arbejdeUI.registrerAnvendelse(k.id, r.id), 'anvendelse')))));
+  }
+  /** Fanen SoMe: profiler på sociale medier og beskedtjenester – med link og hurtig tilføjelse. */
+  function fSome(k, some) {
+    const tjenester = store.raekker('Kategorier').filter((x) => x.liste === 'kontaktkategori' && x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0));
+    const orden = new Map(tjenester.map((t, i) => [t.noegle, i]));
+    const liste = [...some].sort((a, b) => (orden.get(a.undertype) ?? 99) - (orden.get(b.undertype) ?? 99));
+    const knap = !k.slettet && h('div', { class: 'fane-top' }, h('button', { class: 'btn sm', onclick: () => someDialog(k) }, ic('plus'), 'Tilføj profil'));
+    if (!liste.length) return h('div', { class: 'stak' }, knap, tom('Ingen profiler på sociale medier endnu. Tilføj fx Facebook, Instagram, X, Bluesky, TikTok, Telegram, WhatsApp eller Signal.'));
+    return h('div', { class: 'stak' }, knap, h('div', { class: 'card', style: { overflow: 'hidden' } }, liste.map((c) => {
+      const t = K.someTjeneste(c); const l = K.someLink(c);
+      return h('div', { class: 'some-r' }, h('span', { class: `some-tag s-${t.type}` }, t.navn),
+        h('div', { class: 'who' }, l.url ? h('a', { class: 'name', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.tekst, h('span', { class: 'vh' }, ' (åbner i nyt vindue)')) : h('div', { class: 'name' }, l.tekst),
+          (c.betegnelse || c.tilknytning === 'privat') && h('div', { class: 'sub' }, [c.betegnelse, c.tilknytning === 'privat' && 'Privat'].filter(Boolean).join(' · '))),
+        h('button', { class: 'icon-btn', title: 'Kopiér', 'aria-label': `Kopiér ${t.navn}-profil`, onclick: () => { navigator.clipboard?.writeText(c.vaerdi).then(() => ui().toast('Kopieret')).catch(() => {}); } }, ic('copy')),
+        !k.slettet && h('button', { class: 'icon-btn', title: 'Ret', 'aria-label': `Ret ${t.navn}-profil`, onclick: () => someDialog(k, c) }, ic('pencil')));
+    })));
+  }
+  async function someDialog(k, c = null) {
+    const tjenester = store.raekker('Kategorier').filter((x) => x.liste === 'kontaktkategori' && x.aktiv !== 'nej').sort((a, b) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0));
+    const o = { undertype: c?.undertype || tjenester[0]?.noegle || '', vaerdi: c?.vaerdi || '', betegnelse: c?.betegnelse || '', privat: c ? (c.tilknytning === 'privat' ? 'ja' : 'nej') : '' };
+    const hjaelp = h('div', { class: 'hint' }); const fejl = h('div', { role: 'alert' });
+    const vis = () => { const t = K.someTjeneste({ undertype: o.undertype }).type; hjaelp.textContent = ['whatsapp', 'signal'].includes(t) ? 'Skriv telefonnummeret, fx 20 30 40 50 eller +45 20 30 40 50.' : t === 'telegram' ? 'Skriv brugernavn (@navn) eller telefonnummer.' : t === 'mastodon' ? 'Skriv @navn@server, fx @lene@mastodon.social.' : 'Skriv brugernavnet (@navn) eller indsæt adressen til profilen.'; if (o.privat === '' || !c) { o.privat = t === 'facebook' ? 'ja' : 'nej'; privCb.checked = o.privat === 'ja'; } };
+    const privCb = h('input', { type: 'checkbox', checked: o.privat === 'ja', onchange: (e) => { o.privat = e.target.checked ? 'ja' : 'nej'; } });
+    vis();
+    let res = null;
+    const v = await ui().dialog({ titel: c ? 'Ret profil' : `Ny profil for ${M.visningsnavn(k)}`, indhold: h('div', null, fejl,
+      felt('Tjeneste', sel(o, 'undertype', tjenester.map((t) => [t.noegle, t.navn]), { efter: vis })),
+      felt('Brugernavn, adresse eller nummer', inp(o, 'vaerdi', { id: 'some-vaerdi', placeholder: '@navn' })), hjaelp,
+      felt('Betegnelse', inp(o, 'betegnelse', { placeholder: 'Valgfri – fx Privat konto, Kampagneside' })),
+      h('label', { class: 'check', style: { margin: '4px 0 0' } }, privCb, 'Privat (eksporteres ikke som standard)')),
+    knapper: [c && { tekst: 'Slet', vaerdi: 'slet', ghost: true, fare: true }, { tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: c ? 'Gem' : 'Tilføj', primaer: true, vaerdi: true, foer: () => { if (!String(o.vaerdi).trim()) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, 'Skriv et brugernavn, en adresse eller et nummer.'))); return false; } res = true; return true; } }].filter(Boolean) });
+    if (v === 'slet' && c) { if (await ui().bekraeft('Slet profilen?', 'Profilen lægges i papirkurven.', { ja: 'Slet' })) { store.slet('Kontaktoplysninger', c.id); ui().toast('Profilen er slettet'); } return; }
+    if (!res) return;
+    const d = { kanal: 'social', undertype: o.undertype, vaerdi: String(o.vaerdi).trim(), betegnelse: String(o.betegnelse).trim(), tilknytning: o.privat === 'ja' ? 'privat' : 'arbejde' };
+    if (c) store.aendr('Kontaktoplysninger', c.id, d);
+    else { const dub = K.kontakter(k.id).find((x) => x.kanal === 'social' && x.undertype === d.undertype && U.normaliser(x.vaerdi).replace(/^@/, '') === U.normaliser(d.vaerdi).replace(/^@/, '')); if (dub) { ui().toast('Profilen findes allerede'); return; } store.opret('Kontaktoplysninger', { ...d, objekt_type: 'kilde', objekt_id: k.id, synlighed: 'faelles', primaer: K.kontakter(k.id).some((x) => x.kanal === 'social') ? 'nej' : 'ja' }); }
+    ui().toast(c ? 'Profilen er gemt' : 'Profilen er tilføjet');
   }
   function fKontaktlog(k, kh) {
     const knap = faneKnap(k, 'Registrér kontakt', () => KK.arbejdeUI.registrerKontakt(k.id));
