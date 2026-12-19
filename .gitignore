@@ -1,0 +1,3 @@
+server/kildekort/config.php
+server/kildekort/data/*.json
+server/kildekort/data/*.tmp

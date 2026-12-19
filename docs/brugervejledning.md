@@ -33,6 +33,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
+**Telefonbog på iPhone.** Under *Indstillinger → Telefonbog på iPhone* sætter du forbindelsen op med serveradressen og opsætningskoden fra serveren. Skriv adgangskoden ned. Tilføj kontoen på iPhone under *Indstillinger → Apps → Kontakter → Kontaktkonti → Tilføj konto → Anden → Tilføj CardDAV-konto*. Telefonbogen opdateres, når du gemmer. *Spær forbindelsen* stopper adgangen med det samme.
+
 **Netværk.** Under *Netværk → Forbindelser i kartoteket* kan du se, hvem en kilde hænger sammen med via samme organisation, udvalg, case eller artikel. Klik på bogmærket for at gemme en forbindelse som dokumenteret relation.
 
 **Overblikket.** Klik *Tilpas* på forsiden for at vælge moduler og deres rækkefølge. Træk i ⋮⋮ eller brug pilene.

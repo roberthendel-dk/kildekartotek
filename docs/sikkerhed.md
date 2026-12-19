@@ -16,6 +16,8 @@ Kildekartotek er bygget til journalistisk kildebeskyttelse. Beskrivelsen gælder
 | Backups | Kopier af hele filen | Samme sted som filen: valgt backup-mappe eller `Dropbox/Apps/<din app>/backup/` |
 | Browserens hukommelse | Kartoteket, mens appen er åben | Forsvinder, når fanen lukkes |
 | Browserens lokale lager | Kun indstillinger, valg af lagring, filhåndtag, Dropbox-nøgle og -login, visningsvalg, id'er på senest viste kilder | Ingen navne, numre eller noter (B-07) |
+| Telefonbogsserveren (valgfri, B-31) | Navn, numre, mails, organisation og stilling for kilder med nummer eller mail | Krypteret (AES-256-GCM) med nøgle fra telefonens adgangskode. Skrivebeskyttet. Spærres i Indstillinger |
+| iPhone (valgfri, B-31) | Lokale kopier af telefonbogens kort i Kontakter | Telefonens kode. Andre apps med adgang til Kontakter kan læse dem. Fjern kontoen for at slette dem |
 | Service worker-cache | Kun selve programmet (`index.html`, manifest, ikoner) | Aldrig data og aldrig svar fra Dropbox |
 
 ## Webadressen

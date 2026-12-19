@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.21.0 – 19. december 2026
+
+### Telefonbog på iPhone
+- Ny sektion i **Indstillinger: Telefonbog på iPhone**. Kilderne kan vises i Kontakter på iPhone som en særskilt, skrivebeskyttet konto via CardDAV. Så kan du finde og ringe til en kilde fra Kontakter og se navnet, når kilden ringer.
+- Med kommer navn, telefonnumre, e-mails, organisation og stilling for alle kilder med et nummer eller en mail. Kilder i papirkurven holdes ude. Noter og andre oplysninger kommer aldrig med.
+- Telefonbogen krypteres i browseren og sendes til en lille PHP-server på dit eget webhotel (mappen `server/` i repoet). Den opdateres automatisk, når du gemmer.
+- Opsætningen viser server, brugernavn og en adgangskode, der kun vises den ene gang. Der er en vejledning til iPhone og en profil, der kan hentes. *Ny adgangskode* og *Spær forbindelsen* findes under menuen.
+- Se beslutning B-31 og acceptprøverne i `docs/telefonbog-acceptproever.md`.
+
 ## 1.20.2 – 19. december 2026
 
 - Datoer, der er skrevet på dansk direkte i Excel, rettes automatisk til ÅÅÅÅ-MM-DD, når filen åbnes. Det gælder fx "01-01-2026", "1.1.2026" og "1. januar 2026". Filkontrollen viser rettelsen, og den gemmes ved næste lagring. Kun datoer, der ikke kan forstås, giver stadig en advarsel.

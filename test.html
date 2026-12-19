@@ -1842,6 +1842,39 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(d.ark.Artikler.indeks.get(c.id).publiceringsdato, 'engang i foråret', 'En ulæselig dato må ikke ændres');
   });
 
+  test('Telefonbog til iPhone: kun tilladte felter, alle kilder med nummer eller mail, ikke papirkurven', async () => {
+    demoKartotek();
+    const TB = KK.telefonbog; const K = KK.kilder;
+    const kort = await TB.kort();
+    ok(kort.length > 0, 'Ingen kort');
+    const tilladt = ['uid', 'fn', 'n', 'tel', 'email', 'org', 'titel'];
+    ok(kort.every((k) => Object.keys(k).every((n) => tilladt.includes(n))), 'Kortet indeholder felter, der ikke må med');
+    ok(kort.every((k) => /^[0-9a-f]{32}$/.test(k.uid)), 'UID skal være uigennemsigtig hex');
+    const ks = store.raekker('Kilder');
+    const medKontakt = ks.filter((k) => K.kontakter(k.id).some((c) => ['telefon', 'email'].includes(c.kanal)));
+    eq(kort.length, medKontakt.length, 'Alle kilder med nummer eller mail skal med');
+    // Stabil UID, og kilder i papirkurven holdes ude
+    const k0 = medKontakt[0]; const uid = (await U.sha256(`kildekartotek-kort:${k0.id}`)).slice(0, 32);
+    ok(kort.some((k) => k.uid === uid));
+    store.slet('Kilder', k0.id); ok(!(await TB.kort()).some((k) => k.uid === uid), 'Kilde i papirkurven må ikke med'); store.gendan('Kilder', k0.id);
+    // Private numre kommer med, markeret som privat; numre som E.164
+    store.opret('Kontaktoplysninger', { objekt_type: 'kilde', objekt_id: k0.id, kanal: 'telefon', undertype: 'mobil', tilknytning: 'privat', vaerdi: '40 50 60 70', landekode: '+45', status: 'aktiv' });
+    const kk = (await TB.kort()).find((k) => k.uid === uid);
+    ok(kk.tel.some((t) => t.nr === '+4540506070' && t.typer.includes('privat') && t.typer.includes('mobil')), 'Privat mobil mangler');
+    // Noter og følsomme oplysninger kommer aldrig med
+    store.aendr('Kilder', k0.id, { noter: 'HEMMELIG NOTE', foelsom: 'ja', engangskilde: 'ja' });
+    const tekst = JSON.stringify(await TB.kort());
+    ok(!tekst.includes('HEMMELIG NOTE'), 'Noter må ikke med');
+    ok((await TB.kort()).some((k) => k.uid === uid), 'Følsomme kilder og engangskilder skal med (valgt af brugeren)');
+    // Kryptering kan dekrypteres med samme nøgle
+    const noegle = await TB.afledNoegle('TEST-KODE', new Uint8Array(16), 1000);
+    const { iv, data } = await TB.krypter(noegle, '{"kort":[]}');
+    const key = await crypto.subtle.importKey('raw', noegle, 'AES-GCM', false, ['decrypt']);
+    const klar = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(atob(iv), (c) => c.charCodeAt(0)), additionalData: new TextEncoder().encode('kildekartotek-telefonbog') }, key, Uint8Array.from(atob(data), (c) => c.charCodeAt(0))));
+    eq(klar, '{"kort":[]}');
+    ok(/^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){4}$/.test(TB.nyAdgangskode()), 'Adgangskoden har forkert form');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

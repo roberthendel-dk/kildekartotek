@@ -33,4 +33,5 @@ Disse dele er bygget og testet mod falske tjenester og i Chromium, men skal afpr
 - **Microsoft Excel og Apple Numbers:** åbn eksempelfilen, ret en celle, gem og åbn i appen igen.
 - **Kontaktprogrammer:** import af appens vCard- og CSV-filer i Apple Kontakter, iPhone, Outlook og Google Kontakter.
 - **Installation som app** på iPhone, Android og i Chrome/Edge. Service workeren registrerede sig i Playwright-Chromium, men ikke i Claude-appens indbyggede browser, som afviste at hente scriptet. Det skal kontrolleres i en almindelig browser.
+- **Telefonbog på iPhone (CardDAV):** serveren er testet lokalt med PHP 8.3 og kald, der efterligner iPhone, men ikke på Simply.com og ikke på en fysisk iPhone. Acceptprøverne står i `docs/telefonbog-acceptproever.md`.
 - **Skærmlæsere** (VoiceOver og NVDA). Den automatiske gennemgang fandt ingen fejl, men det erstatter ikke en test med skærmlæser.

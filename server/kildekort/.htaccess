@@ -1,0 +1,20 @@
+# Kildekartotek · Telefonbog (skrivebeskyttet CardDAV)
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /kildekort/
+  # Send Authorization-headeren videre til PHP
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  # Datamappen og indstillingerne må aldrig kunne hentes
+  RewriteRule ^(data|config\.php) - [F,L]
+  # Alle andre adresser går til index.php
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.php [L]
+</IfModule>
+
+<FilesMatch "^(config\.php|.*\.json|.*\.tmp)$">
+  Require all denied
+</FilesMatch>

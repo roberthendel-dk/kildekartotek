@@ -1,0 +1,5 @@
+# Lader iPhone finde telefonbogen automatisk (RFC 6764)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^carddav/?$ /kildekort/ [R=301,L]
+</IfModule>

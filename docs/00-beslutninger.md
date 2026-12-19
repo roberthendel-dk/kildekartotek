@@ -110,6 +110,14 @@ Noindex og robots.txt er ikke adgangsbeskyttelse (§37). Data ligger aldrig på 
 
 **B-25 · Kolonnenavne i Excel er snake_case uden æ, ø og å** (`aendret`, `primaer`), så de er robuste i CSV-eksport, formler og kode. Arknavne følger kravspecifikationen og må indeholde æ, ø og å.
 
+**B-31 · Telefonbog på iPhone via egen CardDAV-server (1.21).** Brugeren har godkendt, at kildernes navne, telefonnumre, e-mails, organisation og stilling forlader browseren til brugerens eget webhotel (Simply.com, `tools.roberthendel.dk/kildekort`) og derfra til iPhone. Det er en bevidst undtagelse fra princippet om, at data kun ligger i Excel-filen (B-07). Afgrænsning:
+- Webappen laver telefonbogen og krypterer den i browseren med AES-256-GCM. Nøglen afledes med PBKDF2-SHA256 (150.000 iterationer) af telefonens adgangskode (ca. 124 bit, vises kun ved opsætning). Serveren gemmer kun den krypterede telefonbog, et salt og kontrolværdier. Den dekrypterer kortvarigt i hukommelsen, når telefonen logger ind.
+- Med kommer alle kilder med mindst ét nummer eller én mail, også følsomme, arkiverede og engangskilder samt private numre og mails (brugerens valg). Kilder i papirkurven holdes ude. Noter, historik, kategorier og andre felter kommer aldrig med.
+- Telefonbogen opdateres automatisk efter hver vellykket lagring og kort efter, at filen er åbnet, men kun hvis indholdet er ændret.
+- Serveren er skrivebeskyttet: alle skrivemetoder afvises med 403. Kan telefonbogen ikke læses, svarer den 503 og aldrig en tom adressebog. Forkerte login-forsøg spærres efter 10 forsøg i 15 minutter.
+- Serveradressen, krypteringsnøglen og upload-nøglen gemmes i arket Indstillinger i Excel-filen, så alle brugerens enheder kan opdatere telefonbogen. Den, der har Excel-filen, kan derfor også skrive til telefonbogen. Det svarer til, at filen i forvejen indeholder alle data i klar tekst.
+- Webappens CSP tillader `https://tools.roberthendel.dk` i `connect-src`. Serverens CORS tillader kun `https://roberthendel-dk.github.io`.
+
 **B-27 · Egen XLSX-motor.** Appen læser og skriver `.xlsx` med egen kode: ZIP via browserens indbyggede `DecompressionStream`/`CompressionStream` (deflate-raw) og XML via `DOMParser`. Læseren forstår delte strenge, indlejrede strenge, formatteret tekst, tal, logiske værdier og formler med gemt værdi, så filer gemt af Excel, Numbers og LibreOffice kan åbnes. Skriveren bruger kun tekstceller (`inlineStr`) med talformatet Tekst (`@`) på alle kolonner, frosset overskriftsrække og autofilter. Den skriver aldrig formler. Kræver Safari 16.4+, Chrome/Edge 103+ eller Firefox 113+.
 
 

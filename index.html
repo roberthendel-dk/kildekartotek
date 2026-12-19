@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://tools.roberthendel.dk; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="theme-color" content="#0f1e36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kilder">
@@ -815,6 +815,16 @@ h2.rod { color: var(--danger); }
   .stepper li.on .t { display: inline; }
 }
 .fv-alle { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); cursor: pointer; position: sticky; top: 0; z-index: 1; }
+/* Telefonbog på iPhone */
+.tb-felter { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.tb-raekke { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.tb-raekke + .tb-raekke { border-top: 1px solid var(--border); }
+.tb-l { width: 92px; flex: none; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.tb-v { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.tb-hemmelig { font-size: 15px; letter-spacing: .04em; }
+.tb-trin { margin: 0; padding-left: 20px; line-height: 1.5; }
+.tb-trin li + li { margin-top: 4px; }
+.tb-fejl { color: var(--fare, #c0392b); }
 
 /* ── Fase 6: statistik, datakvalitet, genveje, tilgængelighed ── */
 .spring-link { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
@@ -1066,7 +1076,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.20.2';
+KK.VERSION = '1.21.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3191,6 +3201,7 @@ KK.ui = (() => {
           h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: async () => { try { const n = await KK.backup.tag('manuel'); toast(n ? `Backup gemt: ${n}` : 'Backup gemt'); render(); } catch (e) { fejlDialog(e); } } }, 'Tag backup'),
             h('button', { class: 'btn sm ghost', onclick: gendanFraFil }, ic('upload'), 'Gendan fra fil …'))),
         backupListe)),
+      KK.telefonbog.indstilling(),
       KK.kildeUI.indstillingKopiformater(),
       KK.soegUI.indstillingEmneord(),
       h('div', { class: 'sek' }, h('h2', null, 'Papirkurv'), h('div', { class: 'card' },
@@ -9787,6 +9798,243 @@ KK.artikelUI = (() => {
   const kv = (par) => h('dl', { class: 'kv', style: { padding: '0 14px 14px' } }, par.filter(([, v]) => v).flatMap(([t, v]) => [h('dt', null, t), h('dd', null, v)]));
 
   return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, foejArtikelTilSamling };
+})();
+/* ── KK.telefonbog: kilderne i Kontakter på iPhone via en skrivebeskyttet CardDAV-server ──
+   Webappen laver en telefonbog med navn, numre, mails, organisation og stilling, krypterer den
+   i browseren med en nøgle fra telefonens adgangskode og sender den til serveren. Serveren kan
+   kun læse den, når telefonen logger ind. Noter, historik og andre felter kommer aldrig med. */
+KK.telefonbog = (() => {
+  const U = KK.util; const h = U.h; const ic = KK.ikon; const store = KK.store; const M = KK.model; const K = KK.kilder;
+  const ui = () => KK.ui; const kui = () => KK.kildeUI;
+  const STANDARD_URL = 'https://tools.roberthendel.dk/kildekort';
+  const ITERATIONER = 150000;
+  const AAD = 'kildekartotek-telefonbog';
+  const enc = (s) => new TextEncoder().encode(s);
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const fraB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+  /* ── Indstillinger (i Excel-filen, så alle dine enheder kan opdatere telefonbogen) ── */
+  const kv = (n) => store.hentKV('Indstillinger', `telefonbog_${n}`) || '';
+  const opsat = () => !!(kv('url') && kv('noegle') && kv('token'));
+  const url = () => kv('url').replace(/\/+$/, '');
+
+  /* ── Kryptografi ── */
+  async function afledNoegle(kode, salt, it = ITERATIONER) {
+    const base = await crypto.subtle.importKey('raw', enc(kode), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, base, 256));
+  }
+  async function hmacHex(noegle, tekst) {
+    const k = await crypto.subtle.importKey('raw', noegle, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return hex(await crypto.subtle.sign('HMAC', k, enc(tekst)));
+  }
+  async function krypter(noegle, klar) {
+    const k = await crypto.subtle.importKey('raw', noegle, 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc(AAD) }, k, enc(klar)));
+    return { iv: b64(iv), data: b64(ct) };
+  }
+  /** Adgangskode til telefonen: 5 × 5 tegn uden forvekslelige tegn (ca. 124 bit). */
+  function nyAdgangskode() {
+    const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = crypto.getRandomValues(new Uint8Array(25));
+    return [...b].map((x, i) => (i && i % 5 === 0 ? '-' : '') + a[x % a.length]).join('');
+  }
+
+  /* ── Telefonbogens indhold ── */
+  /** Alle kilder med mindst ét nummer eller én mail – undtagen kilder i papirkurven. */
+  async function kort() {
+    const ud = [];
+    for (const k of store.raekker('Kilder')) {
+      if (k.slettet) continue;
+      const ks = K.kontakter(k.id).filter((c) => c.status !== 'foraeldet' && c.status !== 'ugyldig');
+      const tel = ks.filter((c) => c.kanal === 'telefon').map((c) => ({ nr: M.telLink(c), typer: [c.undertype === 'mobil' ? 'mobil' : '', ['arbejde', 'privat'].includes(c.tilknytning) ? c.tilknytning : 'andet'].filter(Boolean) })).filter((t) => t.nr);
+      const email = ks.filter((c) => c.kanal === 'email' && String(c.vaerdi || '').includes('@')).map((c) => ({ adresse: String(c.vaerdi).trim(), type: c.tilknytning === 'privat' ? 'privat' : 'arbejde' }));
+      if (!tel.length && !email.length) continue;
+      const p = K.primaer(k.id);
+      const person = k.kildeart !== 'funktion';
+      ud.push({
+        uid: (await U.sha256(`kildekartotek-kort:${k.id}`)).slice(0, 32),
+        fn: M.visningsnavn(k),
+        n: person && (k.fornavn || k.efternavn) ? { fornavn: k.fornavn || '', mellemnavne: k.mellemnavne || '', efternavn: k.efternavn || '' } : {},
+        tel: [...new Map(tel.map((t) => [t.nr, t])).values()],
+        email: [...new Map(email.map((e) => [e.adresse.toLowerCase(), e])).values()],
+        org: p.organisation || '', titel: p.titel || '',
+      });
+    }
+    return ud.sort((a, b) => a.uid.localeCompare(b.uid));
+  }
+
+  /* ── Server ── */
+  async function kald(sti, { metode = 'GET', krop = null, token = kv('token'), base = url() } = {}) {
+    let r;
+    try {
+      r = await fetch(`${base}${sti}`, { method: metode, headers: { ...(krop ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: krop ? JSON.stringify(krop) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    } catch {
+      throw new KKFejl('Serveren kunne ikke nås. Kontrollér adressen og din internetforbindelse.');
+    }
+    let d = {}; try { d = await r.json(); } catch { /* ikke JSON */ }
+    if (!r.ok) throw new KKFejl(d.fejl || `Serveren svarede med fejl ${r.status}.`);
+    return d;
+  }
+
+  /* ── Status (kun i denne browser – indeholder ingen kildedata) ── */
+  let status = (() => { try { return JSON.parse(localStorage.getItem('kk-telefonbog-status') || 'null') || {}; } catch { return {}; } })();
+  const saetStatus = (s) => { status = { ...status, ...s }; try { localStorage.setItem('kk-telefonbog-status', JSON.stringify(status)); } catch { /* ingen lagring */ } };
+  let sidstVersion = null; let igang = null; let fejlIRaekke = 0;
+
+  /** Sender telefonbogen, hvis den er ændret siden sidst. Returnerer { sendt, antal }. */
+  async function udgiv({ tvungen = false } = {}) {
+    if (!opsat()) return { sendt: false, antal: 0 };
+    if (igang) return igang;
+    igang = (async () => {
+      try {
+        const noegle = fraB64(kv('noegle'));
+        const k = await kort();
+        const klar = JSON.stringify({ format: 1, kort: k });
+        const version = (await hmacHex(noegle, klar)).slice(0, 32);
+        if (!tvungen && version === sidstVersion) return { sendt: false, antal: k.length };
+        const r = await kald('/api/telefonbog', { metode: 'POST', krop: { ...(await krypter(noegle, klar)), version, antal: k.length } });
+        sidstVersion = version; fejlIRaekke = 0;
+        saetStatus({ tid: r.modtaget || new Date().toISOString(), antal: k.length, fejl: '' });
+        return { sendt: true, antal: k.length };
+      } catch (e) {
+        fejlIRaekke++;
+        saetStatus({ fejl: e.message || String(e), fejlTid: new Date().toISOString() });
+        throw e;
+      } finally { igang = null; }
+    })();
+    return igang;
+  }
+  let timer = null;
+  function planlaeg(ms = 3000) {
+    if (!opsat()) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => udgiv().catch(() => { if (fejlIRaekke === 3) ui().toast('Telefonbogen til iPhone kunne ikke opdateres. Se Indstillinger.'); }), ms);
+  }
+  // Opdatér automatisk efter hver vellykket lagring – og kort efter, at filen er åbnet
+  store.paa((a) => { if (a.has('gemt')) planlaeg(3000); else if (a.has('indlaest')) { sidstVersion = null; planlaeg(8000); } });
+
+  /* ── Opsætning, ny adgangskode og spærring ── */
+  async function opsaet({ base, opsaetningskode, brugernavn = 'kildekartotek' }) {
+    base = String(base || '').trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[^\s/]+(\/[^\s]*)?$/i.test(base)) throw new KKFejl('Skriv serveradressen med https://, fx https://tools.roberthendel.dk/kildekort.');
+    if (!String(opsaetningskode || '').trim()) throw new KKFejl('Skriv opsætningskoden fra filen config.php på serveren.');
+    const kode = nyAdgangskode();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const noegle = await afledNoegle(kode, salt);
+    const token = U.tilfaeldig(32);
+    await kald('/api/opsaet', { metode: 'POST', base, token: base === url() ? kv('token') : '', krop: {
+      opsaetningskode: String(opsaetningskode).trim(), brugernavn, salt: b64(salt), iterationer: ITERATIONER,
+      verifikation: await hmacHex(noegle, 'kildekartotek-verifikation'), upload_hash: await U.sha256(token),
+    } });
+    store.batch(() => {
+      store.saetKV('Indstillinger', 'telefonbog_url', base, 'Telefonbog på iPhone: serveradresse');
+      store.saetKV('Indstillinger', 'telefonbog_bruger', brugernavn, 'Telefonbog på iPhone: brugernavn');
+      store.saetKV('Indstillinger', 'telefonbog_noegle', b64(noegle), 'Telefonbog på iPhone: krypteringsnøgle (hemmelig)');
+      store.saetKV('Indstillinger', 'telefonbog_token', token, 'Telefonbog på iPhone: upload-nøgle (hemmelig)');
+    });
+    sidstVersion = null; saetStatus({ tid: '', antal: 0, fejl: '' });
+    await udgiv({ tvungen: true });
+    return { base, brugernavn, kode };
+  }
+  async function spaer() {
+    if (opsat()) await kald('/api/spaer', { metode: 'POST' });
+    store.batch(() => { for (const n of ['url', 'bruger', 'noegle', 'token']) store.saetKV('Indstillinger', `telefonbog_${n}`, ''); });
+    sidstVersion = null; saetStatus({ tid: '', antal: 0, fejl: '' });
+  }
+
+  /* ── iPhone-profil (.mobileconfig) uden adgangskode – iPhone spørger selv efter den ── */
+  function profil(base, bruger) {
+    const u = new URL(`${base}/`);
+    const x = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+    const uuid = () => crypto.randomUUID().toUpperCase();
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>PayloadContent</key><array><dict>
+<key>CardDAVAccountDescription</key><string>Kildekartotek</string>
+<key>CardDAVHostName</key><string>${x(u.hostname)}</string>
+<key>CardDAVPort</key><integer>${u.port || 443}</integer>
+<key>CardDAVPrincipalURL</key><string>${x(u.pathname.replace(/\/$/, ''))}/principal/</string>
+<key>CardDAVUseSSL</key><true/>
+<key>CardDAVUsername</key><string>${x(bruger)}</string>
+<key>PayloadDescription</key><string>Skrivebeskyttet adgang til kilderne i Kildekartotek. Du bliver bedt om adgangskoden under installationen.</string>
+<key>PayloadDisplayName</key><string>Kildekartotek (kontakter)</string>
+<key>PayloadIdentifier</key><string>dk.roberthendel.kildekartotek.carddav</string>
+<key>PayloadType</key><string>com.apple.carddav.account</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+<key>PayloadVersion</key><integer>1</integer>
+</dict></array>
+<key>PayloadDescription</key><string>Tilføjer kontoen Kildekartotek i Kontakter. Fjern profilen for at fjerne kontoen og dens kort fra telefonen.</string>
+<key>PayloadDisplayName</key><string>Kildekartotek – telefonbog</string>
+<key>PayloadIdentifier</key><string>dk.roberthendel.kildekartotek</string>
+<key>PayloadRemovalDisallowed</key><false/>
+<key>PayloadType</key><string>Configuration</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+<key>PayloadVersion</key><integer>1</integer>
+</dict></plist>
+`;
+  }
+
+  /* ── Brugerflade ── */
+  const ADVARSEL = 'iPhone gemmer lokale kopier af kortene, og andre apps med adgang til Kontakter kan læse dem. Spærrer du forbindelsen, stopper fremtidig adgang. Kortene forsvinder først fra telefonen, når du fjerner kontoen (eller profilen) på iPhone.';
+  function vejledning(base, bruger, kode = null) {
+    const u = (() => { try { return new URL(`${base}/`); } catch { return null; } })();
+    const raekke = (navn, vaerdi, hemmelig = false) => h('div', { class: 'tb-raekke' }, h('span', { class: 'tb-l' }, navn), h('code', { class: `tb-v${hemmelig ? ' tb-hemmelig' : ''}` }, vaerdi), h('button', { class: 'icon-btn', type: 'button', title: 'Kopiér', 'aria-label': `Kopiér ${navn.toLowerCase()}`, onclick: () => ui().kopier(vaerdi, `${navn} kopieret`) }, ic('clipboard')));
+    return h('div', { class: 'tb-vejl' },
+      h('div', { class: 'tb-felter' }, raekke('Server', u ? u.host + u.pathname.replace(/\/$/, '') : base), raekke('Brugernavn', bruger),
+        kode ? raekke('Adgangskode', kode, true) : h('div', { class: 'tb-raekke' }, h('span', { class: 'tb-l' }, 'Adgangskode'), h('span', { class: 'muted small' }, 'Vises kun ved opsætning. Lav en ny under "Ny adgangskode", hvis du har glemt den.'))),
+      kode && h('div', { class: 'banner info', style: { marginTop: '10px' } }, ic('info'), h('div', { class: 't' }, h('strong', null, 'Skriv adgangskoden ned nu. '), 'Den vises kun denne ene gang og gemmes ikke nogen steder i klar tekst.')),
+      h('h3', { class: 'h3', style: { margin: '16px 0 6px' } }, 'Sådan tilføjer du kontoen på iPhone'),
+      h('ol', { class: 'tb-trin' },
+        h('li', null, 'Åbn ', h('strong', null, 'Indstillinger → Apps → Kontakter → Kontaktkonti → Tilføj konto → Anden → Tilføj CardDAV-konto'), '. Menunavnene kan variere med iOS-versionen.'),
+        h('li', null, 'Skriv serveren, brugernavnet og adgangskoden ovenfor. Skriv ', h('strong', null, 'Kildekartotek'), ' som beskrivelse.'),
+        h('li', null, 'Kilderne vises nu særskilt under ', h('strong', null, 'Kontakter → Lister → Kildekartotek'), '.'),
+        h('li', null, 'Kontrollér under ', h('strong', null, 'Indstillinger → Apps → Kontakter → Standardkonto'), ', at dine egne nye kontakter stadig gemmes på den konto, du plejer (fx iCloud).')),
+      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'Alternativt kan du hente en profil, som udfylder server og brugernavn for dig. Åbn den på iPhone, og godkend den under Indstillinger → Profil hentet. iPhone spørger efter adgangskoden.'),
+      h('button', { class: 'btn sm', type: 'button', style: { marginTop: '8px' }, onclick: () => U.download(profil(base, bruger), 'Kildekartotek-kontakter.mobileconfig', 'application/x-apple-aspen-config') }, ic('download'), 'Hent profil til iPhone'),
+      h('div', { class: 'fine', style: { marginTop: '12px' } }, ic('shield'), h('span', null, ADVARSEL)));
+  }
+  async function opsaetDialog(ny = false) {
+    const d = { base: url() || STANDARD_URL, kode: '', forstaaet: '' };
+    const fejl = h('div', { role: 'alert' }); let r = null;
+    await ui().dialog({ titel: ny ? 'Ny adgangskode til iPhone' : 'Telefonbog på iPhone', indhold: h('div', null, fejl,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, ny ? 'Den gamle adgangskode holder op med at virke. Du skal skrive den nye på iPhone (Indstillinger → Apps → Kontakter → Kontaktkonti → Kildekartotek).'
+        : 'Kilderne kommer i Kontakter på iPhone som en særskilt, skrivebeskyttet konto. Med kommer: navn, telefonnumre, e-mails, organisation og stilling for alle kilder med et nummer eller en mail – også private numre. Noter, historik og andre oplysninger kommer aldrig med. Kilder i papirkurven holdes ude.'),
+      kui().felt('Serveradresse', kui().inp(d, 'base', { id: 'tb-url', type: 'url', placeholder: STANDARD_URL, autocomplete: 'off' })),
+      kui().felt('Opsætningskode', kui().inp(d, 'kode', { id: 'tb-kode', placeholder: 'Fra filen config.php på serveren', autocomplete: 'off' })),
+      h('div', { class: 'fine', style: { margin: '6px 0 10px' } }, ic('shield'), h('span', null, `Telefonbogen sendes krypteret og kan kun læses med telefonens adgangskode. ${ADVARSEL}`)),
+      kui().afkryds(d, 'forstaaet', 'Jeg forstår, at kildernes navne og numre kommer til at ligge på telefonen')),
+    knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: ny ? 'Lav ny adgangskode' : 'Sæt op', primaer: true, vaerdi: true, foer: async () => {
+      try { if (d.forstaaet !== 'ja') throw new KKFejl('Sæt flueben, før du fortsætter.'); r = await opsaet({ base: d.base, opsaetningskode: d.kode, brugernavn: kv('bruger') || 'kildekartotek' }); return true; }
+      catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; }
+    } }] });
+    if (!r) return;
+    ui().render();
+    await ui().dialog({ titel: 'Telefonbogen er klar', bred: true, indhold: vejledning(r.base, r.brugernavn, r.kode), knapper: [{ tekst: 'Jeg har skrevet adgangskoden ned', primaer: true, vaerdi: true }] });
+  }
+  async function spaerDialog() {
+    if (!(await ui().bekraeft('Spær telefonbogen?', 'Serveren sletter telefonbogen og adgangskoden med det samme, så iPhone ikke kan hente flere kort. Kortene, der allerede ligger på telefonen, forsvinder først, når du fjerner kontoen på iPhone.', { ja: 'Spær', fare: true }))) return;
+    try { await spaer(); ui().toast('Telefonbogen er spærret'); ui().render(); } catch (e) {
+      if (await ui().bekraeft('Serveren kunne ikke nås', `${e.message} Vil du alligevel fjerne forbindelsen her i kartoteket? Så skal du slette mappen data på serveren for at spærre den helt.`, { ja: 'Fjern forbindelsen her' })) {
+        store.batch(() => { for (const n of ['url', 'bruger', 'noegle', 'token']) store.saetKV('Indstillinger', `telefonbog_${n}`, ''); }); ui().render();
+      }
+    }
+  }
+  function indstilling() {
+    const tid = status.tid ? U.fmtTidspunkt(status.tid) : '';
+    const linje = !opsat() ? 'Se kilderne i Kontakter på iPhone og få vist navnet, når en kilde ringer. Kræver telefonbogsserveren på dit webhotel.'
+      : status.fejl ? `Kunne ikke opdateres: ${status.fejl}` : tid ? `Opdateret ${tid} · ${status.antal ?? 0} kort` : 'Opdateres ved næste lagring.';
+    return h('div', { class: 'sek' }, h('h2', null, 'Telefonbog på iPhone'), h('div', { class: 'card' },
+      h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, opsat() ? `Forbundet: ${url().replace(/^https:\/\//, '')}` : 'Ikke sat op'), h('span', { class: status.fejl && opsat() ? 'tb-fejl' : '' }, linje)),
+        h('div', { class: 'k' }, opsat() ? [
+          h('button', { class: 'btn sm', onclick: async () => { try { const r = await udgiv({ tvungen: true }); ui().toast(`Telefonbogen er opdateret: ${r.antal} kort`); } catch (e) { ui().fejlDialog(e); } ui().render(); } }, 'Opdatér nu'),
+          h('button', { class: 'btn sm', onclick: () => ui().dialog({ titel: 'Telefonbog på iPhone', bred: true, indhold: vejledning(url(), kv('bruger')) }) }, 'Vejledning'),
+          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger for telefonbogen', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ny adgangskode …', handling: () => opsaetDialog(true) }, { tekst: 'Spær forbindelsen …', handling: spaerDialog, fare: true }]) }, ic('more')),
+        ] : h('button', { class: 'btn sm', onclick: () => opsaetDialog(false) }, 'Sæt op …')))));
+  }
+
+  return { kort, udgiv, opsaet, spaer, profil, indstilling, opsat, nyAdgangskode, afledNoegle, krypter, hmacHex, _status: () => status };
 })();
 </script>
 </body>
