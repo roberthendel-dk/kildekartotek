@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.17.1 – 19. december 2026
+
+### Løsgængere
+- Nyt parti i listen: **Uden for partierne (UP)**. "Løsgænger", "løsgængere", "Uden for partierne" og "UP" bliver alle genkendt. Det gælder også i titler, fx "Byrådsmedlem, løsgænger".
+- I *Konstituering* placeres hver løsgænger for sig i flertal eller opposition, fordi løsgængere ikke nødvendigvis står samme sted.
+- En løsgænger uden placering tæller som *Flertal ikke angivet*. Det gælder også, selvom de øvrige partier uden for flertallet regnes som opposition.
+
 ## 1.17.0 – 19. december 2026
 
 ### Partier i flertal og opposition

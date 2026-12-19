@@ -1023,7 +1023,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.17.0';
+KK.VERSION = '1.17.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3792,7 +3792,10 @@ KK.kilder = (() => {
   }
   /* ── Partier (gemmes i brugerfelterne "parti" og "parti_forkortelse") ── */
   /** Partier med Ritzaus forkortelser. */
-  const PARTIER = [['Socialdemokratiet', 'S'], ['Venstre', 'V'], ['Moderaterne', 'M'], ['SF – Socialistisk Folkeparti', 'SF'], ['Danmarksdemokraterne', 'DD'], ['Liberal Alliance', 'LA'], ['Det Konservative Folkeparti', 'K'], ['Enhedslisten', 'EL'], ['Radikale Venstre', 'RV'], ['Alternativet', 'ALT'], ['Dansk Folkeparti', 'DF'], ['Kristendemokraterne', 'KD'], ['Borgernes Parti', 'BP']];
+  const PARTIER = [['Socialdemokratiet', 'S'], ['Venstre', 'V'], ['Moderaterne', 'M'], ['SF – Socialistisk Folkeparti', 'SF'], ['Danmarksdemokraterne', 'DD'], ['Liberal Alliance', 'LA'], ['Det Konservative Folkeparti', 'K'], ['Enhedslisten', 'EL'], ['Radikale Venstre', 'RV'], ['Alternativet', 'ALT'], ['Dansk Folkeparti', 'DF'], ['Kristendemokraterne', 'KD'], ['Borgernes Parti', 'BP'], ['Uden for partierne', 'UP']];
+  /** Løsgængere: "Løsgænger", "Uden for partierne" og "UP" giver alle "Uden for partierne (UP)". */
+  const LOESGAENGER = 'Uden for partierne';
+  const erLoesgaengerTekst = (t) => /^(loesgaenger(e|inde)?|uden for parti(erne|gruppe(rne)?)?|udenfor parti(erne)?)$/.test(U.normaliser(t).replace(/\s+/g, ' '));
   /** Listebogstaver og andre skrivemåder, der genkendes, men gemmes med Ritzaus forkortelse. (K = Konservative som hos Ritzau.) */
   const PARTI_ALIAS = { A: 'S', B: 'RV', R: 'RV', C: 'K', KF: 'K', F: 'SF', I: 'LA', O: 'DF', 'Ø': 'EL', 'Å': 'ALT', 'Æ': 'DD' };
   const ritzau = (fork) => { const f = String(fork || '').trim(); const a = PARTI_ALIAS[f.toUpperCase()]; return a || f; };
@@ -3816,6 +3819,7 @@ KK.kilder = (() => {
     const kendte = kendtePartier();
     const m = t.match(/^(.*?)\s*\(([^()]{1,8})\)$/);
     const navn = m ? m[1].trim() : t; const fork = m ? m[2].trim() : '';
+    if (erLoesgaengerTekst(navn)) return { parti: LOESGAENGER, forkortelse: 'UP' };
     const efterNavn = kendte.find(([n]) => U.normaliser(n) === U.normaliser(navn));
     const std = efterNavn && PARTIER.find(([n]) => n === efterNavn[0]);
     if (efterNavn) return { parti: efterNavn[0], forkortelse: std ? std[1] : fork || efterNavn[1] };
@@ -3829,6 +3833,7 @@ KK.kilder = (() => {
   function partiAf(id) { const navn = feltVaerdi(id, 'parti'); const fork = feltVaerdi(id, 'parti_forkortelse'); return { navn, fork, tekst: partiTekst(navn, fork) }; }
   /** Finder et partibogstav i en titel, fx "Byrådsmedlem (V)" – kun kendte bogstaver. */
   function partiFraTitel(titel) {
+    if (/løsgænger|uden for partierne/i.test(String(titel || ''))) return { parti: LOESGAENGER, forkortelse: 'UP' };
     const m = String(titel || '').match(/\(([A-ZÆØÅa-zæøå]{1,3})\)\s*$/); if (!m) return null;
     const p = PARTIER.find(([, f]) => f === ritzau(m[1].toUpperCase())) || kendtePartier().find(([, f]) => f && f.toLowerCase() === m[1].toLowerCase());
     return p ? { parti: p[0], forkortelse: p[1] } : null;
@@ -3951,15 +3956,19 @@ KK.kilder = (() => {
   /** Partierne i organisationens flertal (konstitueringsaftale), gemt som "Socialdemokratiet; Venstre". */
   const delPartier = (s) => String(s || '').split(';').map((x) => x.trim()).filter(Boolean);
   const flertalPartier = (o) => delPartier(o?.flertal);
+  const erKildeId = (x) => /^kil_/.test(x);
   /** Partierne i oppositionen. Står ingen angivet, regnes alle partier uden for flertallet som opposition. */
   const oppositionPartier = (o) => delPartier(o?.opposition);
   const harKonstituering = (o) => !!o && (flertalPartier(o).length > 0 || oppositionPartier(o).length > 0);
+  /** Partierne alene – uden løsgængere, der står som kilde-id. */
+  const kunPartier = (l) => l.filter((x) => !erKildeId(x));
   /** 'flertal', 'opposition' eller '' for et parti i en kommune/region. */
   function partiPlacering(o, parti) {
     const n = U.normaliser(parti); if (!n || !harKonstituering(o)) return '';
     if (flertalPartier(o).some((x) => U.normaliser(x) === n)) return 'flertal';
+    if (n === U.normaliser(LOESGAENGER)) return '';
     if (oppositionPartier(o).some((x) => U.normaliser(x) === n)) return 'opposition';
-    return oppositionPartier(o).length || !flertalPartier(o).length ? '' : 'opposition';
+    return kunPartier(oppositionPartier(o)).length || !kunPartier(flertalPartier(o)).length ? '' : 'opposition';
   }
   /** Partier blandt organisationens nuværende politikere. */
   function partierIOrganisation(orgId) {
@@ -3972,17 +3981,34 @@ KK.kilder = (() => {
     return [...m.values()].sort((a, b) => b.antal - a.antal || a.navn.localeCompare(b.navn, 'da'));
   }
   /** Er politikeren i flertallet eller i opposition i sin kommune/region? */
+  /** En løsgængers egen placering ('flertal', 'opposition' eller ''). Gemmes som kilde-id i flertal/opposition. */
+  const erLoesgaenger = (id) => U.normaliser(partiAf(id).navn) === U.normaliser(LOESGAENGER);
+  function personPlacering(o, kildeId) {
+    if (flertalPartier(o).includes(kildeId)) return 'flertal';
+    if (oppositionPartier(o).includes(kildeId)) return 'opposition';
+    return '';
+  }
+  /** Løsgængere blandt organisationens nuværende politikere. */
+  function loesgaengereI(orgId) {
+    const ud = [];
+    for (const t of store.raekker('Organisationstilknytninger').filter((x) => x.organisation_id === orgId && x.nuvaerende !== 'nej')) {
+      const k = store.hent('Kilder', t.kilde_id); if (!k || k.slettet || ud.some((x) => x.id === k.id) || !erLoesgaenger(k.id)) continue;
+      if (politiskeOrganisationer(k.id).some((o) => o.id === orgId)) ud.push(k);
+    }
+    return ud;
+  }
   function flertalStatus(id) {
     const o = politiskeOrganisationer(id).find(harKonstituering);
     if (!o) return FLERTAL_UKENDT;
     const p = partiAf(id).navn; if (!p) return PARTI_UKENDT;
+    if (erLoesgaenger(id)) { const pp = personPlacering(o, id); return pp === 'flertal' ? FLERTAL : pp === 'opposition' ? OPPOSITION : FLERTAL_UKENDT; }
     const pl = partiPlacering(o, p);
     return pl === 'flertal' ? FLERTAL : pl === 'opposition' ? OPPOSITION : FLERTAL_UKENDT;
   }
   /** Gemmer konstitueringen. Et parti kan kun stå ét sted – står det begge steder, vinder flertallet. */
   function gemFlertal(orgId, partier, note = '', opposition = []) {
     const o = store.hent('Organisationer', orgId); if (!o) throw new KKFejl('Organisationen findes ikke længere.');
-    const ren = (l) => { const set = new Map(); for (const x of l) { const t = String(x).trim(); if (t && !set.has(U.normaliser(t))) set.set(U.normaliser(t), t); } return set; };
+    const ren = (l) => { const set = new Map(); for (const x of l) { const t = String(x).trim(); const k = erKildeId(t) ? t : U.normaliser(t); if (t && !set.has(k)) set.set(k, t); } return set; };
     const fl = ren(partier); const op = ren(opposition); for (const k of fl.keys()) op.delete(k);
     return store.aendr('Organisationer', orgId, { flertal: [...fl.values()].join('; '), opposition: [...op.values()].join('; '), flertal_note: String(note || '').trim() });
   }
@@ -4177,7 +4203,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, FLERTAL, OPPOSITION, FLERTAL_UKENDT, PARTI_UKENDT, flertalPartier, oppositionPartier, harKonstituering, partiPlacering, partierIOrganisation, flertalStatus, gemFlertal, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, PARTI_ALIAS, retPartiforkortelser, borgmesterTitel, retBorgmestertitler, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, FLERTAL, OPPOSITION, FLERTAL_UKENDT, PARTI_UKENDT, flertalPartier, oppositionPartier, harKonstituering, partiPlacering, kunPartier, LOESGAENGER, erLoesgaenger, personPlacering, loesgaengereI, partierIOrganisation, flertalStatus, gemFlertal, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, PARTI_ALIAS, retPartiforkortelser, borgmesterTitel, retBorgmestertitler, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -6795,11 +6821,14 @@ KK.arbejdeUI = (() => {
   }
   /* ── Konstituering: flertal og opposition ── */
   async function flertalDialog(o) {
-    const iOrg = K.partierIOrganisation(o.id);
+    const erUP = (n) => U.normaliser(n) === U.normaliser(K.LOESGAENGER);
+    const iOrg = K.partierIOrganisation(o.id).filter((p) => !erUP(p.navn));
+    const loes = K.loesgaengereI(o.id);
+    const lplac = new Map(loes.map((k) => [k.id, K.personPlacering(o, k.id)]));
     const plac = new Map(); // parti → 'flertal' | 'opposition' | ''
     for (const p of iOrg) plac.set(p.navn, K.partiPlacering(o, p.navn));
-    for (const n of K.flertalPartier(o)) if (![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n))) plac.set(n, 'flertal');
-    for (const n of K.oppositionPartier(o)) if (![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n))) plac.set(n, 'opposition');
+    for (const n of K.kunPartier(K.flertalPartier(o))) if (![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n))) plac.set(n, 'flertal');
+    for (const n of K.kunPartier(K.oppositionPartier(o))) if (![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n))) plac.set(n, 'opposition');
     const d = { note: o.flertal_note || '', nyt: '' };
     const raekker = h('div', { class: 'konst-liste' });
     const andreBoks = h('div');
@@ -6809,10 +6838,13 @@ KK.arbejdeUI = (() => {
         [['', '–'], ['flertal', 'Flertal'], ['opposition', 'Opposition']].map(([v, t]) => h('option', { value: v, selected: (plac.get(navn) || '') === v }, t)));
       return h('div', { class: 'konst-valg' }, h('span', { class: 'konst-navn' }, K.partiTekst(navn, fork), p ? h('span', { class: 'muted small' }, ` · ${p.antal} ${p.antal === 1 ? 'politiker' : 'politikere'}`) : null), sel);
     };
+    const valgSel = (label, vaerdi, saet) => h('select', { class: 'select', 'aria-label': label, onchange: (e) => saet(e.target.value) },
+      [['', '–'], ['flertal', 'Flertal'], ['opposition', 'Opposition']].map(([v, t]) => h('option', { value: v, selected: (vaerdi || '') === v }, t)));
+    const loesRaekke = (k) => h('div', { class: 'konst-valg' }, h('span', { class: 'konst-navn' }, M.visningsnavn(k), h('span', { class: 'muted small' }, ' · løsgænger (UP)')), valgSel(`Placering af løsgænger ${M.visningsnavn(k)}`, lplac.get(k.id), (v) => lplac.set(k.id, v)));
     const tegn = () => {
-      raekker.replaceChildren(...[...plac.keys()].map(raekke));
-      if (!plac.size) raekker.append(h('div', { class: 'hint' }, 'Ingen partier endnu – tilføj dem nedenfor.'));
-      const andre = K.PARTIER.map(([n]) => n).filter((n) => ![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n)));
+      raekker.replaceChildren(...[...plac.keys()].map(raekke), ...loes.map(loesRaekke));
+      if (!plac.size && !loes.length) raekker.append(h('div', { class: 'hint' }, 'Ingen partier endnu – tilføj dem nedenfor.'));
+      const andre = K.PARTIER.map(([n]) => n).filter((n) => !erUP(n) && ![...plac.keys()].some((x) => U.normaliser(x) === U.normaliser(n)));
       andreBoks.className = 'konst-andre'; andreBoks.replaceChildren(...andre.map((n) => h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { plac.set(n, ''); tegn(); } }, ic('plus'), K.partiTekst(n, K.PARTIER.find(([x]) => x === n)?.[1]))));
     };
     const nytInp = inp(d, 'nyt', { placeholder: 'Fx en lokalliste', label: 'Andet parti' });
@@ -6820,25 +6852,28 @@ KK.arbejdeUI = (() => {
     nytInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tilfoej(); } });
     tegn();
     const v = await ui().dialog({ titel: `Konstituering i ${o.navn}`, indhold: h('div', null,
-      h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Angiv for hvert parti, om det er med i flertallet bag konstitueringen eller i oppositionen. Placeringen bruges i statistikken over politiske kilder.'),
+      h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Angiv for hvert parti, om det er med i flertallet bag konstitueringen eller i oppositionen. Løsgængere (UP) placeres hver for sig. Placeringen bruges i statistikken over politiske kilder.'),
       raekker,
       h('details', { style: { marginTop: '10px' } }, h('summary', { class: 'small' }, 'Tilføj parti'), andreBoks,
         h('div', { class: 'konst-ny' }, nytInp, h('button', { type: 'button', class: 'btn sm', onclick: tilfoej }, 'Tilføj'))),
       felt('Note', inp(d, 'note', { placeholder: 'Fx Konstitueringsaftale 2026–2029' }))),
     knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] });
     if (!v) return;
-    const med = (x) => [...plac].filter(([, p]) => p === x).map(([n]) => n);
+    const med = (x) => [...[...plac].filter(([, p]) => p === x).map(([n]) => n), ...[...lplac].filter(([, p]) => p === x).map(([id]) => id)];
     K.gemFlertal(o.id, med('flertal'), d.note, med('opposition')); ui().toast('Konstitueringen er gemt');
   }
   function konstitueringSek(o) {
     if (!K.erPolitiskOrg(o) && !K.harKonstituering(o)) return null;
-    const iOrg = K.partierIOrganisation(o.id);
-    const alle = [...new Set([...K.flertalPartier(o), ...K.oppositionPartier(o), ...iOrg.map((p) => p.navn)])];
-    const gruppe = (pl) => alle.filter((n) => K.partiPlacering(o, n) === pl);
+    const erUP = (n) => U.normaliser(n) === U.normaliser(K.LOESGAENGER);
+    const iOrg = K.partierIOrganisation(o.id).filter((p) => !erUP(p.navn));
+    const loes = K.loesgaengereI(o.id);
+    const alle = [...new Set([...K.kunPartier(K.flertalPartier(o)), ...K.kunPartier(K.oppositionPartier(o)), ...iOrg.map((p) => p.navn)])];
+    const loesChip = (k) => h('a', { class: 'chip', href: hrefTil('kilder', k.id) }, `${M.visningsnavn(k)} (UP)`);
+    const gruppe = (pl) => [...alle.filter((n) => K.partiPlacering(o, n) === pl), ...loes.filter((k) => K.personPlacering(o, k.id) === pl)];
     const forkFor = (n) => iOrg.find((p) => p.navn === n)?.fork || K.PARTIER.find(([x]) => x === n)?.[1] || '';
     const chip = (n) => { const a = iOrg.find((p) => p.navn === n)?.antal; return h('span', { class: 'chip' }, K.partiTekst(n, forkFor(n)), a ? h('span', { class: 'muted' }, ` · ${a}`) : null); };
     const fl = gruppe('flertal'); const opp = gruppe('opposition'); const uden = gruppe('');
-    const linje = (l, ps, tom) => h('div', { class: 'konst-r' }, h('span', { class: 'konst-l' }, l), ps.length ? h('div', { class: 'chips' }, ps.map(chip)) : h('span', { class: 'muted small' }, tom));
+    const linje = (l, ps, tom) => h('div', { class: 'konst-r' }, h('span', { class: 'konst-l' }, l), ps.length ? h('div', { class: 'chips' }, ps.map((x) => (typeof x === 'string' ? chip(x) : loesChip(x)))) : h('span', { class: 'muted small' }, tom));
     return kui().kortSek('Konstituering', h('div', { style: { padding: '0 16px 14px' } },
       K.harKonstituering(o) ? [linje('Flertal', fl, 'Ikke angivet'), linje('Opposition', opp, 'Ikke angivet'), uden.length > 0 && linje('Ikke placeret', uden, ''),
         o.flertal_note && h('div', { class: 'muted small', style: { marginTop: '6px' } }, o.flertal_note)]

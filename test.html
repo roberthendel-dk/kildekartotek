@@ -1732,6 +1732,27 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!y || !/^Borgmester/.test(A.postTekst(y)), 'Formand for et almindeligt udvalg må ikke blive borgmester');
   });
 
+  test('Løsgængere: Uden for partierne (UP) placeres hver for sig', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    eq(['Løsgænger', 'løsgængere', 'Uden for partierne', 'UP', 'Løsgænger (UP)'].map((t) => K.partiTekst(...Object.values(K.fortolkParti(t)))), Array(5).fill('Uden for partierne (UP)'));
+    eq(K.partiFraTitel('Byrådsmedlem, løsgænger'), { parti: 'Uden for partierne', forkortelse: 'UP' });
+    eq(K.partiFraTitel('Byrådsmedlem (UP)'), { parti: 'Uden for partierne', forkortelse: 'UP' });
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    const navn = (fn) => store.raekker('Kilder').find((k) => k.fornavn === fn);
+    const fatima = navn('Fatima'); K.saetParti(fatima.id, 'Løsgænger');
+    eq(K.loesgaengereI(sk.id).map((k) => k.id), [fatima.id]);
+    eq(K.flertalStatus(fatima.id), K.FLERTAL_UKENDT, 'En løsgænger uden placering må ikke automatisk blive opposition');
+    K.gemFlertal(sk.id, ['Fælleslisten', fatima.id], '', ['Strandbylisten']);
+    const o = store.hent('Organisationer', sk.id);
+    eq([K.flertalStatus(fatima.id), K.personPlacering(o, fatima.id), K.kunPartier(K.flertalPartier(o))], [K.FLERTAL, 'flertal', ['Fælleslisten']]);
+    K.gemFlertal(sk.id, ['Fælleslisten'], '', ['Strandbylisten', fatima.id]);
+    eq(K.flertalStatus(fatima.id), K.OPPOSITION);
+    // Kun flertal angivet: andre partier er opposition, men løsgængere skal placeres hver for sig
+    K.gemFlertal(sk.id, ['Fælleslisten'], '', []);
+    eq([K.flertalStatus(fatima.id), K.partiPlacering(store.hent('Organisationer', sk.id), 'Strandbylisten')], [K.FLERTAL_UKENDT, 'opposition']);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

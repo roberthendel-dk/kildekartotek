@@ -33,7 +33,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 ### Myndigheder og funktioner
 **Grupper i en organisation.** Personer i fx en kommune kan deles op i *Politikere* og *Administration* (eller egne grupper som *Direktion*). Feltet **Gruppe** står under *Redigér → Titler og organisationer* og udfyldes med et forslag, mens du skriver titlen. På organisationens side vises kontaktpersonerne gruppe for gruppe. **Grupper …** retter alle på én gang, og **Vis i kildelisten** viser fx kun kommunens politikere. Filteret hedder *Gruppe i organisation*.
 
-**Flertal og opposition.** På en kommunes side under *Konstituering* angiver du for hvert parti, om det er i flertallet eller i oppositionen. Under *Tilføj parti* kan du tilføje landsdækkende partier og lokallister.
+**Flertal og opposition.** På en kommunes side under *Konstituering* angiver du for hvert parti, om det er i flertallet eller i oppositionen. Under *Tilføj parti* kan du tilføje landsdækkende partier og lokallister. Løsgængere skrives som parti "Løsgænger" eller "UP" og vises som *Uden for partierne (UP)*. I *Konstituering* placeres hver løsgænger for sig.
 
 **Borgmester.** Skriver du "Formand for Byrådet" eller "Formand for Kommunalbestyrelsen", gemmes titlen som *Borgmester*. Så viser statistikken, hvor mange af dine politiske kilder der er fra flertallet og fra oppositionen.
 

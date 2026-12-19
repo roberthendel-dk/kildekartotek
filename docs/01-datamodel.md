@@ -322,7 +322,7 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 
 ### Organisationer: konstituering *(skemaversion 12–13)*
 
-`flertal` = partierne bag konstitueringen (borgmesterflertallet), adskilt af semikolon, fx "Socialdemokratiet; Venstre". `flertal_note` = fx "Konstitueringsaftale 2026–2029". `opposition` (skemaversion 13) = partierne i oppositionen, samme format. Er `opposition` tom, regnes alle partier uden for flertallet som opposition. Er den udfyldt, er et parti, der hverken står i flertal eller opposition, "ikke placeret".
+`flertal` = partierne bag konstitueringen (borgmesterflertallet), adskilt af semikolon, fx "Socialdemokratiet; Venstre". `flertal_note` = fx "Konstitueringsaftale 2026–2029". `opposition` (skemaversion 13) = partierne i oppositionen, samme format. Er `opposition` tom, regnes alle partier uden for flertallet som opposition. Er den udfyldt, er et parti, der hverken står i flertal eller opposition, "ikke placeret". Løsgængere (partiet "Uden for partierne", UP) placeres hver for sig. De står med deres kilde-id (`kil_…`) i `flertal` eller `opposition`.
 
 ### 19a · Caseartikler *(skemaversion 4)*
 
