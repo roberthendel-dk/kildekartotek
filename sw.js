@@ -1,6 +1,6 @@
 /* Kildekartotek service worker – cacher KUN selve appen (statiske filer fra samme adresse).
    Kildedata ligger i Excel-filen og hentes via filsystemet eller Dropbox' API; de passerer aldrig gennem denne cache. */
-const CACHE = 'kildekartotek-9d5aa5baac45';
+const CACHE = 'kildekartotek-7ae1aa159aeb';
 const APP = ['./', './index.html', './manifest.webmanifest', './ikoner/ikon-192.png', './ikoner/ikon-512.png', './ikoner/ikon-maskable-512.png', './ikoner/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((n) => Promise.all(n.filter((x) => x.startsWith('kildekartotek-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });

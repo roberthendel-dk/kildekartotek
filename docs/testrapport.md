@@ -1,5 +1,25 @@
 # Testrapport
 
+## Version 1.7.0 – udvalg (19.12.2026)
+
+**79 af 79 automatiske tests består.** Den nye test dækker:
+- genkendelse af udvalgsnavne på tværs af skrivemåder, så der ikke opstår dublet-udvalg;
+- sortering efter rolle og tidligere medlemmer;
+- en ny post for samme person og udvalg opdaterer den eksisterende;
+- editoren gemmer, opretter nye udvalg og fjerner poster, og et udvalg uden organisation afvises;
+- forslag fra titler (formand/medlem, nyt/eksisterende udvalg, nuværende/tidligere), som ikke vises igen bagefter;
+- søgning på "formand teknik", filteret *Udvalg* og sletning af udvalg.
+
+Migreringstesten går fra skemaversion 1 til 6.
+
+Brugerfladeforløb (1440 og 390 px):
+- Strandby Kommune viser tre udvalg, og forslaget fra titlen opretter Ældre- og Sundhedsudvalget.
+- *+ Medlem* forudfylder perioden 2026–2029.
+- Kontaktpersonerne viser udvalgsposten.
+- Kontaktkortet viser udvalgene, og editoren tilføjer en post, der gemmes.
+
+Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.6.0 – artikelbank (19.12.2026)
 
 **78 af 78 automatiske tests består.** Den nye test dækker:

@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.7.0 – 19. december 2026
+
+### Udvalg og udvalgsposter
+- Kommuner og regioner har fået sektionen **Udvalg** på organisationens side. Hvert udvalg viser sine medlemmer med rolle (formand, næstformand, medlem, stedfortræder), parti og periode. Tidligere medlemmer kan foldes ud.
+- **+ Udvalg** opretter et udvalg med forslag til de almindelige navne. **+ Medlem** tilføjer en kilde, og perioden forudfyldes fra personens politiske post. Blyanten retter rolle og periode eller fjerner posten. Udvalg kan rettes, markeres som nedlagt eller slettes.
+- **Opret udvalgsposter ud fra titler**: Har du titler som "Formand for Ældre- og Sundhedsudvalget", foreslås udvalgsposter med rolle og periode. Manglende udvalg oprettes. Titlerne bevares.
+- I **Redigér → Titler og organisationer → Politik** har politikere en liste over udvalgsposter med udvalg, rolle, fra/til og nuværende. Skriver du et nyt udvalg, oprettes det under kommunen.
+- Kontaktkortet viser nuværende udvalg, og den avancerede visning viser alle poster. Kontaktpersonerne på kommunens side viser fx "Byrådsmedlem · Venstre (V) · Formand, Teknik- og Miljøudvalget".
+- **Søgning** finder politikere på udvalg og rolle (fx "formand teknik"). Nyt filter *Udvalg* i kildelisten.
+- **Ingen dubletter**: Udvalgsnavne genkendes på tværs af skrivemåder, og samme person kan ikke have to nuværende poster i samme udvalg.
+- Det gamle fritekstfelt *Udvalg* vises kun, hvis det allerede er udfyldt.
+- Skemaversion 6 (nye ark *Udvalg* og *Udvalgsposter*). Ældre filer opgraderes automatisk med backup først.
+
 ## 1.6.0 – 19. december 2026
 
 ### Artikelbank

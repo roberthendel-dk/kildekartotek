@@ -1155,11 +1155,11 @@ document.getElementById('app').addEventListener('load', async () => {
     fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
-    ark.splice(ark.findIndex((x) => x.navn === 'Caseartikler'), 1);
+    for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 4, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 5, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1364,6 +1364,53 @@ document.getElementById('app').addEventListener('load', async () => {
     A.sletArtikel(a.id);
     ok(store.raekker('Kildeanvendelse').some((r) => r.kilde_id === bent.id && r.artikel_id === a.id), 'Kildens anvendelse forsvandt');
     ok(!A.caseArtikler(c1.id).some((x) => x.artikel.id === a.id), 'Slettet artikel vises stadig på casen');
+  });
+
+  test('Udvalg: poster med rolle og periode, ingen dubletter, forslag fra titler, editor, søgning og filter', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    // Navne genkendes på tværs af skrivemåder – ingen dublet-udvalg
+    eq([A.udvalgNoegle('Teknik- og Miljøudvalget'), A.udvalgNoegle('teknik og miljø'), A.udvalgNoegle('Udvalget for Teknik og Miljø')].every((x, _, a) => x === a[0]), true, 'Udvalgsnavne genkendes ikke');
+    const tmu = A.findUdvalg(sk.id, 'Teknik og Miljø'); ok(tmu, 'Demo-udvalget findes ikke');
+    eq(A.findEllerOpretUdvalg(sk.id, 'Udvalget for teknik og miljø').id, tmu.id, 'Der blev oprettet et dublet-udvalg');
+    let fejl = ''; try { A.gemUdvalg({ organisation_id: sk.id, navn: 'teknik- og miljøudvalget' }); } catch (e) { fejl = e.message; } ok(/findes allerede/.test(fejl), 'Dublet-udvalg blev godtaget');
+    // Medlemmer sorteret efter rolle
+    const bu = A.findUdvalg(sk.id, 'Børne- og Ungeudvalget');
+    eq(A.udvalgsmedlemmer(bu.id).map((x) => x.post.rolle), ['formand', 'medlem']);
+    eq(A.udvalgsmedlemmer(tmu.id, { tidligere: true }).length, 1, 'Tidligere medlem mangler');
+    // Samme person kan ikke have to nuværende poster i samme udvalg – en ny post opdaterer den eksisterende
+    const fatima = store.raekker('Kilder').find((k) => k.fornavn === 'Fatima');
+    const n0 = store.raekker('Udvalgsposter').length;
+    A.gemUdvalgspost({ kilde_id: fatima.id, udvalg_id: tmu.id, rolle: 'formand', startdato: '2026', slutdato: '2029' });
+    eq(store.raekker('Udvalgsposter').length, n0, 'Dobbelt post blev oprettet');
+    eq(A.udvalgsposter(fatima.id).find((x) => x.udvalg.id === tmu.id).post.rolle, 'formand');
+    // Editoren: posten følger med formularen og gemmes – nyt udvalg oprettes under kommunen
+    const f = K.hentForm(fatima.id);
+    ok(f.udvalgsposter.length >= 2, 'Udvalgsposter mangler i formularen');
+    f.udvalgsposter.push({ id: '', organisation_id: sk.id, udvalg_navn: 'Kultur- og Fritidsudvalget', rolle: 'medlem', startdato: '2026', slutdato: '2029', nuvaerende: 'ja' });
+    f.udvalgsposter = f.udvalgsposter.filter((p) => p.udvalg_navn !== 'Børne- og Ungeudvalget');
+    K.gem(f);
+    const navne = A.udvalgsposter(fatima.id).map((x) => x.udvalg.navn).sort();
+    eq(navne, ['Kultur- og Fritidsudvalget', 'Teknik- og Miljøudvalget'], 'Editoren gemte ikke udvalgsposterne korrekt');
+    const f2 = K.hentForm(fatima.id); f2.udvalgsposter.push({ id: '', organisation_id: '', udvalg_navn: 'X-udvalget', rolle: 'medlem' });
+    ok(K.valider(f2).some((x) => /kommune eller region/.test(x)), 'Udvalg uden organisation blev godtaget');
+    // Forslag fra titler
+    const g = K.tomForm(); g.felter.fornavn = 'Arne'; g.felter.efternavn = 'Bechsen';
+    g.tilknytninger.push(K.nyTilknytning({ titel: 'Formand for Ældre- og Sundhedsudvalget', organisation_tekst: sk.navn, nuvaerende: 'nej', startdato: '2022', slutdato: '2025', primaer: 'ja' }));
+    g.tilknytninger.push(K.nyTilknytning({ titel: 'Medlem af Teknik- og Miljøudvalget', organisation_tekst: sk.navn, startdato: '2026', slutdato: '2029' }));
+    const arne = K.gem(g);
+    const fs = A.udvalgsforslag(sk.id).filter((x) => x.kilde.id === arne);
+    eq(fs.map((x) => [x.rolle, x.udvalgsnavn, x.findes, x.nuvaerende]).sort(), [['formand', 'Ældre- og Sundhedsudvalget', false, 'nej'], ['medlem', 'Teknik- og Miljøudvalget', true, 'ja']].sort());
+    for (const x of fs) A.gemUdvalgspost({ kilde_id: arne, organisation_id: sk.id, udvalg_navn: x.udvalgsnavn, rolle: x.rolle, startdato: x.startdato, slutdato: x.slutdato, nuvaerende: x.nuvaerende });
+    eq(A.udvalgsforslag(sk.id).filter((x) => x.kilde.id === arne).length, 0, 'Forslag vises igen efter oprettelse');
+    // Søgning og filter
+    ok(KK.soeg.soeg('formand teknik', { typer: ['kilde'] }).some((x) => x.id === fatima.id), 'Søgning på udvalgspost virker ikke');
+    const hits = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), udvalg: [tmu.id] }).map((k) => k.fornavn).sort();
+    eq(hits, ['Arne', 'Fatima'], 'Udvalgsfilter forkert');
+    // Slet udvalg: poster i papirkurven, kilder bevares
+    A.sletUdvalg(bu.id);
+    ok(!A.udvalgsposter(store.raekker('Kilder').find((k) => k.fornavn === 'Jens Peter').id).some((x) => x.udvalg.id === bu.id), 'Poster i slettet udvalg vises stadig');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
