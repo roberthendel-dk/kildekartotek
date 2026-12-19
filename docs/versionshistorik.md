@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.17.3 – 19. december 2026
+
+- *Konstituering* viser nu totalen i parentes ved Flertal og Opposition, fx "Flertal (3)". Tallet er antal politikere i kartoteket fra gruppens partier plus placerede løsgængere. Det er ikke antal mandater.
+
 ## 1.17.2 – 19. december 2026
 
 - *Konstituering* på kommunens side er gjort tydeligere. Hver gruppe har nu sin overskrift øverst og en streg imellem. Flertallets partier er farvet blå. På mobilen står overskriften over partierne.

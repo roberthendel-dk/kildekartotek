@@ -991,7 +991,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .tals-knap:hover { border-color: var(--accent); }
 .konst-r { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
 .konst-r + .konst-r { border-top: 1px solid var(--border); }
-.konst-l { flex: none; width: 92px; padding-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.konst-l { flex: none; width: 122px; padding-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
 .konst-l::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3, #9aa1ab); flex: none; }
 .konst-r.k-flertal .konst-l::before { background: var(--accent); }
 .konst-r.k-flertal .chip { background: var(--accent-soft); color: var(--accent-text); }
@@ -1004,6 +1004,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .konst-ny { display: flex; gap: 6px; margin-top: 8px; }
 .konst-ny .input { flex: 1; }
 @media (max-width: 520px) { .konst-r { flex-direction: column; gap: 6px; } .konst-l { padding-top: 0; } }
+.konst-n { font-weight: 500; color: var(--text-3, #8a919c); margin-left: -3px; }
 </style>
 </head>
 <body>
@@ -1029,7 +1030,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.17.2';
+KK.VERSION = '1.17.3';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6879,10 +6880,12 @@ KK.arbejdeUI = (() => {
     const forkFor = (n) => iOrg.find((p) => p.navn === n)?.fork || K.PARTIER.find(([x]) => x === n)?.[1] || '';
     const chip = (n) => { const a = iOrg.find((p) => p.navn === n)?.antal; return h('span', { class: 'chip' }, K.partiTekst(n, forkFor(n)), a ? h('span', { class: 'muted' }, ` · ${a}`) : null); };
     const fl = gruppe('flertal'); const opp = gruppe('opposition'); const uden = gruppe('');
-    const linje = (l, ps, tom) => h('div', { class: `konst-r k-${U.normaliser(l).replace(/\s+/g, '-')}` }, h('span', { class: 'konst-l' }, l), ps.length ? h('div', { class: 'chips' }, ps.map((x) => (typeof x === 'string' ? chip(x) : loesChip(x)))) : h('span', { class: 'muted small' }, tom));
+    const antalI = (ps) => ps.reduce((n, x) => n + (typeof x === 'string' ? iOrg.find((p) => p.navn === x)?.antal || 0 : 1), 0);
+    const linje = (l, ps, tom) => { const n = antalI(ps); return h('div', { class: `konst-r k-${U.normaliser(l).replace(/\s+/g, '-')}` }, h('span', { class: 'konst-l', title: `${n} ${n === 1 ? 'politiker' : 'politikere'} i kartoteket` }, l, ps.length ? h('span', { class: 'konst-n' }, ` (${n})`) : null), ps.length ? h('div', { class: 'chips' }, ps.map((x) => (typeof x === 'string' ? chip(x) : loesChip(x)))) : h('span', { class: 'muted small' }, tom)); };
     return kui().kortSek('Konstituering', h('div', { style: { padding: '0 16px 14px' } },
       K.harKonstituering(o) ? [linje('Flertal', fl, 'Ikke angivet'), linje('Opposition', opp, 'Ikke angivet'), uden.length > 0 && linje('Ikke placeret', uden, ''),
-        o.flertal_note && h('div', { class: 'muted small', style: { marginTop: '6px' } }, o.flertal_note)]
+        o.flertal_note && h('div', { class: 'muted small', style: { marginTop: '6px' } }, o.flertal_note),
+        h('div', { class: 'muted small', style: { marginTop: '4px' } }, 'Tal i parentes er politikere i kartoteket – ikke mandater.')]
         : h('div', { class: 'muted small' }, 'Angiv, hvilke partier der er i flertallet, og hvilke der er i oppositionen. Så kan statistikken skelne mellem dem.')),
     h('button', { class: 'btn ghost sm', onclick: () => flertalDialog(o) }, ic('pencil'), K.harKonstituering(o) ? 'Ret' : 'Angiv partier'));
   }
