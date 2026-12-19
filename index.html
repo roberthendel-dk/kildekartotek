@@ -948,7 +948,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.4.2';
+KK.VERSION = '1.4.3';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -5613,12 +5613,27 @@ KK.arbejde = (() => {
     const med = (filt) => t.filter(filt).map((x) => ({ tilknytning: x, kilde: store.hent('Kilder', x.kilde_id) })).filter((x) => x.kilde && !x.kilde.slettet && x.kilde.kildeart !== 'funktion').sort((a, b) => M.visningsnavn(a.kilde).localeCompare(M.visningsnavn(b.kilde), 'da'));
     return { nuvaerende: med((x) => x.nuvaerende !== 'nej'), tidligere: med((x) => x.nuvaerende === 'nej') };
   }
+  /** Samler flere tilknytninger for samme kilde til én række: [{ kilde, tilknytning, tilknytninger }]. Rækkefølgen bevares. */
+  function samlPersoner(liste) {
+    const m = new Map();
+    for (const x of liste) { if (!m.has(x.kilde.id)) m.set(x.kilde.id, { kilde: x.kilde, tilknytninger: [] }); m.get(x.kilde.id).tilknytninger.push(x.tilknytning); }
+    return [...m.values()].map((p) => {
+      p.tilknytninger.sort((a, b) => (a.nuvaerende === 'nej') - (b.nuvaerende === 'nej') || (b.primaer === 'ja') - (a.primaer === 'ja') || String(b.startdato || b.slutdato || '').localeCompare(String(a.startdato || a.slutdato || '')));
+      return { ...p, tilknytning: p.tilknytninger[0] };
+    });
+  }
+  /** Tidligere tilknyttede, der ikke længere har en nuværende post i organisationen – én række pr. person. */
+  function tidligereTilknyttede(orgId) {
+    const { nuvaerende, tidligere } = kontaktpersoner(orgId);
+    const nu = new Set(nuvaerende.map((x) => x.kilde.id));
+    return samlPersoner(tidligere.filter((x) => !nu.has(x.kilde.id)));
+  }
   /** Nuværende kontaktpersoner delt op i grupper (fx Politikere, Administration). Uden gruppe står sidst. */
   function kontaktgrupper(orgId) {
     const { nuvaerende } = kontaktpersoner(orgId);
     const navne = K.sorterGrupper(nuvaerende.map((x) => String(x.tilknytning.gruppe || '').trim()));
-    const ud = navne.map((g) => ({ gruppe: g, personer: nuvaerende.filter((x) => U.normaliser(x.tilknytning.gruppe) === U.normaliser(g)) }));
-    const uden = nuvaerende.filter((x) => !String(x.tilknytning.gruppe || '').trim());
+    const ud = navne.map((g) => ({ gruppe: g, personer: samlPersoner(nuvaerende.filter((x) => U.normaliser(x.tilknytning.gruppe) === U.normaliser(g))) }));
+    const uden = samlPersoner(nuvaerende.filter((x) => !String(x.tilknytning.gruppe || '').trim()));
     if (uden.length) ud.push({ gruppe: '', personer: uden });
     return ud;
   }
@@ -5709,7 +5724,7 @@ KK.arbejde = (() => {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
     registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
-    ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, kontaktgrupper, gruppeforslag, saetGrupper,
+    ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
     kraeverVerificering, muligeDubletPar, senestAnvendte,
   };
@@ -6193,19 +6208,30 @@ KK.arbejdeUI = (() => {
       return h('div', { class: 'funk-raekke' }, h('a', { class: 'lrow', href: hrefTil('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, k.visningsnavn_bruger || k.funktion || 'Hovedkontakt'), h('div', { class: 'sub' }, [t?.vaerdi, m?.vaerdi, nu ? `Ring ikke nu (${nu.tekst})` : k.bemanding].filter(Boolean).join(' · ')))),
         ...kontaktKnapper(k));
     };
-    const person = ({ kilde, tilknytning }) => {
-      const pol = U.normaliser(tilknytning.gruppe) === 'politikere';
-      const r = kildeRaekke(kilde, [tilknytning.titel, tilknytning.afdeling, pol && K.partiAf(kilde.id).tekst, pol && K.periodeTekst(tilknytning)].filter(Boolean).join(' · ') || kui().undertekst(kilde));
-      if (K.periodeUdloebet(tilknytning)) r.querySelector('.sub')?.append(h('span', { class: 'mini advarsel' }, 'Periode udløbet'));
+    /** Én række pr. person – flere poster i organisationen samles i undertitlen. */
+    const person = ({ kilde, tilknytning, tilknytninger = [tilknytning] }) => {
+      const pol = tilknytninger.some((t) => U.normaliser(t.gruppe) === 'politikere');
+      const post = (t) => { const p = (pol || U.normaliser(t.gruppe) === 'politikere') && K.periodeTekst(t); return t.titel ? (p ? `${t.titel} (${p})` : t.titel) : p || ''; };
+      const tekst = tilknytninger.length === 1
+        ? [tilknytning.titel, tilknytning.afdeling, pol && K.partiAf(kilde.id).tekst, pol && K.periodeTekst(tilknytning)].filter(Boolean).join(' · ')
+        : [...new Set(tilknytninger.map(post).filter(Boolean))].join(' · ') + (pol && K.partiAf(kilde.id).tekst ? ` · ${K.partiAf(kilde.id).tekst}` : '');
+      const r = kildeRaekke(kilde, tekst || kui().undertekst(kilde));
+      const sub = r.querySelector('.sub');
+      if (sub && tekst) sub.title = tekst;
+      if (tilknytninger.length > 1) r.querySelector('.name')?.append(h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, `${tilknytninger.length} poster`));
+      if (tilknytninger.some((t) => K.periodeUdloebet(t))) sub?.append(h('span', { class: 'mini advarsel' }, 'Periode udløbet'));
       return h('div', { class: 'funk-raekke' }, r, ...kontaktKnapper(kilde));
     };
+    const presseP = A.samlPersoner(presse);
+    const tidligereP = A.tidligereTilknyttede(id);
+    const antalNu = new Set(nuvaerende.map((x) => x.kilde.id)).size;
     const visGruppe = (g) => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), organisation: [id], gruppe: [g] }); ui().gaaTil('kilder'); };
     const kontaktIndhold = () => {
       if (!nuvaerende.length) return h('div', { class: 'tom' }, 'Ingen kontaktpersoner.');
       const grupper = A.kontaktgrupper(id);
       if (!grupper.some((g) => g.gruppe)) {
         const n = A.gruppeforslag(id).length;
-        return h('div', null, nuvaerende.length > 1 && h('div', { class: 'grp-tip' }, ic('users'), h('span', { class: 'grow' }, n ? `Del kontaktpersonerne op – fx i politikere og administration. ${n} ${n === 1 ? 'forslag' : 'forslag'} klar.` : 'Del kontaktpersonerne op – fx i politikere og administration.'), h('button', { class: 'btn sm', onclick: () => opdelGrupper(id) }, 'Opdel …')), nuvaerende.map(person));
+        return h('div', null, antalNu > 1 && h('div', { class: 'grp-tip' }, ic('users'), h('span', { class: 'grow' }, n ? `Del kontaktpersonerne op – fx i politikere og administration. ${n} ${n === 1 ? 'forslag' : 'forslag'} klar.` : 'Del kontaktpersonerne op – fx i politikere og administration.'), h('button', { class: 'btn sm', onclick: () => opdelGrupper(id) }, 'Opdel …')), A.samlPersoner(nuvaerende).map(person));
       }
       return h('div', null, grupper.map((g) => h('section', { class: 'grp', 'aria-label': g.gruppe || 'Uden gruppe' },
         h('div', { class: 'grp-h' }, h('h4', null, g.gruppe || 'Uden gruppe'), h('span', { class: 'n' }, String(g.personer.length)), h('span', { class: 'grow' }), g.gruppe && h('button', { class: 'btn ghost sm', title: `Vis ${g.gruppe.toLowerCase()} i kildelisten`, onclick: () => visGruppe(g.gruppe) }, 'Vis i kildelisten')),
@@ -6220,9 +6246,9 @@ KK.arbejdeUI = (() => {
         h('div', { class: 'stak' },
           kui().kortSek(`Funktioner og hovedkontakter (${funktioner.length})`, funktioner.length ? h('div', null, funktioner.map(funktionRaekke)) : h('div', { class: 'tom' }, 'Ingen. Tilføj fx vagtchef, pressetelefon eller hovedpostkasse.'), h('button', { class: 'icon-btn', title: 'Ny funktion', 'aria-label': 'Ny funktion', onclick: nyFunktion }, ic('plus'))),
           ks.length > 0 && kui().kortSek('Organisationens kontaktoplysninger', h('div', null, ks.map((c) => kui().kontaktRaekke(c, ks)))),
-          presse.length > 0 && kui().kortSek('Pressekontakter', h('div', null, presse.map(person))),
-          kui().kortSek(`Kontaktpersoner (${nuvaerende.length})`, kontaktIndhold(), nuvaerende.length > 0 && h('button', { class: 'btn ghost sm', onclick: () => opdelGrupper(id) }, ic('users'), 'Grupper …')),
-          tidligere.length > 0 && kui().kortSek(`Tidligere tilknyttede (${tidligere.length})`, h('div', null, tidligere.map(person)))),
+          presseP.length > 0 && kui().kortSek('Pressekontakter', h('div', null, presseP.map(person))),
+          kui().kortSek(`Kontaktpersoner (${antalNu})`, kontaktIndhold(), nuvaerende.length > 0 && h('button', { class: 'btn ghost sm', onclick: () => opdelGrupper(id) }, ic('users'), 'Grupper …')),
+          tidligereP.length > 0 && kui().kortSek(`Tidligere tilknyttede (${tidligereP.length})`, h('div', null, tidligereP.map(person)))),
         h('div', { class: 'stak' },
           kui().kortSek('Oplysninger', kv([['Andre navne', aliaser.join(', ')], ['CVR', o.cvr], ['Geografi', [o.geografisk_omraade, o.kommune, o.region, o.land !== 'DK' && o.land].filter(Boolean).join(' · ')], ['Åbningstider', o.aabningstider], ['Presseberedskab', o.presseberedskab], ['Presserum', link(o.presserum_url)], ['Dagsordener', link(o.dagsorden_url)], ['Noter', o.noter]]) ),
           (over || under.length > 0) && kui().kortSek('Organisation', h('div', null, over && h('a', { class: 'lrow', href: hrefTil('organisationer', over.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('building')), h('div', { class: 'who' }, h('div', { class: 'name' }, over.navn), h('div', { class: 'sub' }, 'Overordnet'))),

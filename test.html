@@ -1265,6 +1265,31 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.caseArtikler(c1.id).some((x) => x.artikel.id === r.artikel.id && !x.link), 'Artikel via kilde forsvandt');
   });
 
+  test('Organisationens side: samme person med flere poster står kun én gang (nuværende og tidligere)', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const sk = store.raekker('Organisationer').find((o) => o.navn === 'Strandby Kommune');
+    const f = K.tomForm(); f.felter.fornavn = 'Arne'; f.felter.efternavn = 'Bechsen';
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Formand for Ældre- og Sundhedsudvalget', organisation_tekst: sk.navn, nuvaerende: 'nej', startdato: '2022', slutdato: '2025', primaer: 'ja' }));
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Medlem af kommunalbestyrelsen', organisation_tekst: sk.navn, nuvaerende: 'nej', startdato: '2018', slutdato: '2021' }));
+    f.tilknytninger.push(K.nyTilknytning({ titel: 'Medlem af kommunalbestyrelsen', organisation_tekst: sk.navn, nuvaerende: 'nej', startdato: '2014', slutdato: '2017' }));
+    const arne = K.gem(f);
+    const tid = A.tidligereTilknyttede(sk.id).filter((x) => x.kilde.id === arne);
+    eq(tid.length, 1, 'Arne står flere gange');
+    eq(tid[0].tilknytninger.map((t) => t.startdato), ['2022', '2018', '2014'], 'Posterne er ikke sorteret nyeste først');
+    // To nuværende poster i samme gruppe → én række
+    const g = K.tomForm(); g.felter.fornavn = 'Bente'; g.felter.efternavn = 'Dobbeltsen';
+    g.tilknytninger.push(K.nyTilknytning({ titel: 'Byrådsmedlem', organisation_tekst: sk.navn, primaer: 'ja' }));
+    g.tilknytninger.push(K.nyTilknytning({ titel: 'Formand for Teknik- og Miljøudvalget', organisation_tekst: sk.navn }));
+    const bente = K.gem(g);
+    const pol = A.kontaktgrupper(sk.id).find((x) => x.gruppe === 'Politikere');
+    eq(pol.personer.filter((x) => x.kilde.id === bente).length, 1, 'Bente står flere gange');
+    eq(pol.personer.find((x) => x.kilde.id === bente).tilknytninger.length, 2);
+    // Har personen både en nuværende og en tidligere post, står hun ikke under tidligere
+    store.opret('Organisationstilknytninger', { kilde_id: bente, organisation_id: sk.id, titel: 'Viceborgmester', nuvaerende: 'nej', primaer: 'nej' });
+    ok(!A.tidligereTilknyttede(sk.id).some((x) => x.kilde.id === bente), 'Nuværende person står under tidligere');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

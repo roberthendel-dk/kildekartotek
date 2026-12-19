@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.4.3 – 19. december 2026
+
+- Organisationens side: En person med flere poster i samme organisation står nu kun én gang, både blandt nuværende kontaktpersoner, pressekontakter og *Tidligere tilknyttede*. Posterne står samlet i undertitlen med nyeste først, fx "Formand for Ældre- og Sundhedsudvalget (2022–2025) · Medlem af kommunalbestyrelsen (2018–2021)", og mærket *3 poster*. Hold musen over undertitlen for at se hele teksten.
+- Personer, der stadig har en nuværende post, står ikke også under *Tidligere tilknyttede*.
+
 ## 1.4.2 – 14. december 2026
 
 - Organisationens side: Pressekontakter og kontaktpersoner har nu samme **ring-** og **mailknap** som funktionerne. Knapperne bruger personens foretrukne nummer og e-mail og spørger først, hvis personen har bedt om ikke at blive ringet op i tidsrummet.
