@@ -1008,7 +1008,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .saml-r { border-bottom: 1px solid var(--border); }
 .saml-r:last-child { border-bottom: 0; }
 .saml-mdr + .saml-mdr { border-top: 1px solid var(--border); }
-.sek-kort .saml-mdr-t { padding: 12px 16px 4px; margin: 0; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.saml-mdr-t, .sek-kort .saml-mdr-t { padding: 10px 16px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border-bottom: 1px solid var(--border); }
 .saml-vaelg { max-height: 50vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
 .saml-valg { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; margin: 0; border-bottom: 1px solid var(--border); }
 .saml-valg:last-child { border-bottom: 0; }
@@ -1039,7 +1039,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.18.0';
+KK.VERSION = '1.18.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -9287,7 +9287,7 @@ KK.artikelUI = (() => {
         s.talspersoner > 0 && noegletal(s.talspersoner, s.talspersoner === 1 ? 'talsperson' : 'talspersoner', 'Udtaler sig på vegne af en myndighed eller organisation'),
         noegletal(s.andelKvinder === null ? '–' : procent(s.andelKvinder), 'kvinder blandt kilderne', s.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${s.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. ${s.talspersoner} ${s.talspersoner === 1 ? 'talsperson' : 'talspersoner'} (på vegne af en organisation) tæller ikke med. Hver kilde tæller én gang pr. artikel.`),
         h('a', { class: 'btn ghost sm', href: '#/statistik', onclick: () => KK.fase6UI.visGrundlag('artikler') }, ic('chart'), 'Se statistik')),
-      liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, liste.map(raekke))
+      liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, maanedsGrupper(liste.map((a) => ({ artikel: a }))).map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'saml-mdr-t' }, mdNavn(m), h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel)))))
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
   }
   /* ── Samlinger: artikler grupperet under et emne eller en sag ── */
@@ -9365,10 +9365,7 @@ KK.artikelUI = (() => {
       if (!(await ui().bekraeft('Læg samlingen i papirkurven?', 'Artiklerne bevares i artikelbanken. Gendanner du samlingen, er artiklerne med igen.', { ja: 'Læg i papirkurven' }))) return;
       A.sletSamling(id); ui().toast('Samlingen er lagt i papirkurven'); visning = 'samlinger'; ui().gaaTil('artikler');
     };
-    // Tidslinje grupperet efter måned
-    const grupper = new Map();
-    for (const x of arts) { const m = x.artikel.publiceringsdato ? x.artikel.publiceringsdato.slice(0, 7) : ''; if (!grupper.has(m)) grupper.set(m, []); grupper.get(m).push(x); }
-    const mdNavn = (m) => (m ? new Date(`${m}-01T12:00:00`).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase()) : 'Uden dato');
+    const grupper = maanedsGrupper(arts);
     return h('div', { class: 'side' }, tilbage,
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.status === 'afsluttet' && 'Afsluttet', periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse)),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj artikler'), h('button', { class: 'btn sm', onclick: () => samlingDialog(s) }, ic('pencil'), 'Redigér'),
@@ -9397,6 +9394,9 @@ KK.artikelUI = (() => {
           st.partier?.length > 0 && KK.fase6UI.bjaelker('Politikerne: partier', st.partier, { enhed: 'politikere', ental: 'politiker' }),
           st.flertal.length > 0 && KK.fase6UI.bjaelker('Politikerne: flertal og opposition', st.flertal, { enhed: 'politikere', ental: 'politiker' }))));
   }
+  /** [{ artikel }] (nyeste først) → [[ 'ÅÅÅÅ-MM' | '', [...] ], …] i samme rækkefølge. */
+  function maanedsGrupper(xs) { const g = new Map(); for (const x of xs) { const m = x.artikel.publiceringsdato ? x.artikel.publiceringsdato.slice(0, 7) : ''; if (!g.has(m)) g.set(m, []); g.get(m).push(x); } return [...g]; }
+  const mdNavn = (m) => (m ? new Date(`${m}-01T12:00:00`).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase()) : 'Uden dato');
   const noegletal = (n, l, tip) => h('div', { class: 'art-nt', title: tip || null }, h('div', { class: 'n tnum' }, String(n)), h('div', { class: 'l' }, l));
   function raekke(a) {
     const nK = A.artikelKilder(a.id).length; const nC = A.artikelCases(a.id).length;
