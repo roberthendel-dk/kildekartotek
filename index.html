@@ -1014,7 +1014,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.14.0';
+KK.VERSION = '1.14.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -5909,6 +5909,8 @@ KK.arbejde = (() => {
     return ud;
   }
   const erUdland = (a) => !!String(a.land || '').trim() && !DK.test(a.land);
+  /** Én etiket til statistik: sted, hvis udfyldt – ellers kommunen. Udland: "Sted (Land)" eller landet. */
+  const geoEtiket = (a) => { const sted = String(a.sted || '').trim(); if (erUdland(a)) return sted ? `${sted} (${a.land.trim()})` : a.land.trim(); return sted || String(a.kommune || '').trim() || 'Ikke angivet'; };
   /** Geografi som tekst: "Fensmark · Næstved", "Berlin · Tyskland". */
   const geoTekst = (a) => [a.sted, erUdland(a) ? a.land : a.kommune && (U.normaliser(a.kommune) === U.normaliser(a.sted) ? '' : a.kommune)].filter(Boolean).join(' · ');
   /** Valgmuligheder til geografifilteret: brugte kommuner og lande. */
@@ -6404,7 +6406,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, UDVALGSROLLER, rolleNavn, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, UDVALGSROLLER, rolleNavn, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -8690,6 +8692,7 @@ KK.statistik = (() => {
       koen: fordel(grundlag, (k) => [koenNoegle(k)]),
       alder: fordel(grundlag, (k) => [alderNoegle(k)]).sort((a, b) => ALDERORDEN().indexOf(a.navn) - ALDERORDEN().indexOf(b.navn)),
       geografi: fordel(grundlag, (k) => [k.kommune || k.by || k.region || 'Ikke angivet']),
+      artikelGeografi: fordel(artIder.map((id) => store.hent('Artikler', id)).filter(Boolean), (a) => [KK.arbejde.geoEtiket(a)]),
       organisationer: fordel(grundlag, (k) => [K.primaer(k.id).organisation || 'Ingen organisation']),
       stof: fordel(grundlag, (k) => { const s = [...(stof.get(k.id) || [])].map((id) => store.hent('Stofområder', id)?.navn).filter(Boolean); return s.length ? s : ['Intet stofområde']; }),
       sjaeldne: kilder.filter((k) => k.kildeart !== 'funktion').filter((k) => (altidBrug.get(k.id) || 0) <= 1 && String(k.oprettet || '') < aarSiden).sort((a, b) => (altidBrug.get(a.id) || 0) - (altidBrug.get(b.id) || 0) || M.visningsnavn(a).localeCompare(M.visningsnavn(b), 'da')).map((k) => ({ kilde: k, antal: altidBrug.get(k.id) || 0 })),
@@ -8807,7 +8810,7 @@ KK.fase6UI = (() => {
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Grundlag' }, [['kartotek', 'Hele kartoteket'], ['anvendte', `Anvendte ${per}`], ['artikler', `I artikler ${per}`]].map(([v, t]) => h('button', { class: filt.grundlag === v ? 'on' : '', 'aria-pressed': String(filt.grundlag === v), onclick: () => { filt.grundlag = v; gemFilt(); } }, t)))),
         s.grundlag === 'artikler' && h('p', { class: 'muted small', style: { margin: '-4px 0 10px' } }, s.tal.artikler ? `Kilderne i ${s.tal.artikler.toLocaleString('da-DK')} ${s.tal.artikler === 1 ? 'artikel' : 'artikler'} publiceret ${per}. Hver kilde tæller én gang pr. artikel, den medvirker i (${s.tal.medvirken.toLocaleString('da-DK')} i alt${s.tal.talspersoner ? `, heraf ${s.tal.talspersoner} ${s.tal.talspersoner === 1 ? 'talsperson' : 'talspersoner'} på vegne af en organisation` : ''}). ` : `Ingen artikler publiceret ${per}. `, h('a', { href: '#/artikler' }, 'Gå til artikelbanken')),
         (() => { const mangler = store.raekker('Kilder').filter((k) => k.status !== 'arkiveret' && k.kildeart !== 'funktion' && (!k.koen || !k.foedselsaar)).map((k) => k.id); return mangler.length > 0 && h('div', { class: 'grp-tip', style: { margin: '0 0 12px' } }, ic('users'), h('span', { class: 'grow' }, `${mangler.length} ${mangler.length === 1 ? 'kilde mangler' : 'kilder mangler'} køn eller fødselsår.`), h('button', { class: 'btn sm', onclick: () => KK.kildeUI.koenAlderPanel(mangler, { titel: `Udfyld køn og alder (${mangler.length})` }) }, 'Udfyld …')); })(),
-        h('div', { class: 'stat-gitter' }, bjaelker('Køn', s.koen), bjaelker('Alder', s.alder), bjaelker('Kilderoller', s.roller), bjaelker('Kildetyper', s.typer), s.partier.length > 0 && bjaelker('Politikere fordelt på parti', s.partier, { enhed: 'politikere', ental: 'politiker' }), bjaelker('Geografi', s.geografi), bjaelker('Stofområder', s.stof), bjaelker('Organisationer', s.organisationer, { maks: 10 }))),
+        h('div', { class: 'stat-gitter' }, bjaelker('Køn', s.koen), bjaelker('Alder', s.alder), bjaelker('Kilderoller', s.roller), bjaelker('Kildetyper', s.typer), s.partier.length > 0 && bjaelker('Politikere fordelt på parti', s.partier, { enhed: 'politikere', ental: 'politiker' }), s.grundlag === 'artikler' && bjaelker('Artiklernes geografi', s.artikelGeografi, { enhed: 'artikler', ental: 'artikel' }), bjaelker(s.grundlag === 'artikler' ? 'Kildernes geografi' : 'Geografi', s.geografi), bjaelker('Stofområder', s.stof), bjaelker('Organisationer', s.organisationer, { maks: 10 }))),
       h('div', { class: 'to-kol sek' },
         h('div', null, h('h2', { class: 'h2-sek' }, `Hyppigst anvendte kilder ${per}`), h('div', { class: 'card liste-kort', style: { overflow: 'hidden' } }, s.hyppigst.length ? s.hyppigst.map((x, i) => kildeLink(x.kilde, `${i + 1}. plads · ${tal(x.antal, 'anvendelse', 'anvendelser')}`)) : h('div', { class: 'tom' }, 'Ingen registreret anvendelse i perioden.'))),
         h('div', null, h('h2', { class: 'h2-sek' }, `Sjældent anvendte kilder (${s.sjaeldne.length})`), h('p', { class: 'muted small', style: { margin: '-4px 0 8px' } }, 'Anvendt højst én gang og oprettet for over et år siden.'),

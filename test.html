@@ -1622,6 +1622,12 @@ document.getElementById('app').addEventListener('load', async () => {
     A.importerArtikler(rk);
     eq(store.hent('Artikler', a1.id).kommune, 'Næstved');
     ok(A.erUdland(store.raekker('Artikler').find((x) => /sverige/.test(x.url))), 'Land kom ikke med fra importen');
+    // Statistikkens etiket: sted, ellers kommune; udland med land
+    eq([A.geoEtiket({ sted: 'Fensmark', kommune: 'Næstved' }), A.geoEtiket({ sted: '', kommune: 'Faxe' }), A.geoEtiket({ sted: 'Puttgarden', land: 'Tyskland' }), A.geoEtiket({ land: 'Sverige' }), A.geoEtiket({})],
+      ['Fensmark', 'Faxe', 'Puttgarden (Tyskland)', 'Sverige', 'Ikke angivet']);
+    store.aendr('Artikler', a1.id, { publiceringsdato: U.dageFra(-2) }); store.aendr('Artikler', a3.id, { publiceringsdato: U.dageFra(-2), sted: '' });
+    const st = KK.statistik.beregn({ periode: '30', grundlag: 'artikler' });
+    ok(st.artikelGeografi.some((x) => x.navn === 'Fensmark') && st.artikelGeografi.some((x) => x.navn === 'Faxe'), 'Artiklernes geografi mangler i statistikken');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

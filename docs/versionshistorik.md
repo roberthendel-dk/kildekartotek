@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.14.1 – 19. december 2026
+
+- **Statistik** med grundlaget *I artikler* har fået kortet **Artiklernes geografi**. Hver artikel vises med sit sted, og er stedet ikke udfyldt, vises kommunens navn. Artikler fra udlandet vises som "Sted (Land)" eller landet. Kortet med kildernes geografi hedder her *Kildernes geografi*.
+
 ## 1.14.0 – 19. december 2026
 
 ### Geografi i artikelbanken
