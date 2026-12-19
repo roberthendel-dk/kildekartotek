@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 5, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 6, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1431,6 +1431,37 @@ document.getElementById('app').addEventListener('load', async () => {
     eq([store.hent('Kilder', a).koen, store.hent('Kilder', a).foedselsaar, store.hent('Kilder', b).koen || ''], ['mand', '1980', '']);
     fejl = ''; try { K.masseKoenAlder({ [a]: { foedselsaar: '80' } }); } catch (e) { fejl = e.message; } ok(/Fødselsåret/.test(fejl), 'Ugyldigt fødselsår blev godtaget');
     eq(store.hent('Kilder', a).foedselsaar, '1980', 'Ugyldig værdi blev delvist gemt');
+  });
+
+  test('Engangskilder: oprettes i artiklen, skjules i kildelisten og tæller i statistikken over artikler', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const art = store.raekker('Artikler').find((a) => /Pendlerne/.test(a.titel));
+    const oejne = store.raekker('Kilder').find((k) => k.engangskilde === 'ja');
+    ok(oejne && A.artikelKilder(art.id).some((x) => x.kilde.id === oejne.id), 'Demo-engangskilden mangler i artiklen');
+    let fejl = ''; try { A.nyEngangskilde(art.id, {}); } catch (e) { fejl = e.message; } ok(/navn eller en betegnelse/.test(fejl), 'Engangskilde uden navn blev godtaget');
+    const rolle = store.raekker('Kilderoller').find((r) => r.navn === 'Øjenvidne');
+    const id = A.nyEngangskilde(art.id, { betegnelse: 'Pendler fra Vesterhavn', koen: 'mand', foedselsaar: '1958', kilderolle_id: rolle.id });
+    const k = store.hent('Kilder', id);
+    eq([KK.model.visningsnavn(k), k.koen, k.engangskilde], ['Pendler fra Vesterhavn', 'mand', 'ja']);
+    const anv = store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id);
+    eq([anv.artikel_id, anv.status, anv.kilderolle_id], [art.id, 'publiceret', rolle.id]);
+    // Med navn: betegnelsen bliver titel
+    const id2 = A.nyEngangskilde(art.id, { navn: 'Lone Strand', betegnelse: 'Pendler' });
+    eq([KK.model.visningsnavn(store.hent('Kilder', id2)), K.primaer(id2).titel], ['Lone Strand', 'Pendler']);
+    // Ikke i kildelistens tal, statistikkens kartotek eller netværk – men i "artikler" og "anvendte"
+    const s1 = KK.statistik.beregn({ periode: 'alle' });
+    ok(s1.tal.kilder === store.raekker('Kilder').filter((x) => x.status !== 'arkiveret' && x.engangskilde !== 'ja').length, 'Engangskilder tælles i kartoteket');
+    const s2 = KK.statistik.beregn({ periode: 'alle', grundlag: 'artikler' });
+    ok(s2.koen.find((x) => x.navn === 'Mand').antal >= 1 && s2.tal.medvirken >= 4, 'Engangskilder mangler i statistikken over artikler');
+    const s3 = KK.statistik.beregn({ periode: 'alle', grundlag: 'anvendte' });
+    ok(s3.alder.some((x) => x.navn === '60–74 år'), 'Engangskilder mangler i statistikken over anvendte');
+    ok(!KK.statistik.lister || !JSON.stringify(Object.keys(KK.kvalitet?.lister?.() || {})).includes(id), 'Engangskilde i kvalitetslister');
+    // Flyt til kildelisten og tilbage
+    eq(K.masseSaetEngang([id], false), 1); eq(store.hent('Kilder', id).engangskilde || '', '');
+    eq(K.masseSaetEngang([id], true), 1); ok(K.erEngang(store.hent('Kilder', id)));
+    // Findes stadig i søgningen (så den kan genbruges, hvis vidnet dukker op igen)
+    ok(KK.soeg.soeg('pendler fra vesterhavn', { typer: ['kilde'] }).some((r) => r.id === id), 'Engangskilden kan ikke findes i søgningen');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

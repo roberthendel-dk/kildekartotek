@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.9.0 – 19. december 2026
+
+### Engangskilder
+- I artikelbanken kan du under *Medvirkende kilder* tilføje en **engangskilde**, fx et øjenvidne. Skriv en betegnelse ("Øjenvidne, Strandvejen"), et navn eller begge, og angiv køn, fødselsår, kildetype og rolle i artiklen. Rollen *Øjenvidne* og typen *Borger* er forvalgt.
+- Engangskilder vises **ikke** i kildelisten, i tallet ved *Alle kilder*, i netværket, i kvalitetslisterne eller i statistikken over hele kartoteket. De **tæller med** i statistikken over anvendte kilder og *I artikler*, så kønsfordelingen bliver rigtig.
+- De kan stadig findes i søgningen (mærket *Engangskilde*), så du kan genbruge en kilde, der dukker op igen.
+- Kildelisten har visningen **Engangskilder**. Kontaktkortet har en knap **Flyt til kildelisten**. Massebjælken har **Gør til engangskilde**, og under *Redigér → Diverse* kan du slå det til og fra.
+- Masseredigering: Rækker med én ændring skifter til næste række, og artikelsidens knapper er flyttet under listen, så de passer på mobil.
+- Skemaversion 7. Ældre filer opgraderes automatisk med backup først.
+
 ## 1.8.0 – 19. december 2026
 
 ### Masseredigering
