@@ -39,6 +39,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Importér artikler.** Har du en liste over dine artikler i Excel eller CSV med kolonnerne Titel, URL og Dato, så brug **Artikelbank → Importér**. Forhåndsvisningen viser, hvilke artikler der er nye, hvilke der allerede findes, og hvilke der er dubletter. Intet gemmes, før du trykker *Importér*.
 
+**Geografi på artikler.** Skriv sted, kommune og eventuelt land, hvis historien foregår i udlandet, når du opretter eller retter en artikel. Filtrér artikelbanken på *Geografi*, fx Næstved, Faxe eller *Udlandet*.
+
 **Talspersoner.** Udtaler en kilde sig på vegne af en myndighed eller organisation, fx en pressemedarbejder, så tryk på knappen *Egne vegne*, så den skifter til *Talsperson*. Talspersoner tæller i deres egen kategori i statistikken i stedet for som mand eller kvinde. Pressekontakter foreslås automatisk.
 
 **Engangskilder.** Medvirker en person kun én gang, fx et øjenvidne, så åbn artiklen i artikelbanken og tryk **+ Engangskilde**. Kilden kommer ikke i kildelisten, men tæller med i statistikken over, hvem du giver ordet. Du finder dem under visningen *Engangskilder* i kildelisten.

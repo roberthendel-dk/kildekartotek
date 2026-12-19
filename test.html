@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 9, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 10, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1592,6 +1592,36 @@ document.getElementById('app').addEventListener('load', async () => {
     // Engangskilde som talsperson
     const id = A.nyEngangskilde(art.id, { betegnelse: 'Vagthavende, Sydkystens Politi', paa_vegne: 'ja' });
     ok(A.erTalsperson(store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id)), 'Engangskilde blev ikke talsperson');
+  });
+
+  test('Geografi på artikler: sted, kommune og land, filter og import', () => {
+    demoKartotek();
+    const A = KK.arbejde; const IM = KK.indlaes;
+    eq(KK.skema.KOMMUNER.length, 98, 'Kommunelisten er ikke komplet');
+    eq(A.geoData({ sted: ' Fensmark ', kommune: 'næstved kommune', land: 'Danmark' }), { sted: 'Fensmark', kommune: 'Næstved', land: '' });
+    const a1 = A.nyArtikel({ titel: 'Ny skole i Fensmark', url: 'https://sydkystenavis.example/fensmark-skole', sted: 'Fensmark', kommune: 'Næstved' });
+    const a2 = A.nyArtikel({ titel: 'Færgen til Rødby er forsinket', url: 'https://sydkystenavis.example/puttgarden', sted: 'Puttgarden', land: 'Tyskland' });
+    const a3 = A.nyArtikel({ titel: 'Faxe Bryggeri udvider', url: 'https://sydkystenavis.example/faxe', kommune: 'Faxe' });
+    eq([A.geoTekst(a1), A.geoTekst(a2), A.erUdland(a2), A.erUdland(a1)], ['Fensmark · Næstved', 'Puttgarden · Tyskland', true, false]);
+    const g = A.artikelGeografier();
+    ok(g.kommuner.includes('Næstved') && g.kommuner.includes('Faxe') && g.lande.includes('Tyskland'), 'Geografier mangler i filteret');
+    eq(A.artikelOversigt({ geo: 'k:Næstved' }).map((x) => x.id), [a1.id]);
+    eq(A.artikelOversigt({ geo: 'udland' }).map((x) => x.id), [a2.id]);
+    ok(A.artikelOversigt({ geo: 'danmark' }).every((x) => !A.erUdland(x)) && A.artikelOversigt({ geo: 'danmark' }).some((x) => x.id === a3.id));
+    eq(A.artikelOversigt({ geo: 'l:Tyskland' }).length, 1);
+    ok(A.artikelOversigt({ tekst: 'fensmark' }).some((x) => x.id === a1.id), 'Søgning på sted virker ikke');
+    // Ret: geografi gemmes
+    A.gemArtikel(a3.id, { titel: a3.titel, url: a3.url, medie: a3.medie, publiceringsdato: '', sted: 'Faxe', kommune: 'Faxe', land: '' });
+    eq(store.hent('Artikler', a3.id).sted, 'Faxe');
+    // Import med geografi – en eksisterende artikel får kommunen udfyldt
+    store.aendr('Artikler', a1.id, { kommune: '' });
+    const tb = IM.fraTekst('Titel;URL;Sted;Kommune;Land\nNy skole i Fensmark;https://sydkystenavis.example/fensmark-skole;Fensmark;Næstved;\nValg i Sverige;https://dr.example/valg-sverige;Malmø;;Sverige');
+    const map = A.artikelKolonner(tb.kolonner); eq(map, ['titel', 'url', 'sted', 'kommune', 'land']);
+    const rk = A.forhaandsvisArtikler(tb, map);
+    eq([rk[0].handling, rk[0].aendringer, rk[1].handling], ['opdater', ['kommune'], 'opret']);
+    A.importerArtikler(rk);
+    eq(store.hent('Artikler', a1.id).kommune, 'Næstved');
+    ok(A.erUdland(store.raekker('Artikler').find((x) => /sverige/.test(x.url))), 'Land kom ikke med fra importen');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

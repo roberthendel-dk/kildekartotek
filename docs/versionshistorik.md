@@ -2,6 +2,17 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.14.0 – 19. december 2026
+
+### Geografi i artikelbanken
+- Artikler har fået **Sted** (fx Fensmark eller Karrebæksminde), **Kommune** (forslag fra listen over Danmarks 98 kommuner) og **Land**, som kun udfyldes, hvis historien foregår i udlandet.
+- Nyt filter **Geografi** i artikelbanken: *Danmark (alle)*, hver kommune, *Udlandet (alle)* og hvert land. Søgningen finder også stednavne.
+- Geografien vises i artikellisten og på artikelsiden, fx "Fensmark · Næstved" eller "Puttgarden · Tyskland".
+- Import: Kolonnerne Sted/By, Kommune og Land genkendes. En eksisterende artikel uden kommune får den udfyldt. Kommunenavne rettes til listen ("næstved kommune" → "Næstved").
+- Ved sammenlægning af dubletter udfyldes tom geografi fra dubletten.
+- Rettet: Valgboksen for stofområde i artikeldialogen manglede en label til skærmlæsere.
+- Skemaversion 11. Ældre filer opgraderes automatisk med backup først.
+
 ## 1.13.0 – 19. december 2026
 
 ### Talspersoner

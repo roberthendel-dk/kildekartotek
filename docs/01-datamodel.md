@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.13.0 · skemaversion 10
+Kildekartotek 1.14.0 · skemaversion 11
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -315,6 +315,10 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Kildeanvendelse.paa_vegne *(skemaversion 10)*
 
 `ja` = kilden udtaler sig på vegne af en myndighed eller organisation (talsperson), `nej` = på egne vegne, tom = appen foreslår ud fra kildetype (Pressekontakt), titel (presse, kommunikation, talsperson …) og funktioner. Talspersoner har deres egen kategori i artiklernes køns- og aldersfordeling.
+
+### Artikler: geografi *(skemaversion 11)*
+
+`sted` (fx Fensmark), `kommune` (rettes til navnet på listen over de 98 kommuner, fx "næstved kommune" → "Næstved") og `land` (tomt = Danmark; ellers fx Tyskland = udlandet).
 
 ### 19a · Caseartikler *(skemaversion 4)*
 
