@@ -2,6 +2,23 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.6.0 – 19. december 2026
+
+### Artikelbank
+- Nyt punkt **Artikelbank** i menuen med alle publicerede artikler, nyeste først. Du kan søge i titel, medie, link og kildenavne og filtrere på periode, medie og stofområde. Øverst står nøgletal for udvalget: antal artikler, medvirkende kilder, kilder pr. artikel og andel kvinder.
+- **Artikelside** med link, medie, dato, stofområde og noter samt:
+  - medvirkende kilder: **Tilføj kilde**, **Ny kilde** (med den sædvanlige dubletkontrol), og fjern en kilde;
+  - cases: **Knyt til case** og fjern;
+  - kildernes køn, alder og kildetyper.
+- **Statistik** har fået grundlaget **I artikler**: kilderne i de artikler, der er publiceret i perioden. Hver kilde tæller én gang pr. artikel, den medvirker i.
+
+### Én artikel – ingen dubletter
+- Artikelbanken, casebanken og kontaktkortene bruger det samme artikelregister. En artikel, der linkes fra en case eller et kontaktkort, står automatisk i artikelbanken, og kilder og cases, der tilføjes i artikelbanken, vises på kontaktkortet og casen.
+- Links sammenlignes nu uden http/https, "www", #-anker, sporingsparametre (utm_, fbclid m.fl.), "/amp" og afsluttende skråstreg. Uden link genkendes samme titel og medie.
+- Opretter du en artikel, der allerede findes, bliver du sendt til den eksisterende. Retter du linket til et, der allerede bruges, tilbydes sammenlægning.
+- Mulige dubletter, fx fra import, vises øverst i artikelbanken. **Gennemgå** slår dem sammen: kilder og cases flyttes, tomme felter udfyldes, og dubletten lægges i papirkurven.
+- Lægges en artikel i papirkurven, bevares kildernes anvendelser.
+
 ## 1.5.0 – 19. december 2026
 
 ### Køn og alder i statistikken

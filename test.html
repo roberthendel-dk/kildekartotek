@@ -1319,6 +1319,53 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(s.alder.map((x) => x.navn).filter((n) => n !== 'Ikke angivet'), K.ALDERSGRUPPER.filter((g) => s.alder.some((x) => x.navn === g)), 'Aldersgrupper står ikke i aldersorden');
   });
 
+  test('Artikelbank: én artikel på tværs af case, kontaktkort og artikelbank – dubletter genkendes og kan slås sammen', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    eq(A.urlNoegle('https://www.Sydkystenavis.example/skolen/?utm_source=fb&fbclid=x#top'), 'sydkystenavis.example/skolen');
+    eq(A.urlNoegle('sydkystenavis.example/skolen/amp'), 'sydkystenavis.example/skolen');
+    ok(A.urlNoegle('https://a.example/x?id=2') !== A.urlNoegle('https://a.example/x?id=3'), 'Forskellige artikler med id-parameter blev slået sammen');
+    const n0 = store.raekker('Artikler').length;
+    // Oprettet i artikelbanken …
+    const a = A.nyArtikel({ url: 'https://www.sydkystenavis.example/havnen-ny-plan/', titel: 'Havnen får ny plan', publiceringsdato: U.dageFra(-3) });
+    // … og linket fra en case og et kontaktkort med en lidt anden skrivemåde: samme artikel
+    const c1 = store.raekker('Cases').find((c) => c.case_nr === 'CASE-0001');
+    eq(A.linkArtikelTilCase(c1.id, { url: 'sydkystenavis.example/havnen-ny-plan?utm_campaign=nyhedsbrev' }).artikel.id, a.id, 'Casen fik en dublet');
+    const bent = store.raekker('Kilder').find((k) => k.fornavn === 'Bent');
+    eq(A.linkArtikelTilKilde(bent.id, { url: 'http://sydkystenavis.example/havnen-ny-plan', titel: 'Havnen får ny plan' }).artikel.id, a.id, 'Kontaktkortet fik en dublet');
+    eq(store.raekker('Artikler').length, n0 + 1, 'Der blev oprettet dubletter');
+    eq(A.artikelKilder(a.id).map((x) => x.kilde.id), [bent.id]);
+    eq(A.artikelCases(a.id).map((c) => c.id), [c1.id]);
+    // Uden link: samme titel og medie genkendes
+    const b = A.nyArtikel({ titel: 'Leder: Tag havnen alvorligt', medie: 'Sydkysten Avis' });
+    eq(A.nyArtikel({ titel: 'leder: tag havnen alvorligt', medie: 'sydkysten avis' }).id, b.id, 'Titel+medie blev ikke genkendt');
+    // Dubletter, der er kommet ind ad bagvejen (fx via import), findes og kan slås sammen
+    const d = store.opret('Artikler', { titel: 'Havnen får ny plan', url: 'https://sydkystenavis.example/havnen-ny-plan', medie: 'Sydkysten Avis' });
+    const sofie = kildeMed('Sofie');
+    store.opret('Kildeanvendelse', { kilde_id: sofie.id, artikel_id: d.id, dato: U.datoISO(), status: 'publiceret', historie_emne: 'Havnen' });
+    store.opret('Caseartikler', { case_id: c1.id, artikel_id: d.id });
+    const g = A.artikelDubletter().find((x) => x.some((y) => y.id === a.id));
+    ok(g && g.some((y) => y.id === d.id), 'Dubletten blev ikke fundet');
+    A.fletArtikler(a.id, d.id);
+    ok(!store.hent('Artikler', d.id) || store.hent('Artikler', d.id).slettet, 'Dubletten blev ikke fjernet');
+    eq(A.artikelKilder(a.id).map((x) => x.kilde.id).sort(), [bent.id, sofie.id].sort(), 'Kilden blev ikke flyttet');
+    eq(store.raekker('Caseartikler').filter((r) => r.case_id === c1.id && r.artikel_id === a.id).length, 1, 'Dobbelt case-link efter sammenlægning');
+    eq(store.hent('Artikler', a.id).medie, 'Sydkysten Avis', 'Tomt medie blev ikke udfyldt fra dubletten');
+    ok(!A.artikelDubletter().some((x) => x.some((y) => y.id === a.id)), 'Stadig dublet efter sammenlægning');
+    // Oversigt og statistik
+    ok(A.artikelOversigt({ tekst: 'bent' }).some((x) => x.id === a.id), 'Søgning på kildenavn virker ikke');
+    ok(A.artikelOversigt({ medie: 'TV Sydkysten' }).every((x) => x.medie === 'TV Sydkysten'), 'Mediefilter virker ikke');
+    eq(A.artikelOversigt({}).map((x) => x.publiceringsdato || '').filter(Boolean)[0], U.dageFra(-3), 'Nyeste artikel står ikke først');
+    const s = KK.statistik.artikler([a.id]);
+    eq([s.artikler, s.medvirken, s.unikke], [1, 2, 2]);
+    const st = KK.statistik.beregn({ periode: '30', grundlag: 'artikler' });
+    ok(st.grundlag === 'artikler' && st.tal.artikler >= 2 && st.koen.reduce((n, x) => n + x.antal, 0) === st.tal.medvirken, 'Statistik med grundlag artikler er forkert');
+    // Slet artikel: anvendelser bevares, case-link fjernes
+    A.sletArtikel(a.id);
+    ok(store.raekker('Kildeanvendelse').some((r) => r.kilde_id === bent.id && r.artikel_id === a.id), 'Kildens anvendelse forsvandt');
+    ok(!A.caseArtikler(c1.id).some((x) => x.artikel.id === a.id), 'Slettet artikel vises stadig på casen');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

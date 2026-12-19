@@ -1,5 +1,24 @@
 # Testrapport
 
+## Version 1.6.0 – artikelbank (19.12.2026)
+
+**78 af 78 automatiske tests består.** Den nye test dækker:
+- linknøgle (www, sporingsparametre, anker, /amp, skråstreg, men forskellige id-parametre holdes adskilt);
+- artikel oprettet i artikelbanken og derefter linket fra case og kontaktkort med andre skrivemåder, hvor der stadig kun er én artikel;
+- genkendelse på titel og medie;
+- dublet oprettet ad bagvejen findes og slås sammen, hvor kilder og case flyttes uden dobbelte links og medie udfyldes;
+- søgning på kildenavn, mediefilter og sortering;
+- statistik for én artikel og med grundlaget *I artikler*;
+- sletning, hvor anvendelser bevares og casen ikke viser artiklen.
+
+Brugerfladeforløb (1440 og 390 px):
+- Artikelbanken viser nøgletal og dubletbanner, og *Gennemgå → Slå sammen* fjerner dubletten.
+- *Ny artikel* med et kendt link (med utm-parameter) sender til den eksisterende.
+- *Tilføj kilde* gør artiklen synlig på Sofie Lunds kontaktkort.
+- *Se statistik* åbner med grundlaget *I artikler*.
+
+Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.5.0 – køn og alder (19.12.2026)
 
 **77 af 77 automatiske tests består.** Nye tests:
