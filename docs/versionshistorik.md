@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.11.0 – 19. december 2026
+
+### Fuld fødselsdato
+- Feltet under *Redigér → Diverse* hedder nu **Fødselsdato eller -år**. Skriv et år ("1975") eller en dato ("12-03-1975", "12.3.1975", "1975-03-12" eller "12. marts 1975"). Datoen kan ikke ligge i fremtiden, og ugyldige datoer som 31-02-1975 afvises. Funktioner (myndigheder) har ikke feltet.
+- Ved fuld dato viser kontaktkortet datoen, den præcise alder og "fylder … om … dage", når fødselsdagen er inden for 30 dage. Statistikken bruger stadig året.
+- **Overblik** har et nyt modul, **Runde fødselsdage**, der viser kilder, der fylder 18, 25, 30, 40, 50, 60, 65, 70, 75, 80, 85, 90, 95 eller 100 inden for 60 dage. Modulet kan slås fra under *Tilpas*. Engangskilder og arkiverede kilder tæller ikke.
+- Hurtig udfyldning af køn og alder accepterer også fuld dato.
+- Import: Fødselsdag/Birthday fra Outlook og Google og BDAY fra vCard gemmes nu som fuld dato, når den kendes.
+- Skemaversion 8. Ældre filer opgraderes automatisk med backup først. Fødselsår, der allerede er udfyldt, bevares.
+
 ## 1.10.0 – 19. december 2026
 
 ### Import af artikellister

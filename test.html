@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 6, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 7, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1298,17 +1298,17 @@ document.getElementById('app').addEventListener('load', async () => {
     eq([K.aldersgruppe('2000', 2026), K.aldersgruppe('1980', 2026), K.aldersgruppe('1951', 2026), K.aldersgruppe('')], ['Under 30 år', '45–59 år', '75 år og derover', '']);
     // Validering
     const f = K.tomForm(); f.felter.fornavn = 'Kim'; f.felter.foedselsaar = '75';
-    ok(K.valider(f).some((x) => /Fødselsåret/.test(x)), 'Ugyldigt fødselsår blev godtaget');
+    ok(K.valider(f).some((x) => /Fødselsdatoen/.test(x)), 'Ugyldigt fødselsår blev godtaget');
     f.felter.foedselsaar = '1975'; f.felter.koen = 'andet';
     const id = K.gem(f);
     eq([store.hent('Kilder', id).koen, store.hent('Kilder', id).foedselsaar], ['andet', '1975']);
     // Import: Outlook (dansk) og vCard
     const csv = 'Fornavn;Efternavn;Køn;Fødselsdag\nLis;Lund;Kvinde;12-03-1968\nBo;Berg;Ikke angivet;0/0/00\n';
     const tb = IM.fraTekst(csv); const pp = IM.tilPoster(tb, IM.foreslaaMatch(tb.kolonner));
-    eq(pp.map((p) => [p.felter.koen || '', p.felter.foedselsaar || '']), [['kvinde', '1968'], ['', '']]);
+    eq(pp.map((p) => [p.felter.koen || '', p.felter.foedselsaar || '']), [['kvinde', '1968-03-12'], ['', '']]);
     const vc = 'BEGIN:VCARD\r\nVERSION:4.0\r\nN:Ny;Ane;;;\r\nFN:Ane Ny\r\nGENDER:F\r\nBDAY:19820704\r\nEND:VCARD\r\n';
     const tv = IM.fraTekst(vc); const pv = IM.tilPoster(tv, IM.foreslaaMatch(tv.kolonner));
-    eq([pv[0].felter.koen, pv[0].felter.foedselsaar], ['kvinde', '1982']);
+    eq([pv[0].felter.koen, pv[0].felter.foedselsaar], ['kvinde', '1982-07-04']);
     // Filter og statistik
     const kv = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), koen: ['kvinde'] });
     ok(kv.length > 0 && kv.every((k) => k.koen === 'kvinde'), 'Kønsfilter forkert');
@@ -1429,7 +1429,7 @@ document.getElementById('app').addEventListener('load', async () => {
     const [a, b] = uden;
     eq(K.masseKoenAlder({ [a]: { koen: 'mand', foedselsaar: '1980' }, [b]: { koen: '' } }), 2);
     eq([store.hent('Kilder', a).koen, store.hent('Kilder', a).foedselsaar, store.hent('Kilder', b).koen || ''], ['mand', '1980', '']);
-    fejl = ''; try { K.masseKoenAlder({ [a]: { foedselsaar: '80' } }); } catch (e) { fejl = e.message; } ok(/Fødselsåret/.test(fejl), 'Ugyldigt fødselsår blev godtaget');
+    fejl = ''; try { K.masseKoenAlder({ [a]: { foedselsaar: '80' } }); } catch (e) { fejl = e.message; } ok(/Fødsels/.test(fejl), 'Ugyldigt fødselsår blev godtaget');
     eq(store.hent('Kilder', a).foedselsaar, '1980', 'Ugyldig værdi blev delvist gemt');
   });
 
@@ -1503,6 +1503,39 @@ document.getElementById('app').addEventListener('load', async () => {
     const bg = store.raekker('Artikler').find((x) => /Bøgeskolen/.test(x.titel));
     const rk4 = A.forhaandsvisArtikler(IM.fraTekst(`Titel;URL;Medie\n${bg.titel};https://sydkystenavis.example/ny-adresse;Sydkysten Avis`), ['titel', 'url', 'medie']);
     eq([rk4[0].handling, rk4[0].muligDublet?.id], ['opret', bg.id], 'Mulig dublet blev ikke fundet');
+  });
+
+  test('Fuld fødselsdato: fortolkning, gem af dato eller år, alder, næste fødselsdag og runde fødselsdage', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const fd = (v) => { const x = K.fortolkFoedsel(v); return `${x.aar}|${x.dato}`; };
+    eq(['1975', '12-03-1975', '12.3.1975', '1975-03-12', '19750312', '12. marts 1975', '0/0/00', '2999-01-01', '31-02-1975'].map(fd),
+      ['1975|', '1975|1975-03-12', '1975|1975-03-12', '1975|1975-03-12', '1975|1975-03-12', '1975|1975-03-12', '|', '|', '|']);
+    // Gem: dato giver både dato og år; år alene rydder datoen
+    const f = K.tomForm(); f.felter.fornavn = 'Dorte'; f.felter.efternavn = 'Dato'; f.felter.foedselsaar = '12-03-1975';
+    const id = K.gem(f);
+    eq([store.hent('Kilder', id).foedselsdato, store.hent('Kilder', id).foedselsaar], ['1975-03-12', '1975']);
+    const f2 = K.hentForm(id); eq(f2.felter.foedselsaar, KK.util.fmtDato('1975-03-12'), 'Datoen vises ikke i feltet');
+    K.gem(f2); eq(store.hent('Kilder', id).foedselsdato, '1975-03-12', 'Datoen gik tabt ved gem uden ændring');
+    f2.felter.foedselsaar = '1976'; K.gem(f2);
+    eq([store.hent('Kilder', id).foedselsdato || '', store.hent('Kilder', id).foedselsaar], ['', '1976']);
+    const f3 = K.hentForm(id); f3.felter.foedselsaar = 'i morgen';
+    ok(K.valider(f3).some((x) => /Fødselsdatoen/.test(x)), 'Ulæselig fødselsdato blev godtaget');
+    // Alder og fødselsdag
+    const k = { foedselsdato: '1975-03-12' };
+    eq([K.alder(k, '2026-03-11'), K.alder(k, '2026-03-12')], [50, 51]);
+    eq(K.naesteFoedselsdag(k, '2026-03-01'), { dato: '2026-03-12', alder: 51, dage: 11 });
+    eq(K.naesteFoedselsdag({ foedselsdato: '2000-02-29' }, '2027-02-01').dato, '2027-02-28', '29. februar i ikke-skudår');
+    // Runde fødselsdage: demo-borgmesteren fylder 60 om ti dage
+    const r = K.rundeFoedselsdage(60);
+    ok(r.some((x) => x.kilde.efternavn === 'Lind' && x.alder === 60 && x.dage === 10), 'Borgmesterens runde fødselsdag mangler');
+    // Masseudfyldning accepterer dato
+    K.masseKoenAlder({ [id]: { foedselsaar: '01-06-1980' } });
+    eq([store.hent('Kilder', id).foedselsdato, store.hent('Kilder', id).foedselsaar], ['1980-06-01', '1980']);
+    // Funktioner får ingen fødselsdato
+    const fk = K.tomForm(); fk.felter.kildeart = 'funktion'; fk.felter.funktion = 'Vagtchef'; fk.felter.foedselsaar = '1990';
+    fk.tilknytninger.push(K.nyTilknytning({ organisation_tekst: 'Strandby Kommune', primaer: 'ja' }));
+    const fid = K.gem(fk); eq(store.hent('Kilder', fid).foedselsaar || '', '');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
