@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.17.2 – 19. december 2026
+
+- *Konstituering* på kommunens side er gjort tydeligere. Hver gruppe har nu sin overskrift øverst og en streg imellem. Flertallets partier er farvet blå. På mobilen står overskriften over partierne.
+
 ## 1.17.1 – 19. december 2026
 
 ### Løsgængere
