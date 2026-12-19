@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.20.1 – 19. december 2026
+
+- **Ny engangskilde** har fået felterne *Telefon* og *E-mail*. De gemmes som kildens private kontaktoplysninger. Bliver engangskilden en fast kilde, følger de med, når du klikker *Flyt til kildelisten* på kontaktkortet.
+- Medvirkende kilder på artiklens side har fået ring- og mailknapper, også engangskilder.
+
 ## 1.20.0 – 19. december 2026
 
 ### Forbindelser i kartoteket

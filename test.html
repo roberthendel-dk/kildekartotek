@@ -1816,6 +1816,19 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.mestForbundne(5).length > 0 && A.mestForbundne(5)[0].antal >= A.mestForbundne(5)[1].antal);
   });
 
+  test('Engangskilde med telefon og e-mail kan kontaktes og flyttes til kildelisten', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const art = store.raekker('Artikler')[0];
+    const id = A.nyEngangskilde(art.id, { betegnelse: 'Øjenvidne, Havnen', navn: 'Lise Holm', telefon: '22 33 44 55', email: 'lise@eks.example' });
+    const ks = K.kontakter(id);
+    eq([K.foretrukken(ks, 'telefon')?.vaerdi, K.foretrukken(ks, 'email')?.vaerdi, store.hent('Kilder', id).engangskilde], ['22 33 44 55', 'lise@eks.example', 'ja']);
+    K.masseSaetEngang([id], false);
+    eq([store.hent('Kilder', id).engangskilde || 'nej', K.kontakter(id).length], ['nej', 2], 'Kontaktoplysningerne skal følge med til kildelisten');
+    let fejl = ''; try { A.nyEngangskilde(art.id, { betegnelse: 'Vidne', email: 'ikke-en-mail' }); } catch (e) { fejl = e.message; }
+    ok(fejl, 'En ugyldig e-mailadresse skal afvises');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
