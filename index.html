@@ -1051,6 +1051,17 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .saml-valg:last-child { border-bottom: 0; }
 .saml-t { font-weight: 520; }
 .saml-imp { margin-top: 16px; }
+.geo-knap { max-width: 260px; min-height: 36px; }
+.geo-knap-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.geo-knap.aktiv { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+.geo-maerker { padding: 0; margin: -4px 0 12px; align-items: center; }
+.geo-liste { max-height: 55vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
+.geo-gruppe .h4 { padding: 10px 12px 4px; margin: 0; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12px; }
+.geo-gruppe + .geo-gruppe { border-top: 1px solid var(--border); }
+.geo-valg { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; }
+.geo-valg .grow { flex: 1; min-width: 0; }
+.geo-valg.ind { padding-left: 36px; }
+.geo-valg.fed .grow { font-weight: 560; }
 </style>
 </head>
 <body>
@@ -1076,7 +1087,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.21.0';
+KK.VERSION = '1.22.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1247,6 +1258,7 @@ KK.ikon = (() => {
     cards: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
     pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
     bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
@@ -6161,6 +6173,31 @@ KK.arbejde = (() => {
     const s = (m) => [...m.values()].sort((x, y) => x.localeCompare(y, 'da'));
     return { kommuner: s(kom), lande: s(lande) };
   }
+  /** Valgmuligheder til geografifilteret: kommuner og lande med deres steder. */
+  function geoValgmuligheder() {
+    const kom = new Map(); const lande = new Map(); const udenKommune = new Map();
+    const tilfoej = (m, navn, sted) => { const n = U.normaliser(navn); if (!m.has(n)) m.set(n, { navn, steder: new Map(), antal: 0 }); const e = m.get(n); e.antal++; if (sted) { const s = U.normaliser(sted); const x = e.steder.get(s) || { navn: sted, antal: 0 }; x.antal++; e.steder.set(s, x); } };
+    for (const a of store.raekker('Artikler')) {
+      const sted = String(a.sted || '').trim();
+      if (erUdland(a)) tilfoej(lande, a.land, sted);
+      else if (a.kommune) tilfoej(kom, a.kommune, sted);
+      else if (sted) { const s = U.normaliser(sted); const x = udenKommune.get(s) || { navn: sted, antal: 0 }; x.antal++; udenKommune.set(s, x); }
+    }
+    const sorter = (m) => [...m.values()].sort((x, y) => x.navn.localeCompare(y.navn, 'da'));
+    const ud = (m) => sorter(m).map((e) => ({ navn: e.navn, antal: e.antal, steder: sorter(e.steder) }));
+    return { kommuner: ud(kom), lande: ud(lande), steder: sorter(udenKommune) };
+  }
+  /** Passer artiklen med ét geografivalg? 'danmark', 'udland', 'k:Kommune', 'l:Land', 's:Sted|Kommune' (kommune/land kan være tom). */
+  function passerGeo(a, v) {
+    const n = U.normaliser;
+    if (v === 'udland') return erUdland(a);
+    if (v === 'danmark') return !erUdland(a);
+    if (v.startsWith('k:')) return !erUdland(a) && n(a.kommune) === n(v.slice(2));
+    if (v.startsWith('l:')) return erUdland(a) && n(a.land) === n(v.slice(2));
+    if (v.startsWith('s:')) { const [sted, omr = ''] = v.slice(2).split('|'); if (n(a.sted) !== n(sted)) return false; return !omr || n(erUdland(a) ? a.land : a.kommune) === n(omr); }
+    return true;
+  }
+  const geoListe = (g) => (Array.isArray(g) ? g : g ? [g] : []).filter(Boolean);
   const efterDato = (a, b) => String(b.artikel.publiceringsdato || '').localeCompare(String(a.artikel.publiceringsdato || '')) || String(a.artikel.titel).localeCompare(String(b.artikel.titel), 'da');
   /** Artikler for en case: direkte links og artikler fra kildeanvendelser i casen. */
   function caseArtikler(caseId) {
@@ -6500,10 +6537,7 @@ KK.arbejde = (() => {
       if (f.fra && (!a.publiceringsdato || a.publiceringsdato < f.fra)) return false;
       if (f.til && (!a.publiceringsdato || a.publiceringsdato > f.til)) return false;
       if (f.stof && a.stofomraade_id !== f.stof) return false;
-      if (f.geo === 'udland' && !erUdland(a)) return false;
-      else if (f.geo === 'danmark' && erUdland(a)) return false;
-      else if (f.geo?.startsWith('k:') && (erUdland(a) || U.normaliser(a.kommune) !== U.normaliser(f.geo.slice(2)))) return false;
-      else if (f.geo?.startsWith('l:') && U.normaliser(a.land) !== U.normaliser(f.geo.slice(2))) return false;
+      const geo = geoListe(f.geo); if (geo.length && !geo.some((v) => passerGeo(a, v))) return false;
       if (q) { const kilder = artikelKilder(a.id).map((x) => M.visningsnavn(x.kilde)).join(' '); if (!U.normaliser(`${a.titel} ${a.medie} ${a.url} ${a.noter || ''} ${a.sted || ''} ${a.kommune || ''} ${a.land || ''} ${kilder}`).includes(q)) return false; }
       return true;
     }).sort((a, b) => String(b.publiceringsdato || '').localeCompare(String(a.publiceringsdato || '')) || String(a.titel).localeCompare(String(b.titel), 'da'));
@@ -6751,7 +6785,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -9468,7 +9502,7 @@ KK.artikelUI = (() => {
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
     const genTegn = U.debounce(() => ui().render(), 200);
     const vaelg = (navn, valg, label) => h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': label, onchange: (e) => { filt[navn] = e.target.value; ui().render(); } }, valg.map(([v, t]) => h('option', { value: v, selected: filt[navn] === v }, t)));
-    const filtreret = Object.values(filt).some(Boolean);
+    const filtreret = Object.values(filt).some((v) => (Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'))),
@@ -9480,7 +9514,8 @@ KK.artikelUI = (() => {
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
         stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
-        (() => { const g = A.artikelGeografier(); return (g.kommuner.length || g.lande.length || filt.geo) && vaelg('geo', [['', 'Alle steder'], ...(g.lande.length ? [['danmark', 'Danmark (alle)']] : []), ...g.kommuner.map((k) => [`k:${k}`, k]), ...(g.lande.length ? [['udland', 'Udlandet (alle)'], ...g.lande.map((l) => [`l:${l}`, `– ${l}`])] : [])], 'Geografi'); })()),
+        geoKnap()),
+      geoMaerker(),
       liste.length > 0 && h('div', { class: 'art-noegletal' },
         noegletal(liste.length, liste.length === 1 ? 'artikel' : 'artikler'),
         noegletal(s.unikke, s.unikke === 1 ? 'kilde har medvirket' : 'kilder har medvirket'),
@@ -9490,6 +9525,51 @@ KK.artikelUI = (() => {
         h('a', { class: 'btn ghost sm', href: '#/statistik', onclick: () => KK.fase6UI.visGrundlag('artikler') }, ic('chart'), 'Se statistik')),
       liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, maanedsGrupper(liste.map((a) => ({ artikel: a }))).map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'saml-mdr-t' }, mdNavn(m), h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel)))))
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
+  }
+  /* ── Geografifilter: vælg flere kommuner, steder og lande ── */
+  const geoNavn = (v) => (v === 'danmark' ? 'Danmark (alle)' : v === 'udland' ? 'Udlandet (alle)' : v.startsWith('s:') ? (() => { const [s, o] = v.slice(2).split('|'); return o ? `${s} (${o})` : s; })() : v.slice(2));
+  function geoKnap() {
+    const g = A.geoValgmuligheder(); const valgt = A.geoListe(filt.geo);
+    if (!g.kommuner.length && !g.lande.length && !g.steder.length && !valgt.length) return null;
+    const tekst = !valgt.length ? 'Alle steder' : valgt.length === 1 ? geoNavn(valgt[0]) : `${geoNavn(valgt[0])} +${valgt.length - 1}`;
+    return h('button', { class: `btn sm geo-knap${valgt.length ? ' aktiv' : ''}`, 'aria-haspopup': 'dialog', 'aria-label': `Geografi: ${valgt.length ? valgt.map(geoNavn).join(', ') : 'alle steder'}`, onclick: geoDialog }, ic('pin'), h('span', { class: 'geo-knap-t' }, tekst), ic('chevd'));
+  }
+  function geoMaerker() {
+    const valgt = A.geoListe(filt.geo); if (!valgt.length) return null;
+    return h('div', { class: 'chips geo-maerker', 'aria-label': 'Valgt geografi' }, valgt.map((v) => h('button', { class: 'chip active', 'aria-label': `Fjern ${geoNavn(v)} fra filteret`, onclick: () => { filt.geo = valgt.filter((x) => x !== v); ui().render(); } }, geoNavn(v), ' ', ic('x'))),
+      valgt.length > 1 && h('button', { class: 'btn ghost sm', onclick: () => { filt.geo = []; ui().render(); } }, 'Ryd geografi'));
+  }
+  async function geoDialog() {
+    const g = A.geoValgmuligheder(); const valgt = new Set(A.geoListe(filt.geo)); let soeg = '';
+    const liste = h('div', { class: 'geo-liste' });
+    const cb = (v, tekst, antal, { ind = false, fed = false } = {}) => h('label', { class: `check geo-valg${ind ? ' ind' : ''}${fed ? ' fed' : ''}` }, h('input', { type: 'checkbox', checked: valgt.has(v), onchange: (e) => { if (e.target.checked) valgt.add(v); else valgt.delete(v); } }), h('span', { class: 'grow' }, tekst), antal != null && h('span', { class: 'muted small tnum' }, String(antal)));
+    const match = (t) => !soeg || U.normaliser(t).includes(soeg);
+    const gruppe = (titel, alle, omraader, praefiks) => {
+      const rk = [];
+      if (alle && !soeg) rk.push(cb(alle[0], alle[1], null, { fed: true }));
+      for (const o of omraader) {
+        const steder = o.steder.filter((s) => match(s.navn) || match(o.navn));
+        if (!match(o.navn) && !steder.length) continue;
+        rk.push(cb(`${praefiks}:${o.navn}`, o.navn, o.antal, { fed: true }));
+        for (const s of steder) rk.push(cb(`s:${s.navn}|${o.navn}`, s.navn, s.antal, { ind: true }));
+      }
+      return rk.length ? h('section', { class: 'geo-gruppe', 'aria-label': titel }, h('div', { class: 'h4' }, titel), rk) : null;
+    };
+    const tegn = () => {
+      const udenK = g.steder.filter((s) => match(s.navn));
+      const dele = [gruppe('Danmark', g.lande.length ? ['danmark', 'Danmark (alle)'] : null, g.kommuner, 'k'),
+        udenK.length > 0 && h('section', { class: 'geo-gruppe', 'aria-label': 'Steder uden kommune' }, h('div', { class: 'h4' }, 'Steder uden kommune'), udenK.map((s) => cb(`s:${s.navn}|`, s.navn, s.antal))),
+        gruppe('Udlandet', ['udland', 'Udlandet (alle)'], g.lande, 'l')].filter(Boolean);
+      liste.replaceChildren(...(dele.length ? dele : [h('div', { class: 'tom' }, 'Ingen steder matcher.')]));
+    };
+    tegn();
+    const v = await ui().dialog({ titel: 'Vælg geografi', indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Vælg en eller flere kommuner, steder eller lande. Artikler, der passer med mindst ét af valgene, vises. Vælger du en kommune, kommer alle dens steder med.'),
+      h('div', { class: 'filterfelt', style: { marginTop: 0 } }, ic('search'), h('input', { class: 'input', type: 'search', placeholder: 'Søg efter sted, kommune eller land', 'aria-label': 'Søg i geografi', oninput: (e) => { soeg = U.normaliser(e.target.value); tegn(); } })),
+      liste),
+    knapper: [{ tekst: 'Ryd', vaerdi: 'ryd', ghost: true }, { tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Vis artikler', primaer: true, vaerdi: true }] });
+    if (v === 'ryd') filt.geo = []; else if (v) filt.geo = [...valgt]; else return;
+    ui().render();
   }
   /* ── Samlinger: artikler grupperet under et emne eller en sag ── */
   function visningsvalg() {

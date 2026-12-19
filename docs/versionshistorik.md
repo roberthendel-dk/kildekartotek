@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.22.0 – 19. december 2026
+
+- Geografifilteret i Artikelbanken kan nu vælge **flere kommuner, steder og lande på én gang**. Knappen *Alle steder* åbner en liste, hvor stederne står under deres kommune eller land. Listen har søgning og viser antal artikler. Vælger du en kommune, kommer alle dens steder med.
+- De valgte står som mærker under filtrene. Klik på krydset for at fjerne ét, eller vælg *Ryd geografi*.
+
 ## 1.21.0 – 19. december 2026
 
 ### Telefonbog på iPhone

@@ -1610,6 +1610,17 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.artikelOversigt({ geo: 'danmark' }).every((x) => !A.erUdland(x)) && A.artikelOversigt({ geo: 'danmark' }).some((x) => x.id === a3.id));
     eq(A.artikelOversigt({ geo: 'l:Tyskland' }).length, 1);
     ok(A.artikelOversigt({ tekst: 'fensmark' }).some((x) => x.id === a1.id), 'Søgning på sted virker ikke');
+    // Flere valg på én gang: steder, kommuner og lande
+    const a4 = A.nyArtikel({ titel: 'Trafikuheld i Holme-Olstrup', url: 'https://sydkystenavis.example/holme', sted: 'Holme-Olstrup', kommune: 'Næstved' });
+    const ids = (geo) => A.artikelOversigt({ geo }).map((x) => x.id).sort();
+    eq(ids(['s:Fensmark|Næstved']), [a1.id]);
+    eq(ids(['s:Fensmark|Næstved', 'k:Faxe']), [a1.id, a3.id].sort());
+    eq(ids(['k:Næstved']), [a1.id, a4.id].sort(), 'En kommune skal give alle dens steder');
+    eq(ids(['s:Puttgarden|Tyskland', 's:Holme-Olstrup|Næstved']), [a2.id, a4.id].sort());
+    eq(ids([]).length, A.artikelOversigt({}).length, 'Tomt valg skal vise alle');
+    const gv = A.geoValgmuligheder();
+    ok(gv.kommuner.find((k) => k.navn === 'Næstved').steder.map((s) => s.navn).join() === 'Fensmark,Holme-Olstrup', 'Steder under kommunen mangler');
+    ok(gv.lande.find((l) => l.navn === 'Tyskland').steder.some((s) => s.navn === 'Puttgarden'), 'Steder i udlandet mangler');
     // Ret: geografi gemmes
     A.gemArtikel(a3.id, { titel: a3.titel, url: a3.url, medie: a3.medie, publiceringsdato: '', sted: 'Faxe', kommune: 'Faxe', land: '' });
     eq(store.hent('Artikler', a3.id).sted, 'Faxe');
