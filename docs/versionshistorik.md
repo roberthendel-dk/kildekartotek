@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.15.1 – 19. december 2026
+
+- **Partiforkortelser følger Ritzau**: S (Socialdemokratiet), V, M, SF, DD, LA, K (Konservative), EL, RV, ALT, DF, KD og BP. Listebogstaverne fra valgsedlen (A, B, C, F, I, O, Ø, Å, Æ) og KF genkendes stadig, når du skriver dem, men gemmes med Ritzaus forkortelse. "A" bliver altså til "Socialdemokratiet (S)", og "Byrådsmedlem (Ø)" giver Enhedslisten (EL).
+- Når filen åbnes, rettes gemte forkortelser for de landsdækkende partier til Ritzaus. Lokale lister røres ikke.
+- **Statistik**: *Politikere fordelt på parti* viser kun partinavnet.
+
 ## 1.15.0 – 19. december 2026
 
 ### Geografi for politikere udfyldes automatisk

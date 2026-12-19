@@ -1014,7 +1014,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.15.0';
+KK.VERSION = '1.15.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3351,7 +3351,7 @@ KK.ui = (() => {
     const bem = rapport ? rapport.poster.filter((p) => p.niveau !== 'rettet').length : 0;
     if (rapport?.blokerer) toast('Filen har fejl, der forhindrer lagring. Se Vedligeholdelse.', { fejl: true, ms: 7000 });
     else if (bem) toast(`Datakontrollen har ${bem} ${bem === 1 ? 'bemærkning' : 'bemærkninger'}. Se Vedligeholdelse.`, { ms: 6000 });
-    KK.backup.automatisk().catch((e) => console.warn('Automatisk backup mislykkedes', e)).then(rydPapirkurv).then(() => { try { const n = KK.kilder.udfyldAllePolitikeresGeografi(); if (n) toast(`Kommune eller region er udfyldt for ${n} ${n === 1 ? 'politiker' : 'politikere'} ud fra deres politiske post`); } catch (e) { console.warn('Geografi for politikere', e); } });
+    KK.backup.automatisk().catch((e) => console.warn('Automatisk backup mislykkedes', e)).then(rydPapirkurv).then(() => { try { const n = KK.kilder.udfyldAllePolitikeresGeografi(); if (n) toast(`Kommune eller region er udfyldt for ${n} ${n === 1 ? 'politiker' : 'politikere'} ud fra deres politiske post`); const p = KK.kilder.retPartiforkortelser(); if (p) toast(`Partiforkortelser er rettet til Ritzaus for ${p} ${p === 1 ? 'kilde' : 'kilder'} (fx S, RV, EL)`); } catch (e) { console.warn('Geografi for politikere', e); } });
   }
   /** Rydder ændringsloggen for poster ældre end slettefristen (B-12). */
   function rydAendringslog() {
@@ -3771,7 +3771,11 @@ KK.kilder = (() => {
     return a < 30 ? ALDERSGRUPPER[0] : a < 45 ? ALDERSGRUPPER[1] : a < 60 ? ALDERSGRUPPER[2] : a < 75 ? ALDERSGRUPPER[3] : ALDERSGRUPPER[4];
   }
   /* ── Partier (gemmes i brugerfelterne "parti" og "parti_forkortelse") ── */
-  const PARTIER = [['Socialdemokratiet', 'A'], ['Radikale Venstre', 'B'], ['Det Konservative Folkeparti', 'C'], ['SF – Socialistisk Folkeparti', 'F'], ['Liberal Alliance', 'I'], ['Kristendemokraterne', 'K'], ['Moderaterne', 'M'], ['Dansk Folkeparti', 'O'], ['Venstre', 'V'], ['Enhedslisten', 'Ø'], ['Alternativet', 'Å'], ['Danmarksdemokraterne', 'Æ']];
+  /** Partier med Ritzaus forkortelser. */
+  const PARTIER = [['Socialdemokratiet', 'S'], ['Venstre', 'V'], ['Moderaterne', 'M'], ['SF – Socialistisk Folkeparti', 'SF'], ['Danmarksdemokraterne', 'DD'], ['Liberal Alliance', 'LA'], ['Det Konservative Folkeparti', 'K'], ['Enhedslisten', 'EL'], ['Radikale Venstre', 'RV'], ['Alternativet', 'ALT'], ['Dansk Folkeparti', 'DF'], ['Kristendemokraterne', 'KD'], ['Borgernes Parti', 'BP']];
+  /** Listebogstaver og andre skrivemåder, der genkendes, men gemmes med Ritzaus forkortelse. (K = Konservative som hos Ritzau.) */
+  const PARTI_ALIAS = { A: 'S', B: 'RV', R: 'RV', C: 'K', KF: 'K', F: 'SF', I: 'LA', O: 'DF', 'Ø': 'EL', 'Å': 'ALT', 'Æ': 'DD' };
+  const ritzau = (fork) => { const f = String(fork || '').trim(); const a = PARTI_ALIAS[f.toUpperCase()]; return a || f; };
   const partiFelt = (noegle) => store.raekker('Brugerfelter').find((x) => x.noegle === noegle && x.aktiv !== 'nej');
   /** Kendte partier: standardlisten, partier fra organisationer af typen politisk parti og partier, der allerede er brugt. */
   function kendtePartier() {
@@ -3793,7 +3797,10 @@ KK.kilder = (() => {
     const m = t.match(/^(.*?)\s*\(([^()]{1,8})\)$/);
     const navn = m ? m[1].trim() : t; const fork = m ? m[2].trim() : '';
     const efterNavn = kendte.find(([n]) => U.normaliser(n) === U.normaliser(navn));
-    if (efterNavn) return { parti: efterNavn[0], forkortelse: fork || efterNavn[1] };
+    const std = efterNavn && PARTIER.find(([n]) => n === efterNavn[0]);
+    if (efterNavn) return { parti: efterNavn[0], forkortelse: std ? std[1] : fork || efterNavn[1] };
+    const alias = !fork && PARTIER.find(([, f]) => f === ritzau(navn.toUpperCase()));
+    if (alias) return { parti: alias[0], forkortelse: alias[1] };
     const efterBogstav = !fork && kendte.find(([, f]) => f && f.toLowerCase() === navn.toLowerCase());
     if (efterBogstav) return { parti: efterBogstav[0], forkortelse: efterBogstav[1] };
     return { parti: navn, forkortelse: fork };
@@ -3803,7 +3810,7 @@ KK.kilder = (() => {
   /** Finder et partibogstav i en titel, fx "Byrådsmedlem (V)" – kun kendte bogstaver. */
   function partiFraTitel(titel) {
     const m = String(titel || '').match(/\(([A-ZÆØÅa-zæøå]{1,3})\)\s*$/); if (!m) return null;
-    const p = kendtePartier().find(([, f]) => f && f.toLowerCase() === m[1].toLowerCase());
+    const p = PARTIER.find(([, f]) => f === ritzau(m[1].toUpperCase())) || kendtePartier().find(([, f]) => f && f.toLowerCase() === m[1].toLowerCase());
     return p ? { parti: p[0], forkortelse: p[1] } : null;
   }
   /** Er personen politiker – ud fra kildetype, gruppe eller titel? (form eller kilde-id) */
@@ -3812,6 +3819,27 @@ KK.kilder = (() => {
     const tn = new Set(x.typer.map((id) => store.hent('Kildetyper', id)?.noegle));
     return tn.has('politiker') || x.tilknytninger.some((t) => t.nuvaerende !== 'nej' && (U.normaliser(t.gruppe) === 'politikere' || (!t.gruppe && POLITISK.test(t.titel || '') && !ADMINISTRATIV.test(t.titel || ''))));
   }
+  /** Retter gemte partiforkortelser til Ritzaus (fx Socialdemokratiet A → S, Enhedslisten Ø → EL). Returnerer antal rettede kilder. */
+  function retPartiforkortelser() {
+    const fp = partiFelt('parti'); const ff = partiFelt('parti_forkortelse'); if (!fp || !ff) return 0;
+    const vaerdi = (fid, id) => store.raekker('Brugerfeltværdier').find((x) => x.felt_id === fid && x.objekt_type === 'kilde' && x.objekt_id === id);
+    let n = 0;
+    store.batch(() => {
+      const ider = new Set(store.raekker('Brugerfeltværdier').filter((x) => (x.felt_id === fp.id || x.felt_id === ff.id) && x.vaerdi).map((x) => x.objekt_id));
+      for (const id of ider) {
+        const vp = vaerdi(fp.id, id); const vf = vaerdi(ff.id, id);
+        const p = fortolkParti(K_PARTITEKST(vp?.vaerdi, vf?.vaerdi));
+        if (!p.parti || !PARTIER.some(([nn]) => nn === p.parti)) continue;
+        let aendret = false;
+        if ((vp?.vaerdi || '') !== p.parti) { if (vp) store.aendr('Brugerfeltværdier', vp.id, { vaerdi: p.parti }); else store.opret('Brugerfeltværdier', { felt_id: fp.id, objekt_type: 'kilde', objekt_id: id, vaerdi: p.parti }); aendret = true; }
+        if ((vf?.vaerdi || '') !== p.forkortelse) { if (vf) store.aendr('Brugerfeltværdier', vf.id, { vaerdi: p.forkortelse }); else store.opret('Brugerfeltværdier', { felt_id: ff.id, objekt_type: 'kilde', objekt_id: id, vaerdi: p.forkortelse }); aendret = true; }
+        if (aendret) n++;
+      }
+    });
+    return n;
+  }
+  /** Tekst til fortolkning: kendt navn vinder, ellers bogstavet alene. */
+  const K_PARTITEKST = (navn, fork) => (String(navn || '').trim() || String(fork || '').trim());
   /** Gemmer partiet direkte på en kilde (bruges fra organisationens gruppeoversigt). */
   function saetParti(id, tekst) {
     const fp = partiFelt('parti'); const ff = partiFelt('parti_forkortelse'); if (!fp) return false;
@@ -4080,7 +4108,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, PARTI_ALIAS, retPartiforkortelser, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -8734,7 +8762,7 @@ KK.statistik = (() => {
       hyppigst: [...hyppig].map(([id, antal]) => ({ kilde: store.hent('Kilder', id), antal })).filter((x) => x.kilde && !x.kilde.slettet).sort((a, b) => b.antal - a.antal).slice(0, 10),
       roller: fordel(grundlag, (k) => K.roller(k.id).map((r) => r.navn).concat(K.roller(k.id).length ? [] : ['Ingen rolle'])),
       typer: fordel(grundlag, (k) => K.typer(k.id).map((r) => r.navn).concat(K.typer(k.id).length ? [] : ['Ingen type'])),
-      partier: fordel(grundlag.filter((k) => K.erPolitiker(k.id)), (k) => [K.partiAf(k.id).tekst || 'Parti ikke angivet']),
+      partier: fordel(grundlag.filter((k) => K.erPolitiker(k.id)), (k) => { const p = K.partiAf(k.id); return [p.navn || p.fork || 'Parti ikke angivet']; }),
       koen: fordel(grundlag, (k) => [koenNoegle(k)]),
       alder: fordel(grundlag, (k) => [alderNoegle(k)]).sort((a, b) => ALDERORDEN().indexOf(a.navn) - ALDERORDEN().indexOf(b.navn)),
       geografi: fordel(grundlag, (k) => [k.kommune || k.by || k.region || 'Ikke angivet']),

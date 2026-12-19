@@ -1223,7 +1223,7 @@ document.getElementById('app').addEventListener('load', async () => {
     const f = K.tomForm(); f.felter.fornavn = 'Ole'; f.felter.efternavn = 'Partisen';
     f.tilknytninger.push(K.nyTilknytning({ titel: 'Byrådsmedlem (Ø)', organisation_tekst: 'Strandby Kommune', primaer: 'ja', startdato: '2026', slutdato: '2029' }));
     const id = K.gem(f);
-    eq(K.partiAf(id).tekst, 'Enhedslisten (Ø)');
+    eq(K.partiAf(id).tekst, 'Enhedslisten (EL)');
     ok(K.erPolitiker(id), 'Ikke genkendt som politiker');
     eq(K.tilknytninger(id)[0].gruppe, 'Politikere');
     // Partiet kan rettes direkte
@@ -1232,7 +1232,7 @@ document.getElementById('app').addEventListener('load', async () => {
     const hits = KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), parti: ['Venstre'] }).map((k) => k.efternavn);
     eq(hits, ['Partisen'], 'Partifilter forkert');
     const s = KK.statistik.beregn({});
-    ok(s.partier.some((x) => x.navn === 'Venstre (V)'), 'Statistikken mangler partifordeling');
+    ok(s.partier.some((x) => x.navn === 'Venstre') && !s.partier.some((x) => /\(/.test(x.navn)), 'Statistikken skal vise partinavnet alene');
   });
 
   test('Publicerede artikler: link fra case og kilde, genbrug af artikel, medie ud fra domæne og fjernelse', () => {
@@ -1661,6 +1661,24 @@ document.getElementById('app').addEventListener('load', async () => {
     store.aendr('Kilder', id, { kommune: '' });
     ok(K.udfyldAllePolitikeresGeografi() >= 1 && store.hent('Kilder', id).kommune === K.orgKommune(sk), 'Kørsel for alle virkede ikke');
     eq(K.udfyldAllePolitikeresGeografi(), 0, 'Anden kørsel ændrede noget');
+  });
+
+  test('Partier med Ritzaus forkortelser: listebogstaver genkendes, gamle værdier rettes', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const t = (v) => { const p = K.fortolkParti(v); return K.partiTekst(p.parti, p.forkortelse); };
+    eq(['S', 'A', 'Socialdemokratiet', 'RV', 'B', 'Radikale Venstre', 'K', 'C', 'KF', 'EL', 'Ø', 'ALT', 'Å', 'DD', 'Æ', 'LA', 'I', 'DF', 'O', 'KD', 'SF', 'F', 'M', 'V', 'BP', 'Socialdemokratiet (A)'].map(t),
+      ['Socialdemokratiet (S)', 'Socialdemokratiet (S)', 'Socialdemokratiet (S)', 'Radikale Venstre (RV)', 'Radikale Venstre (RV)', 'Radikale Venstre (RV)', 'Det Konservative Folkeparti (K)', 'Det Konservative Folkeparti (K)', 'Det Konservative Folkeparti (K)', 'Enhedslisten (EL)', 'Enhedslisten (EL)', 'Alternativet (ALT)', 'Alternativet (ALT)', 'Danmarksdemokraterne (DD)', 'Danmarksdemokraterne (DD)', 'Liberal Alliance (LA)', 'Liberal Alliance (LA)', 'Dansk Folkeparti (DF)', 'Dansk Folkeparti (DF)', 'Kristendemokraterne (KD)', 'SF – Socialistisk Folkeparti (SF)', 'SF – Socialistisk Folkeparti (SF)', 'Moderaterne (M)', 'Venstre (V)', 'Borgernes Parti (BP)', 'Socialdemokratiet (S)']);
+    eq([K.partiFraTitel('Byrådsmedlem (A)')?.forkortelse, K.partiFraTitel('Byrådsmedlem (RV)')?.forkortelse, K.partiFraTitel('Byrådsmedlem (K)')?.parti], ['S', 'RV', 'Det Konservative Folkeparti']);
+    // Gemte værdier med listebogstaver rettes – lokale lister røres ikke
+    const fp = store.raekker('Brugerfelter').find((x) => x.noegle === 'parti'); const ff = store.raekker('Brugerfelter').find((x) => x.noegle === 'parti_forkortelse');
+    const ny = (fn, en, parti, fork) => { const f = K.tomForm(); f.felter.fornavn = fn; f.felter.efternavn = en; const id = K.gem(f); if (parti) store.opret('Brugerfeltværdier', { felt_id: fp.id, objekt_type: 'kilde', objekt_id: id, vaerdi: parti }); if (fork) store.opret('Brugerfeltværdier', { felt_id: ff.id, objekt_type: 'kilde', objekt_id: id, vaerdi: fork }); return id; };
+    const a = ny('Anne', 'Socialdemokrat', 'Socialdemokratiet', 'A');
+    const b = ny('Bjarne', 'Bogstav', '', 'Ø');
+    const c = ny('Carla', 'Lokal', 'Strandbylisten', 'SL');
+    eq(K.retPartiforkortelser(), 2);
+    eq([K.partiAf(a).tekst, K.partiAf(b).tekst, K.partiAf(c).tekst], ['Socialdemokratiet (S)', 'Enhedslisten (EL)', 'Strandbylisten (SL)']);
+    eq(K.retPartiforkortelser(), 0, 'Anden kørsel ændrede noget');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
