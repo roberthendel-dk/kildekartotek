@@ -1066,7 +1066,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.20.1';
+KK.VERSION = '1.20.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -2032,7 +2032,12 @@ KK.validering = (() => {
           if (!v) continue;
           const tl = S.tilladte(navn, kol);
           if (tl && !tl.includes(v)) add('advarsel', navn, `Ukendt værdi "${v}". Tilladt: ${tl.join(', ')}.`, { ...x, felt: kol });
-          if (S.erDatoKol(navn, kol) && !DATO.test(v)) add('advarsel', navn, `Datoen "${v}" er ikke i formatet ÅÅÅÅ-MM-DD.`, { ...x, felt: kol });
+          if (S.erDatoKol(navn, kol) && !DATO.test(v)) {
+            // Danske datoer som 01-01-2026, 1.1.2026 eller 1. januar 2026 rettes automatisk til ÅÅÅÅ-MM-DD
+            const iso = KK.arbejde?.fortolkDato ? KK.arbejde.fortolkDato(v) : '';
+            if (iso && DATO.test(iso)) { r[kol] = iso; add('rettet', navn, `Datoen "${v}" er rettet til ${iso}. Gemmes ved næste lagring.`, { ...x, felt: kol }); }
+            else add('advarsel', navn, `Datoen "${v}" kunne ikke forstås. Skriv den som ÅÅÅÅ-MM-DD, fx 2026-01-31.`, { ...x, felt: kol });
+          }
           if (S.erTidsstempelKol(navn, kol) && !TS.test(v)) add('advarsel', navn, `Tidspunktet "${v}" er ikke et gyldigt ISO-tidspunkt.`, { ...x, felt: kol });
           const fk = S.FK[kol];
           if (fk && !findes(fk, v) && !(kol === 'bruger_id' && navn === 'Ændringslog')) add('advarsel', navn, `Henvisningen peger på en post, der ikke findes (${fk}).`, { ...x, felt: kol });

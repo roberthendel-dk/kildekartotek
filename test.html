@@ -1829,6 +1829,19 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(fejl, 'En ugyldig e-mailadresse skal afvises');
   });
 
+  test('Danske datoer i filen rettes automatisk til ÅÅÅÅ-MM-DD', async () => {
+    store.indlaes(store.ny());
+    const a = store.opret('Artikler', { titel: 'Dato skrevet i Excel', publiceringsdato: '01-01-2026' });
+    const b = store.opret('Artikler', { titel: 'Dato med punktum', publiceringsdato: '5.3.2025' });
+    const c = store.opret('Artikler', { titel: 'Ulæselig dato', publiceringsdato: 'engang i foråret' });
+    const { ark } = await store.tilSkrivning();
+    const { d, rapport } = await sync.fortolk(await xlsx.skriv(ark));
+    eq([d.ark.Artikler.indeks.get(a.id).publiceringsdato, d.ark.Artikler.indeks.get(b.id).publiceringsdato], ['2026-01-01', '2025-03-05']);
+    ok(rapport.poster.some((p) => p.niveau === 'rettet' && p.besked.includes('"01-01-2026" er rettet til 2026-01-01')), 'Rettelsen står ikke i rapporten');
+    ok(rapport.poster.some((p) => p.niveau === 'advarsel' && p.besked.includes('engang i foråret')), 'En ulæselig dato skal stadig give en advarsel');
+    eq(d.ark.Artikler.indeks.get(c.id).publiceringsdato, 'engang i foråret', 'En ulæselig dato må ikke ændres');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

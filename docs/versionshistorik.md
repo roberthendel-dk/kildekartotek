@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.20.2 – 19. december 2026
+
+- Datoer, der er skrevet på dansk direkte i Excel, rettes automatisk til ÅÅÅÅ-MM-DD, når filen åbnes. Det gælder fx "01-01-2026", "1.1.2026" og "1. januar 2026". Filkontrollen viser rettelsen, og den gemmes ved næste lagring. Kun datoer, der ikke kan forstås, giver stadig en advarsel.
+
 ## 1.20.1 – 19. december 2026
 
 - **Ny engangskilde** har fået felterne *Telefon* og *E-mail*. De gemmes som kildens private kontaktoplysninger. Bliver engangskilden en fast kilde, følger de med, når du klikker *Flyt til kildelisten* på kontaktkortet.
