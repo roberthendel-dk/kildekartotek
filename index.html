@@ -705,6 +705,15 @@ h2.rod { color: var(--danger); }
   .lrow .meta { display: none; }
 }
 .to-kol > *, .stak > * { min-width: 0; }
+.ob-orden { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.ob-orden-r { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 8px; background: var(--surface); }
+.ob-orden-r + .ob-orden-r { border-top: 1px solid var(--border); }
+.ob-orden-r.traekkes { opacity: .45; }
+.ob-greb { cursor: grab; color: var(--text-3, #9aa1ab); letter-spacing: -2px; user-select: none; padding: 0 2px; }
+.ob-orden .icon-btn[disabled] { opacity: .3; }
+.i.vend { transform: rotate(180deg); }
+.ob-en { display: none; }
+@media (max-width: 760px) { .ob-to { display: none; } .ob-en { display: block; } }
 
 /* ── Fase 5: import, eksport og dubletter ── */
 .stepper { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0 0 20px; overflow-x: auto; }
@@ -1039,7 +1048,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.18.2';
+KK.VERSION = '1.19.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7542,12 +7551,46 @@ KK.arbejdeUI = (() => {
   ];
   const STANDARD_MODULER = ['genveje', 'tal', 'opfoelgninger', 'favoritter', 'anvendte', 'cases', 'indbakke', 'foedselsdage', 'verificering', 'dubletter'];
   function valgteModuler() { try { let v = JSON.parse(localStorage.getItem('kk-overblik') || 'null'); if (Array.isArray(v) && !v.includes('foedselsdage') && !localStorage.getItem('kk-overblik-fd')) { v = [...v, 'foedselsdage']; localStorage.setItem('kk-overblik', JSON.stringify(v)); localStorage.setItem('kk-overblik-fd', '1'); } return Array.isArray(v) ? v.filter((x) => MODULER.some(([m]) => m === x)) : STANDARD_MODULER; } catch { return STANDARD_MODULER; } }
+  /** Faste moduler øverst (fuld bredde) og moduler, hvis rækkefølge man selv vælger. */
+  const TOP_MODULER = ['genveje', 'tal'];
+  const STANDARD_ORDEN = ['opfoelgninger', 'favoritter', 'anvendte', 'nyeste', 'viste', 'cases', 'indbakke', 'foedselsdage', 'verificering', 'dubletter'];
+  /** Brugerens rækkefølge. Nye moduler, der ikke er i den gemte rækkefølge, sættes ind på deres standardplads. */
+  function ordenModuler() {
+    let gemt = [];
+    try { const v = JSON.parse(localStorage.getItem('kk-overblik-orden') || 'null'); if (Array.isArray(v)) gemt = v.filter((m) => STANDARD_ORDEN.includes(m)); } catch { /* ingen lagring */ }
+    const ud = [...new Set(gemt)];
+    STANDARD_ORDEN.forEach((m, i) => { if (ud.includes(m)) return; const foer = STANDARD_ORDEN.slice(0, i).reverse().find((x) => ud.includes(x)); ud.splice(foer ? ud.indexOf(foer) + 1 : 0, 0, m); });
+    return ud;
+  }
   async function tilpasOverblik() {
     const valgt = new Set(valgteModuler());
-    const v = await ui().dialog({ titel: 'Tilpas overblikket', indhold: h('div', null, h('p', { class: 'muted small' }, 'Vælg, hvad der skal vises. Valget gemmes kun i denne browser.'),
-      h('div', { class: 'stak-s' }, MODULER.map(([m, t]) => h('label', { class: 'check', style: { margin: 0 } }, h('input', { type: 'checkbox', checked: valgt.has(m), onchange: (e) => { if (e.target.checked) valgt.add(m); else valgt.delete(m); } }), t)))),
+    const orden = ordenModuler();
+    const navn = (m) => MODULER.find(([x]) => x === m)?.[1] || m;
+    const liste = h('ol', { class: 'ob-orden', 'aria-label': 'Modulernes rækkefølge' });
+    let traek = null;
+    const flyt = (i, j, fokus) => { if (j < 0 || j >= orden.length) return; const [m] = orden.splice(i, 1); orden.splice(j, 0, m); tegn(); if (fokus) liste.querySelector(`[data-m="${m}"] .ob-${fokus}`)?.focus(); };
+    const tegn = () => liste.replaceChildren(...orden.map((m, i) => h('li', { class: 'ob-orden-r', 'data-m': m, draggable: 'true',
+      ondragstart: (e) => { traek = i; e.dataTransfer.effectAllowed = 'move'; e.currentTarget.classList.add('traekkes'); },
+      ondragend: (e) => e.currentTarget.classList.remove('traekkes'),
+      ondragover: (e) => { e.preventDefault(); },
+      ondrop: (e) => { e.preventDefault(); if (traek !== null && traek !== i) flyt(traek, i); traek = null; } },
+      h('span', { class: 'ob-greb', 'aria-hidden': 'true', title: 'Træk for at flytte' }, '⋮⋮'),
+      h('label', { class: 'check', style: { margin: 0, flex: 1 } }, h('input', { type: 'checkbox', checked: valgt.has(m), onchange: (e) => { if (e.target.checked) valgt.add(m); else valgt.delete(m); } }), navn(m)),
+      h('button', { type: 'button', class: 'icon-btn ob-op', 'aria-label': `Flyt ${navn(m)} op`, title: 'Flyt op', disabled: i === 0 || null, onclick: () => flyt(i, i - 1, 'op') }, ic('chevd', 'vend')),
+      h('button', { type: 'button', class: 'icon-btn ob-ned', 'aria-label': `Flyt ${navn(m)} ned`, title: 'Flyt ned', disabled: i === orden.length - 1 || null, onclick: () => flyt(i, i + 1, 'ned') }, ic('chevd')))));
+    tegn();
+    const v = await ui().dialog({ titel: 'Tilpas overblikket', indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Vælg, hvad der skal vises, og i hvilken rækkefølge. Træk i ⋮⋮ eller brug pilene. Valget gemmes kun i denne browser.'),
+      h('div', { class: 'h4', style: { margin: '4px 0 6px' } }, 'Øverst'),
+      h('div', { class: 'stak-s', style: { marginBottom: '12px' } }, TOP_MODULER.map((m) => h('label', { class: 'check', style: { margin: 0 } }, h('input', { type: 'checkbox', checked: valgt.has(m), onchange: (e) => { if (e.target.checked) valgt.add(m); else valgt.delete(m); } }), navn(m)))),
+      h('div', { class: 'h4', style: { margin: '4px 0 6px' } }, 'Moduler'),
+      liste,
+      h('p', { class: 'muted small', style: { margin: '8px 0 0' } }, 'På en bred skærm fordeles modulerne i to kolonner: 1. til venstre, 2. til højre, 3. til venstre osv. På mobilen står de i én kolonne i den valgte rækkefølge.')),
     knapper: [{ tekst: 'Nulstil', vaerdi: 'nulstil', ghost: true }, { tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] });
-    try { if (v === 'nulstil') localStorage.removeItem('kk-overblik'); else if (v) localStorage.setItem('kk-overblik', JSON.stringify(MODULER.map(([m]) => m).filter((m) => valgt.has(m)))); } catch { /* */ }
+    try {
+      if (v === 'nulstil') { localStorage.removeItem('kk-overblik'); localStorage.removeItem('kk-overblik-orden'); }
+      else if (v) { localStorage.setItem('kk-overblik', JSON.stringify(MODULER.map(([m]) => m).filter((m) => valgt.has(m)))); localStorage.setItem('kk-overblik-orden', JSON.stringify(orden)); }
+    } catch { /* ingen lagring */ }
     if (v) ui().render();
   }
   async function registrerFraGenvej(hvad) {
@@ -7564,22 +7607,24 @@ KK.arbejdeUI = (() => {
     const sek = (titel, indhold, handling) => h('div', { class: 'ob-mod' }, h('div', { class: 'ob-h' }, h('h2', null, titel), handling), indhold);
     const kort = (indhold) => h('div', { class: 'card liste-kort', style: { overflow: 'hidden' } }, indhold);
     const seAlle = (href, t = 'Se alle') => h('a', { class: 'small', href }, t);
-    const blokke = [];
-    if (mod.has('opfoelgninger')) { const vis = opf.filter((o) => o.dato <= U.dageFra(7)); blokke.push(sek(`Opfølgninger${opf.filter((o) => o.dato < iDag).length ? ` · ${opf.filter((o) => o.dato < iDag).length} overskredne` : ''}`, kort(vis.length ? vis.slice(0, 8).map((o) => opfRaekke(o)) : h('div', { class: 'tom' }, opf.length ? 'Intet de næste 7 dage.' : 'Ingen åbne opfølgninger.')), seAlle('#/opfoelgninger'))); }
-    if (mod.has('favoritter')) { const favs = store.raekker('Favoritter').filter((f) => f.objekt_type === 'kilde' && f.bruger_id === store.brugerId).map((f) => store.hent('Kilder', f.objekt_id)).filter((k) => k && !k.slettet); blokke.push(sek('Favoritter', kort(favs.length ? favs.slice(0, 8).map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen favoritter endnu. Markér en kilde med stjernen.')), favs.length > 8 && seAlle('#/favoritter'))); }
-    if (mod.has('anvendte')) { const l = A.senestAnvendte(6); blokke.push(sek('Senest anvendte kilder', kort(l.length ? l.map(({ kilde, anvendelse }) => kildeRaekke(kilde, `${U.fmtDato(anvendelse.dato)} · ${anvendelse.arbejdstitel || anvendelse.historie_emne || ''}`)) : h('div', { class: 'tom' }, 'Ingen registreret anvendelse endnu.')))); }
-    if (mod.has('nyeste')) { const n = [...kilder].sort((a, b) => (b.oprettet || '').localeCompare(a.oprettet || '')).slice(0, 6); blokke.push(sek('Senest tilføjede kilder', kort(n.length ? n.map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen kilder endnu.')))); }
-    if (mod.has('viste')) { const v = sidstViste().slice(0, 6); blokke.push(sek('Senest viste kilder', kort(v.length ? v.map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen viste kilder endnu.')), seAlle('#/historik', 'Historik'))); }
-    if (mod.has('cases')) { const aktive = store.raekker('Cases').filter((c) => ['relevant_nu', 'kraever_opfoelgning', 'kontakt_etableret', 'afventer', 'mulig', 'kontakt_forsoegt', 'ikke_kontaktet'].includes(c.status)).sort((a, b) => (['relevant_nu', 'kraever_opfoelgning'].includes(b.status) - ['relevant_nu', 'kraever_opfoelgning'].includes(a.status)) || String(b.aendret).localeCompare(String(a.aendret))).slice(0, 6);
-      blokke.push(sek('Aktive cases', kort(aktive.length ? aktive.map((c) => h('a', { class: 'lrow', href: hrefTil('cases', c.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('briefcase')), h('div', { class: 'who' }, h('div', { class: 'name' }, c.arbejdstitel), h('div', { class: 'sub' }, [c.case_nr, kui().CASESTATUS[c.status]].join(' · '))))) : h('div', { class: 'tom' }, 'Ingen aktive cases.')), seAlle('#/cases'))); }
-    if (mod.has('indbakke')) { const nye = store.raekker('Indbakke').filter((x) => x.status === 'ny'); const ef = store.raekker('Kildeefterlysninger').filter((x) => x.status === 'aaben');
-      blokke.push(sek('Indbakke og efterlysninger', kort([...nye.slice(0, 4).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'indbakke'; }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('inbox')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.titel), h('div', { class: 'sub' }, IND_TYPE[x.type] || '')))),
+    const B = {};
+    B.opfoelgninger = () => { const vis = opf.filter((o) => o.dato <= U.dageFra(7)); return (sek(`Opfølgninger${opf.filter((o) => o.dato < iDag).length ? ` · ${opf.filter((o) => o.dato < iDag).length} overskredne` : ''}`, kort(vis.length ? vis.slice(0, 8).map((o) => opfRaekke(o)) : h('div', { class: 'tom' }, opf.length ? 'Intet de næste 7 dage.' : 'Ingen åbne opfølgninger.')), seAlle('#/opfoelgninger'))); }
+    B.favoritter = () => { const favs = store.raekker('Favoritter').filter((f) => f.objekt_type === 'kilde' && f.bruger_id === store.brugerId).map((f) => store.hent('Kilder', f.objekt_id)).filter((k) => k && !k.slettet); return (sek('Favoritter', kort(favs.length ? favs.slice(0, 8).map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen favoritter endnu. Markér en kilde med stjernen.')), favs.length > 8 && seAlle('#/favoritter'))); }
+    B.anvendte = () => { const l = A.senestAnvendte(6); return (sek('Senest anvendte kilder', kort(l.length ? l.map(({ kilde, anvendelse }) => kildeRaekke(kilde, `${U.fmtDato(anvendelse.dato)} · ${anvendelse.arbejdstitel || anvendelse.historie_emne || ''}`)) : h('div', { class: 'tom' }, 'Ingen registreret anvendelse endnu.')))); }
+    B.nyeste = () => { const n = [...kilder].sort((a, b) => (b.oprettet || '').localeCompare(a.oprettet || '')).slice(0, 6); return (sek('Senest tilføjede kilder', kort(n.length ? n.map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen kilder endnu.')))); }
+    B.viste = () => { const v = sidstViste().slice(0, 6); return (sek('Senest viste kilder', kort(v.length ? v.map((k) => kildeRaekke(k)) : h('div', { class: 'tom' }, 'Ingen viste kilder endnu.')), seAlle('#/historik', 'Historik'))); }
+    B.cases = () => { const aktive = store.raekker('Cases').filter((c) => ['relevant_nu', 'kraever_opfoelgning', 'kontakt_etableret', 'afventer', 'mulig', 'kontakt_forsoegt', 'ikke_kontaktet'].includes(c.status)).sort((a, b) => (['relevant_nu', 'kraever_opfoelgning'].includes(b.status) - ['relevant_nu', 'kraever_opfoelgning'].includes(a.status)) || String(b.aendret).localeCompare(String(a.aendret))).slice(0, 6);
+      return (sek('Aktive cases', kort(aktive.length ? aktive.map((c) => h('a', { class: 'lrow', href: hrefTil('cases', c.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('briefcase')), h('div', { class: 'who' }, h('div', { class: 'name' }, c.arbejdstitel), h('div', { class: 'sub' }, [c.case_nr, kui().CASESTATUS[c.status]].join(' · '))))) : h('div', { class: 'tom' }, 'Ingen aktive cases.')), seAlle('#/cases'))); }
+    B.indbakke = () => { const nye = store.raekker('Indbakke').filter((x) => x.status === 'ny'); const ef = store.raekker('Kildeefterlysninger').filter((x) => x.status === 'aaben');
+      return (sek('Indbakke og efterlysninger', kort([...nye.slice(0, 4).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'indbakke'; }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('inbox')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.titel), h('div', { class: 'sub' }, IND_TYPE[x.type] || '')))),
         ...ef.slice(0, 3).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'efterlysninger'; aabneForslag.add(x.id); }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('megaphone')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.historie || x.beskrivelse), h('div', { class: 'sub' }, ['Efterlysning', x.deadline && `deadline ${U.fmtDato(x.deadline)}`].filter(Boolean).join(' · ')))))].concat(!nye.length && !ef.length ? [h('div', { class: 'tom' }, 'Indbakken er tom.')] : [])), seAlle('#/indbakke'))); }
-    if (mod.has('foedselsdage')) { const l = K.rundeFoedselsdage(60); if (l.length || mod.size < 4) blokke.push(sek(`Runde fødselsdage (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, dato, alder, dage }) => kildeRaekke(kilde, `Fylder ${alder} ${dage === 0 ? 'i dag' : dage === 1 ? 'i morgen' : `${U.fmtDato(dato)} (om ${dage} dage)`} · ${kui().undertekst(kilde) || ''}`.replace(/ · $/, ''))) : h('div', { class: 'tom' }, 'Ingen runde fødselsdage de næste 60 dage. Skriv fuld fødselsdato på kilderne under Redigér → Diverse.')))); }
-    if (mod.has('verificering')) { const l = A.kraeverVerificering(); if (l.length || mod.size < 4) blokke.push(sek(`Kontaktoplysninger der bør tjekkes (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, grund }) => kildeRaekke(kilde, grund)) : h('div', { class: 'tom' }, 'Ingen at tjekke.')))); }
-    if (mod.has('dubletter')) { const par = A.muligeDubletPar(); if (par.length || mod.size < 4) blokke.push(sek(`Mulige dubletter (${par.length})`, kort(par.length ? par.slice(0, 5).map(({ a, b, grunde }) => h('div', { class: 'use' }, h('div', { class: 'd' }, ic('users')), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 't' }, h('a', { href: hrefTil('kilder', a.id) }, M.visningsnavn(a)), ' og ', h('a', { href: hrefTil('kilder', b.id) }, M.visningsnavn(b))), h('div', { class: 'muted small' }, grunde.join(' · ')))))
+    B.foedselsdage = () => { const l = K.rundeFoedselsdage(60); if (l.length || mod.size < 4) return (sek(`Runde fødselsdage (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, dato, alder, dage }) => kildeRaekke(kilde, `Fylder ${alder} ${dage === 0 ? 'i dag' : dage === 1 ? 'i morgen' : `${U.fmtDato(dato)} (om ${dage} dage)`} · ${kui().undertekst(kilde) || ''}`.replace(/ · $/, ''))) : h('div', { class: 'tom' }, 'Ingen runde fødselsdage de næste 60 dage. Skriv fuld fødselsdato på kilderne under Redigér → Diverse.')))); }
+    B.verificering = () => { const l = A.kraeverVerificering(); if (l.length || mod.size < 4) return (sek(`Kontaktoplysninger der bør tjekkes (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, grund }) => kildeRaekke(kilde, grund)) : h('div', { class: 'tom' }, 'Ingen at tjekke.')))); }
+    B.dubletter = () => { const par = A.muligeDubletPar(); if (par.length || mod.size < 4) return (sek(`Mulige dubletter (${par.length})`, kort(par.length ? par.slice(0, 5).map(({ a, b, grunde }) => h('div', { class: 'use' }, h('div', { class: 'd' }, ic('users')), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 't' }, h('a', { href: hrefTil('kilder', a.id) }, M.visningsnavn(a)), ' og ', h('a', { href: hrefTil('kilder', b.id) }, M.visningsnavn(b))), h('div', { class: 'muted small' }, grunde.join(' · ')))))
       : h('div', { class: 'tom' }, 'Ingen mulige dubletter fundet.')), par.length > 0 && seAlle('#/dubletter', 'Gennemgå'))); }
-    const venstre = []; const hoejre = [];
+    const orden = ordenModuler().filter((m) => mod.has(m) && B[m]);
+    const lav = () => orden.map((m) => B[m]()).filter(Boolean);
+    const blokke = lav(); const venstre = []; const hoejre = [];
     blokke.forEach((b, i) => (i % 2 ? hoejre : venstre).push(b));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Overblik'), h('p', { class: 'lead' }, `${KK.sync.adapter.type} · ${KK.sync.adapter.navn}`)), h('div', { class: 'knaprk' }, h('button', { class: 'btn ghost sm', onclick: tilpasOverblik }, ic('sliders'), 'Tilpas'))),
@@ -7591,7 +7636,8 @@ KK.arbejdeUI = (() => {
       mod.has('tal') && h('div', { class: 'tal-raekke', style: { marginTop: mod.has('genveje') ? '14px' : 0 } },
         [[kilder.length, 'Kilder', '#/kilder'], [store.raekker('Organisationer').length, 'Organisationer', '#/organisationer'], [store.raekker('Cases').filter((c) => c.status !== 'arkiveret').length, 'Cases', '#/cases'], [opf.length, 'Åbne opfølgninger', '#/opfoelgninger']]
           .map(([n, l, href]) => h('a', { class: 'tal card', href }, h('div', { class: 'n tnum' }, n.toLocaleString('da-DK')), h('div', { class: 'l' }, l)))),
-      blokke.length > 0 && h('div', { class: 'to-kol sek' }, h('div', { class: 'stak' }, venstre), h('div', { class: 'stak' }, hoejre)),
+      blokke.length > 0 && h('div', { class: 'to-kol sek ob-to' }, h('div', { class: 'stak' }, venstre), h('div', { class: 'stak' }, hoejre)),
+      blokke.length > 0 && h('div', { class: 'stak sek ob-en' }, lav()),
       !mod.size && tom('Overblikket er tomt. Vælg Tilpas for at vælge moduler.'));
   }
 

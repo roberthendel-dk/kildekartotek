@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.19.0 – 19. december 2026
+
+- **Tilpas overblikket** kan nu også bestemme rækkefølgen af modulerne. Træk i ⋮⋮ eller brug pilene op og ned. Genveje og nøgletal står fast øverst.
+- På en bred skærm fordeles modulerne i to kolonner i den valgte rækkefølge. Første modul står til venstre, andet til højre og så videre. På mobilen står de i én kolonne i rækkefølgen.
+- Valget gemmes kun i denne browser, ligesom hvilke moduler der vises. *Nulstil* giver standardrækkefølgen igen.
+
 ## 1.18.2 – 19. december 2026
 
 - Kortet *Kilderoller* er fjernet fra statistiksiden. Kilderoller kan stadig registreres på kilderne og bruges i søgning og filtre.
