@@ -2,6 +2,21 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.10.0 – 19. december 2026
+
+### Import af artikellister
+- **Artikelbank → Importér** læser en liste over artikler fra Excel (.xlsx), CSV eller indsat tekst. Kolonnerne **Titel**, **URL** og **Dato** (udgivelsesdato) genkendes automatisk. Det samme gælder medie, stofområde og noter. Du kan rette tildelingen.
+- Datoer læses i de almindelige formater: 12-03-2026, 12.3.2026, 12/03/26, 2026-03-12, "12. marts 2026", "March 12, 2026" og Excels datoceller. En dato, der ikke kan læses, springes over med en advarsel.
+- **Dubletkontrol** med samme genkendelse som resten af artikelbanken (uden www, https, sporingskoder og skråstreg, eller titel og medie):
+  - *Ny*: oprettes.
+  - *Opdateres*: artiklen findes, og tomme felter, fx dato, udfyldes.
+  - *Findes allerede*: intet nyt, springes over.
+  - *Dublet i filen*: samme artikel som en tidligere række.
+  - *Mulig dublet*: samme titel med et andet link. Fravalgt fra start, så du selv tager stilling.
+  - *Fejl*: fx et ugyldigt link.
+- Forhåndsvisning med faner, **Vælg alle / Fravælg alle** og et flueben pr. række. Intet gemmes, før du trykker *Importér*, og der tages backup først. Samme fil to gange giver ingen dubletter.
+- Mediet foreslås ud fra domænet, hvis kolonnen mangler. Sporingskoder (utm_, fbclid m.fl.) fjernes fra links, når de gemmes.
+
 ## 1.9.0 – 19. december 2026
 
 ### Engangskilder

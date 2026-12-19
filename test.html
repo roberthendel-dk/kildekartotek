@@ -1464,6 +1464,47 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(KK.soeg.soeg('pendler fra vesterhavn', { typer: ['kilde'] }).some((r) => r.id === id), 'Engangskilden kan ikke findes i søgningen');
   });
 
+  test('Import af artikelliste: kolonner, datoer, dubletkontrol mod artikelbanken og i filen', () => {
+    demoKartotek();
+    const A = KK.arbejde; const IM = KK.indlaes;
+    eq(['2026-03-12', '12-03-2026', '12.3.2026', '12/03/26', '12. marts 2026', 'March 12, 2026', '2026-03-12T10:15:00', '46093', 'i går', '31-02-2026'].map(A.fortolkDato),
+      ['2026-03-12', '2026-03-12', '2026-03-12', '2026-03-12', '2026-03-12', '2026-03-12', '2026-03-12', '2026-03-12', '', '']);
+    const eks = store.raekker('Artikler').find((a) => /bymidten/.test(a.url));
+    const csv = ['Overskrift;Link;Udgivet;Medie',
+      'Ny artikel om havnen;https://www.sydkystenavis.example/havnen-2027/?utm_source=nyhedsbrev;12-03-2026;',
+      'Samme artikel igen;sydkystenavis.example/havnen-2027;12-03-2026;',
+      `Butikkerne i bymidten;${eks.url.replace('https://', 'http://www.')}/;01-08-2026;Sydkysten Avis`,
+      'Uden link men med titel;;5. maj 2026;Lokalradioen',
+      ';ikke et link;;',
+      'Dato der ikke kan læses;https://tv.example/x;engang;TV'].join('\n');
+    const tb = IM.fraTekst(csv);
+    const map = A.artikelKolonner(tb.kolonner);
+    eq(map, ['titel', 'url', 'publiceringsdato', 'medie'], 'Kolonner blev ikke genkendt');
+    const rk = A.forhaandsvisArtikler(tb, map);
+    eq(rk.map((r) => r.handling), ['opret', 'dublet', 'findes', 'opret', 'fejl', 'opret'], 'Forkerte handlinger');
+    eq(rk[0].data.medie, 'Sydkysten Avis', 'Medie blev ikke foreslået ud fra domænet');
+    eq(rk[0].data.publiceringsdato, '2026-03-12');
+    ok(/række 1/.test(rk[1].grund), 'Dublet i filen er ikke forklaret');
+    ok(rk[5].advarsler.some((x) => /engang/.test(x)) && rk[5].data.publiceringsdato === '', 'Ulæselig dato giver ikke advarsel');
+    const n0 = store.raekker('Artikler').length;
+    const r = A.importerArtikler(rk.filter((x) => x.handling === 'opret' || x.handling === 'opdater'));
+    eq([r.oprettet, store.raekker('Artikler').length], [3, n0 + 3]);
+    // Samme fil igen: alt findes nu
+    const rk2 = A.forhaandsvisArtikler(IM.fraTekst(csv), map);
+    eq(rk2.filter((x) => x.handling === 'opret').length, 0, 'Anden import ville skabe dubletter');
+    // En eksisterende artikel uden dato får datoen udfyldt
+    const u = store.raekker('Artikler').find((a) => a.titel === 'Uden link men med titel');
+    store.aendr('Artikler', u.id, { publiceringsdato: '' });
+    const rk3 = A.forhaandsvisArtikler(IM.fraTekst('Titel;Dato;Medie\nUden link men med titel;2026-05-05;Lokalradioen'), ['titel', 'publiceringsdato', 'medie']);
+    eq([rk3[0].handling, rk3[0].aendringer], ['opdater', ['publiceringsdato']]);
+    A.importerArtikler(rk3); eq(store.hent('Artikler', u.id).publiceringsdato, '2026-05-05');
+    ok(!A.artikelDubletter().length, 'Importen skabte dubletter');
+    // Samme titel og medie, men andet link: markeres som mulig dublet
+    const bg = store.raekker('Artikler').find((x) => /Bøgeskolen/.test(x.titel));
+    const rk4 = A.forhaandsvisArtikler(IM.fraTekst(`Titel;URL;Medie\n${bg.titel};https://sydkystenavis.example/ny-adresse;Sydkysten Avis`), ['titel', 'url', 'medie']);
+    eq([rk4[0].handling, rk4[0].muligDublet?.id], ['opret', bg.id], 'Mulig dublet blev ikke fundet');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

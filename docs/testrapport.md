@@ -1,5 +1,20 @@
 # Testrapport
 
+## Version 1.8.0–1.10.0 (19.12.2026)
+
+**82 af 82 automatiske tests består.** Nye tests:
+- **Masseredigering**: samme værdi på mange kilder, hvor funktioner ikke får køn og ikke-tilladte felter afvises. Hurtig udfyldning pr. kilde, hvor et ugyldigt fødselsår stopper hele gemningen.
+- **Engangskilder**: oprettes i artiklen med rolle og køn og kan ikke oprettes uden navn eller betegnelse. De står ikke i kartotekets tal, men i statistikken *I artikler* og *Anvendte*. De kan flyttes til kildelisten og tilbage og findes i søgningen. Migrering fra skemaversion 1 til 7.
+- **Artikelimport**: ti datoformater inklusive Excels datotal og ugyldige datoer, genkendelse af kolonner, og alle seks handlinger (ny, dublet i filen, findes, fejl, advarsel ved ulæselig dato, mulig dublet). Gentaget import giver ingen nye artikler, en eksisterende artikel får udfyldt sin dato, og der opstår ingen dubletter bagefter.
+
+Brugerfladeforløb (1440 og 390 px):
+- Udfyld køn og alder fra *Statistik* med tastaturet (K, M, pil ned, A).
+- *Ret felter* på tre markerede kilder.
+- Engangskilde oprettet fra artiklen og skjult i kildelisten, med visningen *Engangskilder* og banneret på kontaktkortet.
+- Excel-import med datoceller, dublet i filen, mulig dublet og ugyldigt link: 2 af 5 importeres, og datoerne bliver rigtige.
+
+Tilgængelighedsgennemgang: 0 fejl. Ingen konsolfejl.
+
 ## Version 1.7.0 – udvalg (19.12.2026)
 
 **79 af 79 automatiske tests består.** Den nye test dækker:
