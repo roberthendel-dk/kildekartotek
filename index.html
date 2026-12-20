@@ -1095,7 +1095,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.24.0';
+KK.VERSION = '1.25.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -4844,7 +4844,8 @@ KK.kildeUI = (() => {
     else if (visning === 'papirkurv') liste = liste.filter((k) => k.slettet);
     else if (visning === 'arkiverede') liste = liste.filter((k) => k.status === 'arkiveret');
     else if (visning === 'engang') liste = liste.filter((k) => k.engangskilde === 'ja' && k.status !== 'arkiveret');
-    else liste = liste.filter((k) => k.status !== 'arkiveret' && k.engangskilde !== 'ja');
+    // Ved søgning findes også engangskilder (fx talspersoner), så de kan findes på navn eller organisation
+    else liste = liste.filter((k) => k.status !== 'arkiveret' && (k.engangskilde !== 'ja' || (!favSide && filter.trim())));
     liste = KK.soeg.filtrer(liste, filtre);
     grundeFor = new Map();
     if (filter.trim()) {
@@ -4932,7 +4933,7 @@ KK.kildeUI = (() => {
       if (bogstaver) { const nb = (SORT[sortering].noegle(k)[0] || '?').toLocaleUpperCase('da'); if (nb !== b) { b = nb; ud.push(h('div', { class: 'letter', 'aria-hidden': 'true' }, nb)); } }
       const erValgt = valgt?.id === k.id;
       ud.push(h('a', { class: 'lrow' + (erValgt ? ' sel' : ''), href: href(k.id, favSide ? 'favoritter' : 'kilder'), 'aria-current': erValgt ? 'true' : null, onkeydown: raekkeTaster(k) },
-        vaelgBoks(k), ui().avatar(k), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k)), h('div', { class: 'sub' }, undertekst(k) || ' '), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
+        vaelgBoks(k), ui().avatar(k), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, undertekst(k) || ' '), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         h('div', { class: 'meta' }, K.erFavorit(k.id) ? h('span', { class: 'star', title: 'Favorit' }, ic('star')) : k.seneste_kontakt ? U.fmtDato(k.seneste_kontakt) : ''), !mobil() && hurtigKnap(k)));
     }
     return ud;
@@ -4947,14 +4948,14 @@ KK.kildeUI = (() => {
         sortTh('Navn', 'efternavn'), kolDef.map(([, tekst, , sk]) => sortTh(tekst, sk)), h('th', null, h('span', { class: 'sr' }, 'Handlinger')))),
       h('tbody', null, liste.map((k) => h('tr', { class: valgt?.id === k.id || markeret.has(k.id) ? 'sel' : '', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter') location.hash = href(k.id, favSide ? 'favoritter' : 'kilder'); else raekkeTaster(k)(e); } },
         markerTilstand && h('td', { class: 'c' }, vaelgBoks(k)),
-        h('td', null, h('a', { class: 'namecell', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, ui().avatar(k, 's'), M.visningsnavn(k), K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star'))), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
+        h('td', null, h('a', { class: 'namecell', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, ui().avatar(k, 's'), M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde'), K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star'))), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         kolDef.map(([n, , fn]) => h('td', { class: n === 'telefon' || n.startsWith('seneste') ? 'tnum' : '' }, fn(k))),
         h('td', { style: { textAlign: 'right' } }, hurtigKnap(k)))))));
   }
   function kontaktkort(k, favSide) {
     const ks = K.kontakter(k.id); const t = K.foretrukken(ks, 'telefon'); const m = K.foretrukken(ks, 'email');
     return h('div', { class: 'kkort card' + (markeret.has(k.id) ? ' sel' : ''), tabindex: '0', onkeydown: raekkeTaster(k) },
-      h('div', { class: 'kkort-top' }, vaelgBoks(k), ui().avatar(k, 'm'), h('div', { class: 'who' }, h('a', { class: 'name', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, M.visningsnavn(k)), h('div', { class: 'sub' }, titelLinje(k)), h('div', { class: 'sub' }, K.primaer(k.id).organisation), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
+      h('div', { class: 'kkort-top' }, vaelgBoks(k), ui().avatar(k, 'm'), h('div', { class: 'who' }, h('a', { class: 'name', href: href(k.id, favSide ? 'favoritter' : 'kilder') }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, titelLinje(k)), h('div', { class: 'sub' }, K.primaer(k.id).organisation), (grundeFor.get(k.id) || []).slice(0, 1).map(KK.soegUI.grundLinje)),
         K.erFavorit(k.id) && h('span', { class: 'star', title: 'Favorit' }, ic('star'))),
       h('div', { class: 'kkort-kontakt' },
         t ? h('a', { href: `tel:${M.telLink(t)}`, class: 'tnum' }, ic('phone'), t.vaerdi) : h('span', { class: 'muted' }, ic('phone'), 'Intet nummer'),
@@ -5039,7 +5040,7 @@ KK.kildeUI = (() => {
     ].filter(Boolean));
     return h('div', { class: 'profile' + (profil.avanceret && !mobil() ? ' bred' : ''), style: { position: 'relative' } },
       k.slettet && h('div', { class: 'banner fejl' }, ic('trash', 'l'), h('div', { class: 't' }, `Kilden ligger i papirkurven (slettet ${U.fmtDato(k.slettet)}).`), h('button', { class: 'btn sm', onclick: () => { K.gendan([k.id]); ui().toast('Kilden er gendannet'); } }, 'Gendan')),
-      k.engangskilde === 'ja' && !k.slettet && h('div', { class: 'banner info' }, ic('info'), h('div', { class: 't' }, h('strong', null, 'Engangskilde. '), 'Vises ikke i kildelisten, men tæller med i statistikken over anvendte kilder og artikler.'), h('button', { class: 'btn sm', onclick: () => { K.masseSaetEngang([k.id], false); ui().toast('Kilden er flyttet til kildelisten'); } }, 'Flyt til kildelisten')),
+      k.engangskilde === 'ja' && !k.slettet && h('div', { class: 'banner info' }, ic('info'), h('div', { class: 't' }, h('strong', null, 'Engangskilde. '), 'Står ikke i kildelisten, men kan findes ved søgning og tæller med i statistikken over anvendte kilder og artikler.'), h('button', { class: 'btn sm', onclick: () => { K.masseSaetEngang([k.id], false); ui().toast('Kilden er flyttet til kildelisten'); } }, 'Flyt til kildelisten')),
       k.status === 'arkiveret' && !k.slettet && h('div', { class: 'banner info' }, ic('folder', 'l'), h('div', { class: 't' }, 'Kilden er arkiveret og vises ikke i almindelige lister.'), h('button', { class: 'btn sm', onclick: () => { K.arkiver([k.id], false); ui().toast('Kilden er genaktiveret'); } }, 'Genaktivér')),
       h('div', { class: 'p-head' }, ui().avatar(k, profil.avanceret ? 'm' : 'l'),
         k.kildeart === 'funktion'
@@ -6324,7 +6325,10 @@ KK.arbejde = (() => {
     krav(navn.fornavn || navn.efternavn || betegnelse, 'Skriv et navn eller en betegnelse, fx "Øjenvidne, Strandvejen".');
     const f = K.tomForm();
     Object.assign(f.felter, { fornavn: navn.fornavn || '', mellemnavne: navn.mellemnavne || '', efternavn: navn.efternavn || '', visningsnavn_bruger: navn.fornavn || navn.efternavn ? '' : betegnelse, koen: d.koen || '', foedselsaar: String(d.foedselsaar || '').trim(), by: String(d.by || '').trim(), kommune: String(d.kommune || d.by || '').trim(), engangskilde: 'ja' });
-    if (betegnelse && (navn.fornavn || navn.efternavn)) f.tilknytninger.push(K.nyTilknytning({ titel: betegnelse, primaer: 'ja' }));
+    const org = String(d.organisation || '').trim();
+    // Talspersoner knyttes til organisationen, så de kan findes ved at søge på den
+    if (org) f.tilknytninger.push(K.nyTilknytning({ organisation_tekst: org, titel: navn.fornavn || navn.efternavn ? betegnelse : '', primaer: 'ja' }));
+    else if (betegnelse && (navn.fornavn || navn.efternavn)) f.tilknytninger.push(K.nyTilknytning({ titel: betegnelse, primaer: 'ja' }));
     if (d.kildetype_id) f.typer = [d.kildetype_id];
     // Telefon og mail, så kilden kan kontaktes igen – eller flyttes til kildelisten senere
     if (String(d.telefon || '').trim()) f.kontakter.push(K.nyKontakt('telefon', { vaerdi: String(d.telefon).trim(), tilknytning: 'privat', primaer: 'ja' }));
@@ -9893,18 +9897,24 @@ KK.artikelUI = (() => {
     };
     const nyKilde = () => kui().hurtigOpret({ titel: 'Ny kilde i artiklen', blivPaaSiden: true, efterGem: (kid) => { A.linkArtikelTilKilde(kid, { artikel_id: id }); } });
     const nyEngang = async () => {
-      const d = { paa_vegne: 'nej', betegnelse: '', navn: '', koen: '', foedselsaar: '', by: '', telefon: '', email: '', kildetype_id: store.raekker('Kildetyper').find((t) => t.noegle === 'borger')?.id || '', kilderolle_id: store.raekker('Kilderoller').find((r) => /øjenvidne|ojenvidne/i.test(r.navn))?.id || '' };
+      const d = { paa_vegne: 'nej', organisation: '', betegnelse: '', navn: '', koen: '', foedselsaar: '', by: '', telefon: '', email: '', kildetype_id: store.raekker('Kildetyper').find((t) => t.noegle === 'borger')?.id || '', kilderolle_id: store.raekker('Kilderoller').find((r) => /øjenvidne|ojenvidne/i.test(r.navn))?.id || '' };
       const fejl = h('div', { role: 'alert' }); let ok = false;
       const vaelgListe = (ark) => [['', '—'], ...store.raekker(ark).filter((x) => x.aktiv !== 'nej').sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((x) => [x.id, x.navn])];
       await ui().dialog({ titel: 'Ny engangskilde', indhold: h('div', null, fejl,
-        h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Til fx øjenvidner, der kun medvirker denne ene gang. Kilden vises ikke i kildelisten, men tæller med i statistikken. Skriv navn, en betegnelse eller begge.'),
+        h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Til fx øjenvidner, der kun medvirker denne ene gang. Kilden står ikke i kildelisten, men kan findes ved søgning og tæller med i statistikken. Skriv navn, en betegnelse eller begge.'),
         h('div', { class: 'row' }, kui().felt('Betegnelse', kui().inp(d, 'betegnelse', { id: 'eng-betegnelse', placeholder: 'Fx Øjenvidne, Strandvejen' })), kui().felt('Navn', kui().inp(d, 'navn', { placeholder: 'Valgfrit' }))),
         h('div', { class: 'row' }, kui().felt('Køn', kui().sel(d, 'koen', [['', 'Ikke angivet'], ['kvinde', 'Kvinde'], ['mand', 'Mand'], ['andet', 'Andet']])), kui().felt('Fødselsår', kui().inp(d, 'foedselsaar', { placeholder: 'Fx 1975', inputmode: 'numeric', maxlength: 4 }))),
         h('div', { class: 'row' }, kui().felt('Kildetype', kui().sel(d, 'kildetype_id', vaelgListe('Kildetyper'))), kui().felt('Rolle i artiklen', kui().sel(d, 'kilderolle_id', vaelgListe('Kilderoller')))),
         kui().felt('By', kui().inp(d, 'by', { placeholder: 'Valgfrit' })),
         h('div', { class: 'row' }, kui().felt('Telefon', kui().inp(d, 'telefon', { type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: 'Valgfrit' })), kui().felt('E-mail', kui().inp(d, 'email', { type: 'email', autocomplete: 'off', placeholder: 'Valgfrit' }))),
         h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Så kan du kontakte kilden igen – eller flytte den til kildelisten, hvis den bliver en fast kilde.'),
-        kui().afkryds(d, 'paa_vegne', 'Udtaler sig på vegne af en myndighed eller organisation (talsperson)'),
+        (() => {
+          const orgFelt = h('div', { hidden: true }, kui().felt('Organisation eller myndighed', h('span', null, kui().inp(d, 'organisation', { list: 'dl-eng-org', label: 'Organisation eller myndighed', placeholder: 'Fx Midt- og Vestsjællands Politi' }), h('datalist', { id: 'dl-eng-org' }, store.raekker('Organisationer').map((o) => h('option', { value: o.navn }))))),
+            h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Så kan kilden findes ved at søge på organisationen i kildelisten.'));
+          const boks = kui().afkryds(d, 'paa_vegne', 'Udtaler sig på vegne af en myndighed eller organisation (talsperson)');
+          boks.addEventListener('change', (e) => { orgFelt.hidden = !e.target.checked; if (!e.target.checked) { d.organisation = ''; const i = orgFelt.querySelector('input'); if (i) i.value = ''; } if (e.target.checked) orgFelt.querySelector('input')?.focus(); });
+          return [boks, orgFelt];
+        })(),
         h('div', { class: 'fine' }, ic('shield'), h('span', null, 'Fortrolige og anonyme kilders identitet må ikke registreres.'))),
       knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true, foer: () => { try { A.nyEngangskilde(id, d); ok = true; return true; } catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; } } }] });
       if (ok) ui().toast('Engangskilden er tilføjet artiklen');

@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.25.0 – 20. december 2026
+
+- **Talspersoner kan findes på organisationen.** I *Ny engangskilde* kommer feltet *Organisation eller myndighed*, når du sætter flueben ved "Udtaler sig på vegne af …". Kilden knyttes til organisationen. Findes den allerede, bruges den eksisterende.
+- **Søgning i kildelisten finder også engangskilder**, fx talspersoner og øjenvidner, på navn, betegnelse eller organisation. De er mærket *Engangskilde*. Uden søgning står de stadig ikke i listen.
+- Almindelige kilder, der er talspersoner, kunne allerede findes på deres organisation.
+
 ## 1.24.0 – 20. december 2026
 
 - Periodevalget i Artikelbanken har fået **hvert år med artikler** (fx 2026, 2025, 2024) og **Vælg periode …** med fra- og til-dato. Begge datoer tæller med. Byttes de om, retter appen det selv.

@@ -1910,6 +1910,23 @@ document.getElementById('app').addEventListener('load', async () => {
     fejl = ''; try { A.masseRetArtikler(ider, { stofomraade_id: 'stf_findes_ikke' }); } catch (e) { fejl = e.message; } ok(/findes ikke/.test(fejl));
   });
 
+  test('Talspersoner kan findes på organisationen i kildelisten, også som engangskilder', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const art = store.raekker('Artikler')[0];
+    const org = store.raekker('Organisationer')[0];
+    const id = A.nyEngangskilde(art.id, { betegnelse: 'Pressevagt', paa_vegne: 'ja', organisation: org.navn });
+    const t = K.tilknytninger(id)[0];
+    eq([t.organisation_id, store.hent('Kilder', id).engangskilde], [org.id, 'ja'], 'Talspersonen skal knyttes til den eksisterende organisation');
+    ok(A.erTalsperson(store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id)), 'Talspersonen er ikke markeret');
+    const id2 = A.nyEngangskilde(art.id, { navn: 'Lise Presse', betegnelse: 'Kommunikationschef', paa_vegne: 'ja', organisation: 'Helt Ny Forening' });
+    const t2 = K.tilknytninger(id2)[0];
+    eq([t2.titel, K.orgNavn(t2)], ['Kommunikationschef', 'Helt Ny Forening']);
+    // Søgningen finder talspersonen på organisationsnavnet
+    const hits = KK.soeg.soeg('Helt Ny Forening').filter((x) => x.type === 'kilde').map((x) => x.id);
+    ok(hits.includes(id2), 'Søgning på organisationen finder ikke talspersonen');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
