@@ -1610,6 +1610,14 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.artikelOversigt({ geo: 'danmark' }).every((x) => !A.erUdland(x)) && A.artikelOversigt({ geo: 'danmark' }).some((x) => x.id === a3.id));
     eq(A.artikelOversigt({ geo: 'l:Tyskland' }).length, 1);
     ok(A.artikelOversigt({ tekst: 'fensmark' }).some((x) => x.id === a1.id), 'Søgning på sted virker ikke');
+    // Periode: et bestemt år og en selvvalgt periode
+    const p1 = A.nyArtikel({ titel: 'Periode A', url: 'https://eks.example/pa', publiceringsdato: '2025-03-01' });
+    const p2 = A.nyArtikel({ titel: 'Periode B', url: 'https://eks.example/pb', publiceringsdato: '2025-11-15' });
+    const p3 = A.nyArtikel({ titel: 'Periode C', url: 'https://eks.example/pc', publiceringsdato: '2024-12-31' });
+    const iP = (fra, til) => A.artikelOversigt({ fra, til }).map((x) => x.id).filter((id) => [p1.id, p2.id, p3.id].includes(id)).sort();
+    eq(iP('2025-01-01', '2025-12-31'), [p1.id, p2.id].sort());
+    eq(iP('2025-02-01', '2025-06-30'), [p1.id]);
+    eq(iP('2024-12-31', '2024-12-31'), [p3.id], 'Grænsedatoer skal tælle med');
     // Flere valg på én gang: steder, kommuner og lande
     const a4 = A.nyArtikel({ titel: 'Trafikuheld i Holme-Olstrup', url: 'https://sydkystenavis.example/holme', sted: 'Holme-Olstrup', kommune: 'Næstved' });
     const ids = (geo) => A.artikelOversigt({ geo }).map((x) => x.id).sort();

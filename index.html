@@ -1067,6 +1067,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .art-cb { display: flex; align-items: center; padding-left: 14px; flex: none; }
 .funk-raekke.sel { background: var(--accent-soft); }
 .btn.aktiv { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+.periode-egen { display: flex; align-items: center; gap: 6px; }
+.periode-egen .input { width: auto; min-width: 140px; }
+@media (max-width: 600px) { .periode-egen { flex: 1 1 100%; } .periode-egen .input { flex: 1; min-width: 0; } }
 </style>
 </head>
 <body>
@@ -1092,7 +1095,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.23.0';
+KK.VERSION = '1.24.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -9510,16 +9513,27 @@ KK.artikelUI = (() => {
   const procent = (x) => `${Math.round(x * 100)} %`;
   const godtLink = (u) => /^https?:\/\/[^\s]+$/i.test(u || '');
   const PERIODER = [['', 'Hele perioden'], ['30', 'Seneste 30 dage'], ['90', 'Seneste 3 måneder'], ['365', 'Seneste år'], ['aar', 'I år']];
-  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '' };
+  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '' };
   let visning = 'artikler'; // 'artikler' | 'samlinger'
   let markerTilstand = false; const markeret = new Set();
-  const fraDato = () => filt.periode === 'aar' ? `${new Date().getFullYear()}-01-01` : filt.periode ? U.dageFra(-Number(filt.periode)) : '';
+  /** Periodens grænser: 'aar' (i år), antal dage, 'y:ÅÅÅÅ' (et bestemt år) eller 'egen' (selvvalgt fra–til). */
+  function interval() {
+    const p = filt.periode;
+    if (!p) return { fra: '', til: '' };
+    if (p === 'aar') return { fra: `${new Date().getFullYear()}-01-01`, til: '' };
+    if (p.startsWith('y:')) return { fra: `${p.slice(2)}-01-01`, til: `${p.slice(2)}-12-31` };
+    if (p === 'egen') { let fra = filt.fraEgen || ''; let til = filt.tilEgen || ''; if (fra && til && fra > til) [fra, til] = [til, fra]; return { fra, til }; }
+    return { fra: U.dageFra(-Number(p)), til: '' };
+  }
+  const fraDato = () => interval().fra;
+  /** Årstal med artikler – nyeste først – til periodevalget. */
+  const aarMedArtikler = () => [...new Set(store.raekker('Artikler').map((a) => String(a.publiceringsdato || '').slice(0, 4)).filter((x) => /^\d{4}$/.test(x)))].sort().reverse();
 
   /* ── Oversigt ── */
   function side(rute) {
     if (rute.id) return /^asm_/.test(rute.id) ? samlingSide(rute.id) : artikelSide(rute.id);
     if (visning === 'samlinger') return samlingOversigt();
-    const liste = A.artikelOversigt({ ...filt, fra: fraDato() });
+    const liste = A.artikelOversigt({ ...filt, ...interval() });
     for (const id of [...markeret]) if (!store.hent('Artikler', id) || store.hent('Artikler', id).slettet) markeret.delete(id);
     const s = KK.statistik.artikler(liste.map((a) => a.id));
     const dub = A.artikelDubletter();
@@ -9527,7 +9541,7 @@ KK.artikelUI = (() => {
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
     const genTegn = U.debounce(() => ui().render(), 200);
     const vaelg = (navn, valg, label) => h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': label, onchange: (e) => { filt[navn] = e.target.value; ui().render(); } }, valg.map(([v, t]) => h('option', { value: v, selected: filt[navn] === v }, t)));
-    const filtreret = Object.values(filt).some((v) => (Array.isArray(v) ? v.length : !!v));
+    const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'))),
@@ -9535,7 +9549,11 @@ KK.artikelUI = (() => {
       dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
       h('div', { class: 'knaprk' },
         h('div', { class: 'filterfelt', style: { flex: '1', minWidth: '200px', marginTop: 0 } }, ic('search'), h('input', { class: 'input', type: 'search', id: 'art-filter', placeholder: 'Søg i titel, medie, link og kilder', 'aria-label': 'Søg i artikler', value: filt.tekst, oninput: (e) => { filt.tekst = e.target.value; genTegn(); } })),
-        vaelg('periode', PERIODER, 'Periode'),
+        vaelg('periode', [...PERIODER, ...aarMedArtikler().map((y) => [`y:${y}`, y]), ['egen', 'Vælg periode …']], 'Periode'),
+        filt.periode === 'egen' && h('div', { class: 'periode-egen', role: 'group', 'aria-label': 'Selvvalgt periode' },
+          h('input', { class: 'input', type: 'date', value: filt.fraEgen, 'aria-label': 'Fra dato', onchange: (e) => { filt.fraEgen = e.target.value; ui().render(); } }),
+          h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
+          h('input', { class: 'input', type: 'date', value: filt.tilEgen, 'aria-label': 'Til dato', onchange: (e) => { filt.tilEgen = e.target.value; ui().render(); } })),
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
         stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
@@ -9716,7 +9734,7 @@ KK.artikelUI = (() => {
     return h('div', { class: 'side' }, tilbage,
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.status === 'afsluttet' && 'Afsluttet', periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse)),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj artikler'), h('button', { class: 'btn sm', onclick: () => samlingDialog(s) }, ic('pencil'), 'Redigér'),
-          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Vis i artikellisten', handling: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: id }; visning = 'artikler'; ui().gaaTil('artikler'); } }, { tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
+          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Vis i artikellisten', handling: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: id, fraEgen: '', tilEgen: '' }; visning = 'artikler'; ui().gaaTil('artikler'); } }, { tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
       arts.length > 0 && h('div', { class: 'art-noegletal' },
         noegletal(arts.length, arts.length === 1 ? 'artikel' : 'artikler'),
         noegletal(st.unikke, st.unikke === 1 ? 'kilde har medvirket' : 'kilder har medvirket'),

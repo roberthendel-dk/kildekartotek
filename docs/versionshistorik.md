@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.24.0 – 20. december 2026
+
+- Periodevalget i Artikelbanken har fået **hvert år med artikler** (fx 2026, 2025, 2024) og **Vælg periode …** med fra- og til-dato. Begge datoer tæller med. Byttes de om, retter appen det selv.
+
 ## 1.23.0 – 19. december 2026
 
 - **Masseredigering i Artikelbanken.** Klik *Markér* ved filtrene, og sæt flueben ved artiklerne, eller vælg alle viste. Bjælken har:
