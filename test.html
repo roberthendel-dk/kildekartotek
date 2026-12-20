@@ -1927,6 +1927,22 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(hits.includes(id2), 'Søgning på organisationen finder ikke talspersonen');
   });
 
+  test('Artikelbanken: søgning på myndigheden finder artikler med dens talspersoner', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const f = K.tomForm(); Object.assign(f.felter, { fornavn: 'Henrik', efternavn: 'Vagt' });
+    f.tilknytninger.push(K.nyTilknytning({ organisation_tekst: 'Sydsjællands og Lolland-Falsters Politi', titel: 'Vagtchef', primaer: 'ja' }));
+    const kid = K.gem(f);
+    const art = A.nyArtikel({ titel: 'Brand i lagerhal', url: 'https://eks.example/brand', publiceringsdato: '2026-12-01' });
+    A.linkArtikelTilKilde(kid, { artikel_id: art.id }); A.saetTalsperson(art.id, kid, true);
+    const find = (q) => A.artikelOversigt({ tekst: q }).map((x) => x.id);
+    ok(find('Sydsjællands og Lolland-Falsters Politi').includes(art.id), 'Fuldt myndighedsnavn finder ikke artiklen');
+    ok(find('lolland-falsters politi').includes(art.id), 'Del af navnet finder ikke artiklen');
+    ok(find('politi sydsjællands').includes(art.id), 'Ord i anden rækkefølge finder ikke artiklen');
+    ok(!find('Nordjyllands Politi').includes(art.id), 'Forkert myndighed må ikke give et træf');
+    ok(KK.soeg.soeg('Lolland-Falsters Politi', { typer: ['artikel'] }).some((x) => x.id === art.id), 'Den store søgning finder ikke artiklen');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

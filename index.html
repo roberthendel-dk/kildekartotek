@@ -1095,7 +1095,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.25.0';
+KK.VERSION = '1.25.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -4404,7 +4404,7 @@ KK.soeg = (() => {
       ] });
     }
     for (const a of store.raekker('Artikler')) {
-      tilfoej({ type: 'artikel', id: a.id, felter: [{ l: 'Rubrik', tekst: a.titel, vaegt: 100, navn: true }, { l: 'Medie', tekst: a.medie, vaegt: 30 }, { l: 'Noter', tekst: a.noter, vaegt: 15 }] });
+      tilfoej({ type: 'artikel', id: a.id, felter: [{ l: 'Rubrik', tekst: a.titel, vaegt: 100, navn: true }, { l: 'Medie', tekst: a.medie, vaegt: 30 }, { l: 'Noter', tekst: a.noter, vaegt: 15 }, ...(KK.arbejde ? [{ l: 'Kilder og organisationer', tekst: KK.arbejde.artikelKildeSoegetekst(a.id), vaegt: 20 }] : [])] });
     }
     // Synonymer og forkortelser (begge veje)
     const syn = new Map();
@@ -6540,6 +6540,18 @@ KK.arbejde = (() => {
     return [...ider].map((id) => store.hent('Cases', id)).filter((c) => c && !c.slettet);
   }
   /** Artikler filtreret på tekst, medie, periode og stofområde – nyeste først. */
+  /** Søgetekst for artiklens medvirkende kilder: navne samt deres organisationer (også alternative navne), så fx en talsperson findes på myndigheden. */
+  function artikelKildeSoegetekst(artikelId) {
+    const dele = [];
+    for (const { kilde } of artikelKilder(artikelId)) {
+      dele.push(M.visningsnavn(kilde));
+      for (const t of K.tilknytninger(kilde.id)) {
+        dele.push(K.orgNavn(t), t.afdeling || '');
+        if (t.organisation_id) for (const al of store.raekker('Navnealiaser')) if (al.objekt_type === 'organisation' && al.objekt_id === t.organisation_id) dele.push(al.navn);
+      }
+    }
+    return dele.filter(Boolean).join(' ');
+  }
   function artikelOversigt(f = {}) {
     const q = U.normaliser(f.tekst || '');
     const iSaml = f.samling ? new Set(store.raekker('Samlingsartikler').filter((r) => r.samling_id === f.samling).map((r) => r.artikel_id)) : null;
@@ -6550,7 +6562,7 @@ KK.arbejde = (() => {
       if (f.til && (!a.publiceringsdato || a.publiceringsdato > f.til)) return false;
       if (f.stof && a.stofomraade_id !== f.stof) return false;
       const geo = geoListe(f.geo); if (geo.length && !geo.some((v) => passerGeo(a, v))) return false;
-      if (q) { const kilder = artikelKilder(a.id).map((x) => M.visningsnavn(x.kilde)).join(' '); if (!U.normaliser(`${a.titel} ${a.medie} ${a.url} ${a.noter || ''} ${a.sted || ''} ${a.kommune || ''} ${a.land || ''} ${kilder}`).includes(q)) return false; }
+      if (q) { const hay = U.normaliser(`${a.titel} ${a.medie} ${a.url} ${a.noter || ''} ${a.sted || ''} ${a.kommune || ''} ${a.land || ''} ${artikelKildeSoegetekst(a.id)}`); if (!hay.includes(q) && !q.split(/\s+/).every((ord) => hay.includes(ord))) return false; }
       return true;
     }).sort((a, b) => String(b.publiceringsdato || '').localeCompare(String(a.publiceringsdato || '')) || String(a.titel).localeCompare(String(b.titel), 'da'));
   }
@@ -6815,7 +6827,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,

@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.25.1 – 20. december 2026
+
+- **Søgning i Artikelbanken finder nu artikler ud fra de medvirkende kilders organisation**, også alternative navne. Søger du fx på "Sydsjællands og Lolland-Falsters Politi", vises artiklerne, hvor myndighedens talsperson medvirker. Ordene må stå i en anden rækkefølge.
+- Den store søgning øverst finder også artikler på kildernes organisation.
+
 ## 1.25.0 – 20. december 2026
 
 - **Talspersoner kan findes på organisationen.** I *Ny engangskilde* kommer feltet *Organisation eller myndighed*, når du sætter flueben ved "Udtaler sig på vegne af …". Kilden knyttes til organisationen. Findes den allerede, bruges den eksisterende.
