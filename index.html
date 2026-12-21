@@ -1149,7 +1149,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.37.0';
+KK.VERSION = '1.38.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6580,6 +6580,19 @@ KK.arbejde = (() => {
   }
   /** Samlinger, en artikel ligger i. */
   const artikelSamlinger = (artikelId) => store.raekker('Samlingsartikler').filter((r) => r.artikel_id === artikelId).map((r) => store.hent('Artikelsamlinger', r.samling_id)).filter(levendeSamling).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+  /** Begivenheder fordelt på år: [{ aar, poster: [{ samling, antal, fra, til }] }], nyeste år først. En tilbagevendende begivenhed står under hvert år, den har artikler (eller dato) i. */
+  function begivenhederPrAar() {
+    const pr = new Map(); const put = (aar, x) => { if (!pr.has(aar)) pr.set(aar, []); pr.get(aar).push(x); };
+    for (const s of store.raekker('Artikelsamlinger').filter((x) => levendeSamling(x) && x.type === 'begivenhed')) {
+      const arts = samlingArtikler(s.id).map((x) => x.artikel); const aarene = new Map();
+      for (const a of arts) { const y = String(a.publiceringsdato || '').slice(0, 4) || ''; if (!aarene.has(y)) aarene.set(y, []); aarene.get(y).push(a); }
+      const datoAar = String(s.fra_dato || '').slice(0, 4); if (datoAar && !aarene.has(datoAar)) aarene.set(datoAar, []);
+      if (!aarene.size) aarene.set('', []);
+      for (const [y, xs] of aarene) { const d = xs.map((a) => a.publiceringsdato).filter(Boolean).sort(); put(y, { samling: s, antal: xs.length, fra: d[0] || '', til: d[d.length - 1] || '' }); }
+    }
+    return [...pr].map(([aar, poster]) => ({ aar, poster: poster.sort((a, b) => String(a.samling.fra_dato || a.fra).localeCompare(String(b.samling.fra_dato || b.fra)) || a.samling.navn.localeCompare(b.samling.navn, 'da')) }))
+      .sort((a, b) => (b.aar || '0').localeCompare(a.aar || '0'));
+  }
   /** Alle samlinger med nøgletal: [{ samling, antal, fra, til, kilder }] – aktive først, så seneste artikel. */
   function samlinger({ medAfsluttede = true } = {}) {
     return store.raekker('Artikelsamlinger').filter((s) => medAfsluttede || s.status !== 'afsluttet').map((s) => {
@@ -7131,7 +7144,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, begivenhederPrAar, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -9996,6 +10009,7 @@ KK.artikelUI = (() => {
   function side(rute) {
     if (rute.id) return /^asm_/.test(rute.id) ? samlingSide(rute.id) : artikelSide(rute.id);
     if (visning === 'samlinger') return samlingOversigt();
+    if (visning === 'begivenheder') return begivenhedOversigt();
     const liste = A.artikelOversigt({ ...filt, ...interval() });
     for (const id of [...markeret]) if (!store.hent('Artikler', id) || store.hent('Artikler', id).slettet) markeret.delete(id);
     const s = KK.statistik.artikler(liste.map((a) => a.id));
@@ -10191,13 +10205,13 @@ KK.artikelUI = (() => {
   }
   /* ── Samlinger: artikler grupperet under et emne eller en sag ── */
   function visningsvalg() {
-    const nA = store.raekker('Artikler').length; const nS = store.raekker('Artikelsamlinger').length;
-    return h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis', style: { marginBottom: '12px' } },
-      [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`]].map(([v, t]) => h('button', { class: visning === v ? 'on' : '', 'aria-pressed': String(visning === v), onclick: () => { visning = v; ui().render(); } }, t)));
+    const nA = store.raekker('Artikler').length; const sl = store.raekker('Artikelsamlinger'); const nB = sl.filter((s) => s.type === 'begivenhed').length; const nS = sl.length - nB;
+    return h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis', style: { marginBottom: '12px', flexWrap: 'wrap' } },
+      [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`], ['begivenheder', `Begivenheder (${nB})`]].map(([v, t]) => h('button', { class: visning === v ? 'on' : '', 'aria-pressed': String(visning === v), onclick: () => { visning = v; ui().render(); } }, t)));
   }
   const periodeTekst = (fra, til) => (fra ? (fra === til ? U.fmtDato(fra) : `${U.fmtDato(fra)} – ${U.fmtDato(til)}`) : '');
   function samlingOversigt() {
-    const sl = A.samlinger();
+    const sl = A.samlinger().filter((x) => x.samling.type !== 'begivenhed');
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Artikelsamlinger grupperer artikler under et emne eller en sag.')),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: async () => { const s = await samlingDialog(); if (s) ui().gaaTil('artikler', s.id); } }, ic('plus'), 'Ny samling'))),
@@ -10208,22 +10222,45 @@ KK.artikelUI = (() => {
           h('div', { class: 'sub' }, [s.type === 'begivenhed' ? [periodeTekst(s.fra_dato, s.til_dato), s.sted].filter(Boolean).join(', ') : periodeTekst(fra, til), s.beskrivelse].filter(Boolean).join(' · ') || '—')),
         h('div', { class: 'meta muted small tnum' }, tal(antal, 'artikel', 'artikler'), h('div', null, tal(kilder, 'kilde', 'kilder')))),
         h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret navn, type og beskrivelse', onclick: () => samlingDialog(s).then((r) => { if (r) ui().render(); }) }, ic('pencil')))))
-        : h('div', { class: 'card tom' }, 'Ingen samlinger endnu. Opret en samling til et emne (fx "Skolestruktur") eller en sag (fx "Sagen om havnebadet"), og læg artiklerne i den.'));
+        : h('div', { class: 'card tom' }, 'Ingen samlinger endnu. Opret en samling til et emne (fx "Skolestruktur") eller en sag (fx "Sagen om havnebadet"), og læg artiklerne i den. Begivenheder har deres egen fane.'));
   }
-  async function samlingDialog(s = null) {
-    const d = { navn: s?.navn || '', type: s?.type || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '' };
+  let begAar = ''; // valgt år i fanen Begivenheder ('' = alle)
+  function begivenhedOversigt() {
+    const alle = A.begivenhederPrAar(); const aarene = alle.map((x) => x.aar).filter(Boolean);
+    if (begAar && !aarene.includes(begAar)) begAar = '';
+    const vis = begAar ? alle.filter((x) => x.aar === begAar) : alle;
+    const ny = async () => { const s = await samlingDialog(null, 'begivenhed'); if (s) ui().gaaTil('artikler', s.id); };
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Begivenheder som festivaler, valg og mærkedage, sorteret efter år. En tilbagevendende begivenhed kan rumme alle årene.')),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: ny }, ic('plus'), 'Ny begivenhed'))),
+      visningsvalg(),
+      aarene.length > 1 && h('div', { class: 'seg', role: 'group', 'aria-label': 'Vælg år', style: { marginBottom: '12px', flexWrap: 'wrap' } },
+        [['', 'Alle år'], ...aarene.map((y) => [y, y])].map(([v, t]) => h('button', { class: begAar === v ? 'on' : '', 'aria-pressed': String(begAar === v), onclick: () => { begAar = v; ui().render(); } }, t))),
+      vis.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, vis.map(({ aar, poster }) => h('section', { class: 'saml-mdr', 'aria-label': aar || 'Uden år' },
+        h('h3', { class: 'saml-mdr-t' }, aar || 'Uden år', h('span', { style: { fontWeight: 400 } }, ` · ${tal(poster.length, 'begivenhed', 'begivenheder')}`)),
+        poster.map(({ samling: s, antal, fra, til }) => { const iAar = s.fra_dato && String(s.fra_dato).startsWith(aar);
+          return h('div', { class: 'funk-raekke saml-r' }, h('a', { class: 'lrow', href: href('artikler', s.id), onclick: () => { samlingAar = aar; }, style: { color: 'inherit', textDecoration: 'none', flex: 1, minWidth: 0 } },
+            h('div', { class: 'ic-rund' }, ic('calendar')),
+            h('div', { class: 'who' }, h('div', { class: 'name' }, s.navn, s.status === 'afsluttet' && h('span', { class: 'mini', style: { marginLeft: '8px', fontWeight: 500 } }, 'Afsluttet')),
+              h('div', { class: 'sub' }, [iAar ? periodeTekst(s.fra_dato, s.til_dato) : periodeTekst(fra, til), s.sted].filter(Boolean).join(' · ') || '—')),
+            h('div', { class: 'meta muted small tnum' }, tal(antal, 'artikel', 'artikler'), aar && h('div', null, `i ${aar}`))),
+            h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret begivenheden', onclick: () => samlingDialog(s).then((r) => { if (r) ui().render(); }) }, ic('pencil'))); }))))
+        : h('div', { class: 'card tom' }, 'Ingen begivenheder endnu. Opret fx "Haslev Festdage", og læg artiklerne fra alle årene i den. De bliver sorteret efter år.'));
+  }
+  async function samlingDialog(s = null, foreslaaetType = '') {
+    const d = { navn: s?.navn || '', type: s?.type || foreslaaetType || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '' };
     const fejl = h('div', { role: 'alert' }); let r = null;
     const begFelter = h('div', { hidden: d.type !== 'begivenhed' },
       h('div', { class: 'row' }, kui().felt('Fra dato', kui().inp(d, 'fra_dato', { type: 'date' })), kui().felt('Til dato', kui().inp(d, 'til_dato', { type: 'date' }))),
       kui().felt('Sted', kui().inp(d, 'sted', { placeholder: 'Fx Haslev' })),
-      h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Datoerne bruges, når du tilføjer artikler: Så vises artiklerne fra begivenhedens periode først.'));
+      h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Datoerne bruges, når du tilføjer artikler: Så vises artiklerne fra begivenhedens periode først. Gentages begivenheden hvert år, kan du samle alle årene i én begivenhed. Artiklerne sorteres efter år.'));
     const typeSel = kui().sel(d, 'type', A.SAMLINGSTYPER); typeSel.addEventListener('change', () => { begFelter.hidden = d.type !== 'begivenhed'; });
-    await ui().dialog({ titel: s ? 'Ret artikelsamling' : 'Ny artikelsamling', indhold: h('div', null, fejl,
+    await ui().dialog({ titel: s ? (s.type === 'begivenhed' ? 'Ret begivenhed' : 'Ret artikelsamling') : (foreslaaetType === 'begivenhed' ? 'Ny begivenhed' : 'Ny artikelsamling'), indhold: h('div', null, fejl,
       kui().felt('Navn', kui().inp(d, 'navn', { id: 'saml-navn', placeholder: 'Fx Skolestruktur, Sagen om havnebadet eller Haslev Festdage 2026' })),
       h('div', { class: 'row' }, kui().felt('Type', typeSel), s && kui().felt('Status', kui().sel(d, 'status', [['aktiv', 'Aktiv'], ['afsluttet', 'Afsluttet']]))),
       begFelter,
       kui().felt('Beskrivelse', kui().inp(d, 'beskrivelse', { tag: 'textarea', rows: 3, placeholder: 'Valgfrit' }))),
-    knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: s ? 'Gem' : 'Opret samling', primaer: true, vaerdi: true, foer: () => { try { r = A.gemSamling(d, s?.id || null); return true; } catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; } } }] });
+    knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: s ? 'Gem' : (d.type === 'begivenhed' ? 'Opret begivenhed' : 'Opret samling'), primaer: true, vaerdi: true, foer: () => { try { r = A.gemSamling(d, s?.id || null); return true; } catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; } } }] });
     if (r) ui().toast(s ? 'Samlingen er gemt' : `Samlingen "${r.navn}" er oprettet`);
     return r;
   }
@@ -10268,16 +10305,18 @@ KK.artikelUI = (() => {
   }
   function samlingSide(id) {
     const s = store.hent('Artikelsamlinger', id);
-    const tilbage = h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/artikler', onclick: () => { visning = 'samlinger'; } }, ic('chevl'), 'Artikelsamlinger'));
+    const tilbage = h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/artikler', onclick: () => { visning = s?.type === 'begivenhed' ? 'begivenheder' : 'samlinger'; } }, ic('chevl'), s?.type === 'begivenhed' ? 'Begivenheder' : 'Artikelsamlinger'));
     if (!s || s.slettet) return h('div', { class: 'side' }, tilbage, h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, s?.slettet ? 'Samlingen ligger i papirkurven.' : 'Samlingen findes ikke.'), s?.slettet && h('button', { class: 'btn sm', onclick: () => { store.gendan('Artikelsamlinger', id); ui().toast('Samlingen er gendannet'); } }, 'Gendan')));
     const arts = A.samlingArtikler(id); const ider = arts.map((x) => x.artikel.id);
     const st = KK.statistik.artikler(ider); const kilder = A.samlingKilder(id);
     const datoer = ider.map((x) => store.hent('Artikler', x).publiceringsdato).filter(Boolean).sort();
     const slet = async () => {
       if (!(await ui().bekraeft('Læg samlingen i papirkurven?', 'Artiklerne bevares i artikelbanken. Gendanner du samlingen, er artiklerne med igen.', { ja: 'Læg i papirkurven' }))) return;
-      A.sletSamling(id); ui().toast('Samlingen er lagt i papirkurven'); visning = 'samlinger'; ui().gaaTil('artikler');
+      A.sletSamling(id); ui().toast('Samlingen er lagt i papirkurven'); visning = s.type === 'begivenhed' ? 'begivenheder' : 'samlinger'; ui().gaaTil('artikler');
     };
-    const grupper = maanedsGrupper(arts);
+    const erBeg = s.type === 'begivenhed';
+    const grupper = erBeg ? aarGrupper(arts) : maanedsGrupper(arts);
+    if (erBeg && samlingAar) { const y = samlingAar; samlingAar = ''; setTimeout(() => document.getElementById(`saml-aar-${y}`)?.scrollIntoView({ block: 'start' }), 60); }
     return h('div', { class: 'side' }, tilbage,
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.type === 'begivenhed' && [periodeTekst(s.fra_dato, s.til_dato), s.sted].filter(Boolean).join(', '), s.status === 'afsluttet' && 'Afsluttet', s.type !== 'begivenhed' && periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse)),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj artikler'), h('button', { class: 'btn sm', onclick: () => samlingDialog(s) }, ic('pencil'), 'Redigér'),
@@ -10289,7 +10328,7 @@ KK.artikelUI = (() => {
         noegletal(st.andelKvinder === null ? '–' : procent(st.andelKvinder), 'kvinder blandt kilderne', st.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${st.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. Talspersoner tæller ikke med.`)),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
-          kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'h4 saml-mdr-t' }, mdNavn(m)),
+          kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', id: erBeg && m ? `saml-aar-${m}` : null, 'aria-label': mdNavn(m) || 'Uden dato' }, h('div', { class: 'h4 saml-mdr-t' }, (mdNavn(m) || 'Uden dato') + (erBeg ? ` · ${tal(xs.length, 'artikel', 'artikler')}` : '')),
             xs.map(({ artikel: a }) => h('div', { class: 'funk-raekke' },
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
                 h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
@@ -10310,8 +10349,10 @@ KK.artikelUI = (() => {
           st.flertal.length > 0 && KK.fase6UI.bjaelker('Politikerne: flertal og opposition', st.flertal, { enhed: 'politikere', ental: 'politiker' }))));
   }
   /** [{ artikel }] (nyeste først) → [[ 'ÅÅÅÅ-MM' | '', [...] ], …] i samme rækkefølge. */
+  function aarGrupper(xs) { const g = new Map(); for (const x of xs) { const y = String(x.artikel.publiceringsdato || '').slice(0, 4); if (!g.has(y)) g.set(y, []); g.get(y).push(x); } return [...g]; }
+  let samlingAar = ''; // år at hoppe til, når en begivenhed åbnes fra fanen Begivenheder
   function maanedsGrupper(xs) { const g = new Map(); for (const x of xs) { const m = x.artikel.publiceringsdato ? x.artikel.publiceringsdato.slice(0, 7) : ''; if (!g.has(m)) g.set(m, []); g.get(m).push(x); } return [...g]; }
-  const mdNavn = (m) => (m ? new Date(`${m}-01T12:00:00`).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase()) : 'Uden dato');
+  const mdNavn = (m) => (/^\d{4}$/.test(m) ? m : m ? new Date(`${m}-01T12:00:00`).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase()) : 'Uden dato');
   const noegletal = (n, l, tip) => h('div', { class: 'art-nt', title: tip || null }, h('div', { class: 'n tnum' }, String(n)), h('div', { class: 'l' }, l));
   function raekke(a) {
     const nK = A.artikelKilder(a.id).length; const nC = A.artikelCases(a.id).length;

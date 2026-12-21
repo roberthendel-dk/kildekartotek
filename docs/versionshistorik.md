@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.38.0 – 21. december 2026
+
+### Begivenheder får deres egen fane
+- Artikelbanken har fået fanen **Begivenheder** ved siden af Artikler og Artikelsamlinger. Begivenhederne står ikke længere blandt artikelsamlingerne.
+- Begivenhederne er sorteret efter år, med det nyeste øverst. Øverst kan du vælge ét år eller *Alle år*.
+- En tilbagevendende begivenhed, fx *Haslev Festdage*, kan rumme artiklerne fra alle årene. Den står så under hvert år, den har artikler i, med antallet af artikler det år. På begivenhedens egen side er artiklerne opdelt efter år, og når du åbner den fra et bestemt år, hopper siden til det år.
+- Knappen **Ny begivenhed** opretter en artikelsamling, hvor typen Begivenhed er valgt på forhånd.
+
 ## 1.37.0 – 21. december 2026
 
 ### Print og PDF fra Artikelbanken

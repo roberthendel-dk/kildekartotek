@@ -2220,6 +2220,23 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.raekker('Dokumentkilder').filter((x) => x.artikel_id === b.id).length, 0, 'Dokumenter slettes med artiklen');
   });
 
+  test('Begivenheder fordeles på år, og en tilbagevendende begivenhed står under hvert år', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const arts = store.raekker('Artikler').slice(0, 3);
+    store.aendr('Artikler', arts[0].id, { publiceringsdato: '2025-06-10' });
+    store.aendr('Artikler', arts[1].id, { publiceringsdato: '2026-06-12' });
+    store.aendr('Artikler', arts[2].id, { publiceringsdato: '2026-06-14' });
+    const s = A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2026-06-11', til_dato: '2026-06-14', sted: 'Haslev' });
+    A.foejTilSamling(s.id, arts.map((a) => a.id));
+    const pr = A.begivenhederPrAar();
+    const i = (y) => pr.find((x) => x.aar === y)?.poster.find((p) => p.samling.id === s.id);
+    eq(i('2026')?.antal, 2, '2026'); eq(i('2025')?.antal, 1, '2025');
+    ok(pr.findIndex((x) => x.aar === '2026') < pr.findIndex((x) => x.aar === '2025'), 'Nyeste år først');
+    const tom = A.gemSamling({ navn: 'Juletræstænding', type: 'begivenhed', fra_dato: '2027-11-28' });
+    eq(A.begivenhederPrAar().find((x) => x.aar === '2027')?.poster[0].samling.id, tom.id, 'Begivenhed uden artikler står under sin dato');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
