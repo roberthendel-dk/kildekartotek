@@ -2048,6 +2048,18 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(KK.soeg.soeg('Lise Holm', { typer: ['kilde'] }).some((x) => x.id === id), 'Engangskilden skal kunne findes ved søgning');
     eq(KK.statistik.artikler([a1.id, a2.id]).medvirken >= 2, true);
   });
+  test('Søgning i Artikelbanken finder artikler ud fra samlingens navn, fx en begivenhed', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const s = A.gemSamling({ navn: 'Haslev Festdage 2026', type: 'begivenhed', fra_dato: '2026-08-06', sted: 'Haslev' });
+    const a = A.nyArtikel({ titel: 'Tusindvis i byen', url: 'https://eks.example/tusind', publiceringsdato: '2026-08-07' });
+    A.foejTilSamling(s.id, [a.id]);
+    const find = (q) => A.artikelOversigt({ tekst: q }).map((x) => x.id);
+    ok(find('festdage').includes(a.id), 'Søgning på begivenhedens navn finder ikke artiklen');
+    ok(find('haslev festdage 2026').includes(a.id));
+    ok(KK.soeg.soeg('Haslev Festdage', { typer: ['artikel'] }).some((x) => x.id === a.id), 'Den store søgning finder ikke artiklen via samlingen');
+    A.fjernFraSamling(s.id, a.id); ok(!find('festdage').includes(a.id), 'Efter fjernelse må artiklen ikke findes via samlingen');
+  });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
