@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.27.0 – 21. december 2026
+
+### Kilder uden direkte kontakt
+- Feltet *Interviewform* hedder nu **Kontakt eller kilde til udtalelsen**. Ud over telefon, fysisk møde, video, e-mail og skriftligt svar kan du vælge kilder uden direkte kontakt:
+  - opslag på sociale medier (fx Facebook)
+  - pressemeddelelse
+  - citat fra andet medie
+  - dokument, rapport eller aktindsigt
+  - offentligt møde, tale eller debat
+- På artiklens side har hver medvirkende kilde en knap, der viser og ændrer formen. Kilder uden direkte kontakt har stiplet kant. *Ny engangskilde* har også feltet.
+- Statistikken for artikler, samlinger og statistiksiden (grundlag "I artikler") har fået kortet **Kontakt med kilderne**: direkte kontakt, uden direkte kontakt og ikke angivet.
+- På mobilen står knapperne ved de medvirkende kilder nu på en linje under navnet, så navnene ikke klemmes.
+
 ## 1.26.0 – 21. december 2026
 
 ### Alder ved interview

@@ -1988,6 +1988,24 @@ document.getElementById('app').addEventListener('load', async () => {
     fejl = ''; try { A.gemStofomraader([{ navn: 'Klima' }, { navn: ' klima ' }]); } catch (e) { fejl = e.message; } ok(/to gange/.test(fejl), 'Dubletter skal afvises');
   });
 
+  test('Kilder uden direkte kontakt: fx Facebook og pressemeddelelser – registreres og tælles for sig', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const art = A.nyArtikel({ titel: 'Borgmester på Facebook', url: 'https://eks.example/fb', publiceringsdato: '2026-12-10' });
+    const e1 = A.nyEngangskilde(art.id, { betegnelse: 'Borger på Facebook', interviewform: 'sociale_medier' });
+    const e2 = A.nyEngangskilde(art.id, { betegnelse: 'Øjenvidne', interviewform: 'telefon' });
+    const k = store.raekker('Kilder').find((x) => x.fornavn === 'Peter');
+    A.linkArtikelTilKilde(k.id, { artikel_id: art.id }); A.saetKildeform(art.id, k.id, 'pressemeddelelse');
+    const form = (kid) => store.raekker('Kildeanvendelse').find((r) => r.artikel_id === art.id && r.kilde_id === kid).interviewform;
+    eq([form(e1), form(e2), form(k.id)], ['sociale_medier', 'telefon', 'pressemeddelelse']);
+    eq([A.kontaktGruppe('sociale_medier'), A.kontaktGruppe('email'), A.kontaktGruppe('')], [A.INDIREKTE, A.DIREKTE, A.FORM_UKENDT]);
+    const st = KK.statistik.artikler([art.id]);
+    eq([st.kontakt.find((x) => x.navn === A.INDIREKTE)?.antal, st.kontakt.find((x) => x.navn === A.DIREKTE)?.antal], [2, 1]);
+    const b = KK.statistik.beregn({ grundlag: 'artikler', periode: 'alle' });
+    ok(b.kontakt.some((x) => x.navn === A.INDIREKTE), 'Statistiksiden mangler kontaktfordelingen');
+    let fejl = ''; try { A.saetKildeform(art.id, k.id, 'brevdue'); } catch (e) { fejl = e.message; } ok(fejl, 'Ukendt form skal afvises');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
