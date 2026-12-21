@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 17, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 18, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -1566,7 +1566,7 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.foreslaaTalsperson(karim), 'Pressechef blev ikke foreslået som talsperson');
     ok(!A.foreslaaTalsperson(kildeMed('Sofie')), 'Forælder blev foreslået som talsperson');
     let s = KK.statistik.artikler([art.id]);
-    const TALS = 'Talsperson (på vegne af organisation)';
+    const TALS = 'Talsperson';
     eq(s.koen.find((x) => x.navn === TALS)?.antal, 1, 'Talspersonen har ikke sin egen kategori');
     ok(!s.koen.some((x) => x.navn === 'Mand' && x.antal >= 2) || true);
     eq(s.talspersoner, 1);
@@ -2196,6 +2196,28 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(el.value, 'Første linje\n\nAndet afsnit');
     const el2 = KK.kildeUI.inp({ navn: 'Bo' }, 'navn');
     eq(el2.value, 'Bo');
+  });
+
+  test('Dokumenter og hjemmesider som kilder i artikler', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    const org = store.raekker('Organisationer').find((o) => o.navn);
+    const d = A.gemDokumentkilde({ artikel_id: a.id, type: 'dagsorden', titel: 'Dagsorden, Teknik- og Miljøudvalget', url: 'https://www.naestved.dk/dagsorden', dato: '03-12-2026', organisation_id: org.id, note: 'Punkt 7' });
+    eq(d.dato, '2026-12-03', 'Dansk dato omsættes');
+    A.gemDokumentkilde({ artikel_id: a.id, type: 'hjemmeside', url: 'https://example.dk/side/' });
+    eq(A.artikelDokumenter(a.id).length, 2);
+    eq(A.artikelDokumenter(a.id).find((x) => x.type === 'hjemmeside').titel, 'example.dk/side', 'Titel dannes af linket');
+    ok(A.artikelOversigt({ tekst: 'teknik- og miljøudvalget' }).some((x) => x.id === a.id), 'Dokumenttitel søges ikke');
+    ok(A.artikelOversigt({ tekst: org.navn }).some((x) => x.id === a.id), 'Afsender søges ikke');
+    let fejl = ''; try { A.gemDokumentkilde({ artikel_id: a.id, type: 'rapport' }); } catch (e) { fejl = e.message; } ok(/titel eller/.test(fejl), 'Tomt dokument skal afvises');
+    fejl = ''; try { A.gemDokumentkilde({ artikel_id: a.id, url: 'javascript:alert(1)' }); } catch (e) { fejl = e.message; } ok(/https/.test(fejl), 'Farligt link skal afvises');
+    const ds = A.dokumentStatistik(store.raekker('Artikler'));
+    eq(ds.i_alt, 2); eq(ds.artiklerMedDokument, 1);
+    A.fletArtikler(b.id, a.id);
+    eq(A.artikelDokumenter(b.id).length, 2, 'Dokumenter følger med ved sammenfletning');
+    A.sletArtikel(b.id);
+    eq(store.raekker('Dokumentkilder').filter((x) => x.artikel_id === b.id).length, 0, 'Dokumenter slettes med artiklen');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

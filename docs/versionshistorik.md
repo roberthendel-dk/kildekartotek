@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.36.0 – 21. december 2026
+
+### Dokumenter og hjemmesider som kilder
+- Artiklens side har fået kortet **Dokumenter og hjemmesider**. Med **+** tilføjer du fx en dagsorden, et referat, en rapport, en aktindsigt, en pressemeddelelse, data eller en hjemmeside, som artiklen bygger på.
+- Hvert dokument har type, titel, link, dato, myndighed eller afsender og en note, fx "punkt 7". Det er nok at udfylde enten titel eller link. Uden titel bruges linkets adresse som titel.
+- Myndigheden eller afsenderen vælges blandt organisationerne i kartoteket. Skriver du en, der ikke findes, oprettes den som ny organisation.
+- Søgningen i Artikelbanken og den store søgning finder artikler på dokumenternes titel, afsender og link.
+- Artikelbankens nøgletal viser, hvor mange dokumenter og hjemmesider der er brugt som kilde, og i hvor mange artikler. Samlingerne viser fordelingen på typer.
+- Dokumenterne gemmes i det nye ark *Dokumentkilder* (skemaversion 19). Ældre filer får arket automatisk første gang, de åbnes.
+
+### Rettelse
+- Kategorien *Talsperson* i køns- og aldersstatistikken har fået et kortere navn, så den ikke bliver skåret af.
+
 ## 1.35.2 – 21. december 2026
 
 - Artiklens korte beskrivelse vises ikke længere i artikellisterne, men kun på artiklens egen side. Søgningen finder den stadig.

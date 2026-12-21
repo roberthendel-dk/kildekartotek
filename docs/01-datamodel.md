@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.35.0 · skemaversion 18
+Kildekartotek 1.36.0 · skemaversion 19
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -504,3 +504,21 @@ Kilder · Organisationer · Cases ─< Emnetilknytninger >─ Emneord ─ Stofom
 Kilder · Organisationer · Cases ─< Relationer >─ Kilder · Organisationer · Cases
 Alle objekter ─< Noter · Dokumentation · Opfølgninger · Samlingsmedlemmer · Favoritter · Brugerfeltværdier
 ```
+
+
+## Dokumentkilder (skemaversion 19)
+
+Dokumenter og hjemmesider, som en artikel bygger på, fx en dagsorden, en rapport eller en hjemmeside. De er hverken personer eller organisationer og står derfor i deres eget ark.
+
+| Kolonne | Indhold |
+|---|---|
+| `id` | `dok_…` |
+| `artikel_id` | Artiklen |
+| `type` | dagsorden, hjemmeside, rapport, aktindsigt, pressemeddelelse, sociale_medier, data, lov, hoeringssvar, andet |
+| `titel` | Titel. Mangler den, dannes den ud fra linket |
+| `url` | Link, kun http(s) |
+| `dato` | Dokumentets dato (ÅÅÅÅ-MM-DD) |
+| `organisation_id` | Myndighed eller afsender (valgfri) |
+| `note` | Fx punkt eller side |
+
+Dokumenter flyttes med, når artikler sammenflettes, og slettes sammen med artiklen.
