@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.40.0 – 22. december 2026
+
+### Liste til e-mail
+- Artikelbanken har fået knappen **Liste til e-mail** ved siden af *Print / PDF*. Den laver en tekstliste med dato og rubrik på én linje og linket på den næste. Listen bygger på det, du ser, med de filtre og den søgning, du har valgt.
+- Du kan vælge, om dato, medie og link skal med, om der skal være en tom linje mellem artiklerne, og om de nyeste eller ældste skal stå først. Teksten opdateres, mens du vælger.
+- *Kopiér liste* lægger teksten i udklipsholderen, så du kan sætte den ind i en e-mail.
+
 ## 1.39.2 – 22. december 2026
 
 - Ny historietype: **112 / politi og beredskab**. Brug den sammen med de andre typer, fx *112 + Ulykke / tragedie* eller *112 + Heltehistorie*, så du kan filtrere og tælle alle 112-historier samlet og stadig se, hvad de handler om.

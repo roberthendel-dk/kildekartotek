@@ -1156,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.39.2';
+KK.VERSION = '1.40.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10035,7 +10035,7 @@ KK.artikelUI = (() => {
     const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
       visningsvalg(),
       dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
@@ -10067,6 +10067,30 @@ KK.artikelUI = (() => {
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
   }
 
+  /** Tekstliste til e-mail: dato og rubrik på én linje, linket på den næste. Bygger på den viste (filtrerede) liste. */
+  function emailListeTekst(liste, o) {
+    const xs = [...liste].sort((a, b) => String(a.publiceringsdato || '').localeCompare(String(b.publiceringsdato || '')) * (o.orden === 'aeldst' ? 1 : -1));
+    return xs.map((a) => {
+      const linje1 = [o.dato === 'ja' && a.publiceringsdato ? U.fmtDato(a.publiceringsdato) : '', o.medie === 'ja' ? a.medie : '', a.titel || a.url || 'Uden titel'].filter(Boolean).join(' – ');
+      const url = o.url === 'ja' && /^https?:\/\//i.test(a.url || '') ? a.url : '';
+      return url ? `${linje1}\n${url}` : linje1;
+    }).join(o.luft === 'ja' ? '\n\n' : '\n');
+  }
+  async function emailListe(liste, filtreret) {
+    if (!liste.length) { ui().toast('Der er ingen artikler i listen.'); return; }
+    const o = { dato: 'ja', medie: 'nej', url: 'ja', luft: 'ja', orden: 'nyest' };
+    const felt = h('textarea', { class: 'input', rows: 12, readOnly: true, 'aria-label': 'Færdig liste til e-mail', style: { fontFamily: 'inherit', fontSize: '13.5px', lineHeight: '1.45' } });
+    const opdater = () => { felt.value = emailListeTekst(liste, o); };
+    opdater();
+    const ef = { efter: opdater };
+    const ordenSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Rækkefølge' }, [['nyest', 'Nyeste først'], ['aeldst', 'Ældste først']].map(([v, t]) => { const b = h('button', { type: 'button', class: o.orden === v ? 'on' : '', 'aria-pressed': String(o.orden === v), onclick: () => { o.orden = v; for (const x of b.parentNode.children) { const on = x === b; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', String(on)); } opdater(); } }, t); return b; }));
+    const v = await ui().dialog({ titel: 'Liste til e-mail', bred: true, indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${tal(liste.length, 'artikel', 'artikler')} ${filtreret ? 'fra dit nuværende udvalg' : 'fra Artikelbanken'}. Dato og rubrik står på én linje og linket på den næste. Kopiér teksten, og sæt den ind i din e-mail.`),
+      h('div', { class: 'knaprk', style: { gap: '4px 14px', marginBottom: '10px' } }, kui().afkryds(o, 'dato', 'Dato', ef), kui().afkryds(o, 'medie', 'Medie', ef), kui().afkryds(o, 'url', 'Link på næste linje', ef), kui().afkryds(o, 'luft', 'Tom linje mellem artiklerne', ef), ordenSeg),
+      felt),
+      knapper: [{ tekst: 'Luk', vaerdi: null, ghost: true }, { tekst: 'Kopiér liste', primaer: true, vaerdi: true }] });
+    if (v) ui().kopier(felt.value, `Listen med ${tal(liste.length, 'artikel', 'artikler')} er kopieret`);
+  }
   /** Printvenlig artikelliste – gemmes som PDF via browserens udskrift. Udskriver den viste (filtrerede) liste. */
   async function printArtikler(liste, filtreret) {
     if (!liste.length) { ui().toast('Der er ingen artikler at printe.'); return; }
@@ -10632,7 +10656,7 @@ KK.artikelUI = (() => {
   }
   const kv = (par) => h('dl', { class: 'kv', style: { padding: '0 14px 14px' } }, par.filter(([, v]) => v).flatMap(([t, v]) => [h('dt', null, t), h('dd', null, v)]));
 
-  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, foejArtikelTilSamling };
+  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, foejArtikelTilSamling, emailListeTekst };
 })();
 /* ── KK.telefonbog: kilderne i Kontakter på iPhone via en skrivebeskyttet CardDAV-server ──
    Webappen laver en telefonbog med navn, numre, mails, organisation og stilling, krypterer den

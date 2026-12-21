@@ -47,6 +47,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Begivenheder.** Fanen *Begivenheder* i Artikelbanken viser begivenhederne år for år. Gentages en begivenhed hvert år, så saml alle årene i én begivenhed. Artiklerne sorteres efter år.
 
+**Liste til e-mail.** Filtrér Artikelbanken, tryk på **Liste til e-mail**, og kopiér listen. Dato og rubrik står på én linje og linket på den næste.
+
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.
 
 **Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den.

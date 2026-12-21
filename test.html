@@ -2269,6 +2269,17 @@ document.getElementById('app').addEventListener('load', async () => {
     let fejl = ''; try { A.masseRetArtikler([a.id], { historietype: 'kritisk;findesikke' }); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl), 'Ukendt type afvises');
   });
 
+  test('Liste til e-mail: dato og rubrik på én linje, link på den næste', () => {
+    const liste = [
+      { titel: 'Ældst', publiceringsdato: '2026-01-02', url: 'https://a.dk/1', medie: 'Sjællandske' },
+      { titel: 'Nyest', publiceringsdato: '2026-03-04', url: 'https://a.dk/2', medie: 'Sjællandske' },
+      { titel: 'Uden link', publiceringsdato: '2026-02-03', url: '', medie: '' },
+    ];
+    const f = KK.artikelUI.emailListeTekst;
+    eq(f(liste, { dato: 'ja', medie: 'nej', url: 'ja', luft: 'ja', orden: 'nyest' }), '04.03.2026 – Nyest\nhttps://a.dk/2\n\n03.02.2026 – Uden link\n\n02.01.2026 – Ældst\nhttps://a.dk/1');
+    eq(f(liste, { dato: 'nej', medie: 'ja', url: 'nej', luft: 'nej', orden: 'aeldst' }), 'Sjællandske – Ældst\nUden link\nSjællandske – Nyest');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
