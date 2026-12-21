@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.38.1 – 22. december 2026
+
+- Når du tilføjer artikler til en begivenhed, vises nu alle artikler som standard, også ældre og nyere end begivenheden. Det er praktisk til fx forhåndsomtale, senere opfølgning og andre år. *Kun omkring begivenheden* (begivenhedens datoer ± en uge) kan vælges, når du vil indsnævre listen.
+- Listen i *Tilføj artikler* viste ved en fejl ordet "false" nederst. Det er rettet.
+
 ## 1.38.0 – 21. december 2026
 
 ### Begivenheder får deres egen fane

@@ -1149,7 +1149,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.38.0';
+KK.VERSION = '1.38.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10269,22 +10269,23 @@ KK.artikelUI = (() => {
     const har = new Set(A.samlingArtikler(samlingId).map((x) => x.artikel.id));
     const saml = store.hent('Artikelsamlinger', samlingId);
     const harPeriode = saml?.type === 'begivenhed' && saml.fra_dato;
-    const st = { tekst: '', valgt: new Set(), periode: harPeriode ? 'ja' : 'nej' };
+    const st = { tekst: '', valgt: new Set(), periode: 'nej' }; // alle artikler som standard – også ældre og nyere end begivenheden
     // Begivenhedens periode med en uge før og efter, så forhånds- og efteromtale kommer med
     const perFra = harPeriode ? U.dageFra(-7, new Date(`${saml.fra_dato}T12:00:00`)) : ''; const perTil = harPeriode ? U.dageFra(7, new Date(`${saml.til_dato || saml.fra_dato}T12:00:00`)) : '';
     const liste = h('div', { class: 'saml-vaelg' }); const tæl = h('span', { class: 'muted small' });
     const tegn = () => {
       const alle = A.artikelOversigt({ tekst: st.tekst, ...(st.periode === 'ja' ? { fra: perFra, til: perTil } : {}) }).filter((a) => !har.has(a.id));
-      liste.replaceChildren(...alle.slice(0, 200).map((a) => h('label', { class: 'check saml-valg' }, h('input', { type: 'checkbox', checked: st.valgt.has(a.id), onchange: (e) => { if (e.target.checked) st.valgt.add(a.id); else st.valgt.delete(a.id); tegn(); } }),
+      liste.replaceChildren(...[...alle.slice(0, 200).map((a) => h('label', { class: 'check saml-valg' }, h('input', { type: 'checkbox', checked: st.valgt.has(a.id), onchange: (e) => { if (e.target.checked) st.valgt.add(a.id); else st.valgt.delete(a.id); tegn(); } }),
         h('span', null, h('span', { class: 'saml-t' }, a.titel || a.url), h('span', { class: 'muted small' }, ` · ${[a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato)].filter(Boolean).join(' · ')}`)))),
-        !alle.length && h('div', { class: 'tom' }, har.size && !st.tekst ? 'Alle artikler er allerede i samlingen.' : 'Ingen artikler matcher.'), alle.length > 200 && h('div', { class: 'tom' }, `… og ${alle.length - 200} mere. Søg for at finde dem.`));
+        !alle.length && h('div', { class: 'tom' }, har.size && !st.tekst ? 'Alle artikler er allerede i samlingen.' : 'Ingen artikler matcher.'), alle.length > 200 && h('div', { class: 'tom' }, `… og ${alle.length - 200} mere. Søg for at finde dem.`)].filter(Boolean));
       tæl.textContent = `${st.valgt.size} valgt`;
     };
     const soeg = h('input', { class: 'input', type: 'search', placeholder: 'Søg i titel, medie, link og kilder', 'aria-label': 'Søg efter artikler', oninput: U.debounce((e) => { st.tekst = e.target.value; tegn(); }, 150) });
     tegn();
-    const periodeBoks = harPeriode && kui().afkryds(st, 'periode', `Kun artikler fra ${periodeTekst(perFra, perTil)} (begivenheden ± en uge)`);
-    if (periodeBoks) periodeBoks.addEventListener('change', () => tegn());
-    const ok = await ui().dialog({ titel: 'Tilføj artikler til samlingen', indhold: h('div', null, h('div', { class: 'filterfelt', style: { marginTop: 0 } }, ic('search'), soeg), periodeBoks && h('div', { style: { marginTop: '8px' } }, periodeBoks), h('div', { style: { margin: '8px 0 4px' } }, tæl), liste),
+    const periodeBoks = harPeriode && h('div', null, h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis artikler fra' },
+      [['nej', 'Alle artikler'], ['ja', 'Kun omkring begivenheden']].map(([v, t]) => { const b = h('button', { type: 'button', class: st.periode === v ? 'on' : '', 'aria-pressed': String(st.periode === v), onclick: () => { st.periode = v; for (const x of b.parentNode.children) { const on = x === b; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', String(on)); } tegn(); } }, t); return b; })),
+      h('div', { class: 'hint', style: { marginTop: '6px' } }, `Omkring begivenheden betyder ${periodeTekst(perFra, perTil)}. Vælg Alle artikler for at tilføje ældre eller nyere artikler, fx forhåndsomtale, opfølgning eller andre år.`));
+    const ok = await ui().dialog({ titel: saml?.type === 'begivenhed' ? 'Tilføj artikler til begivenheden' : 'Tilføj artikler til samlingen', indhold: h('div', null, h('div', { class: 'filterfelt', style: { marginTop: 0 } }, ic('search'), soeg), periodeBoks && h('div', { style: { marginTop: '8px' } }, periodeBoks), h('div', { style: { margin: '8px 0 4px' } }, tæl), liste),
       knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] });
     if (!ok || !st.valgt.size) return;
     const n = A.foejTilSamling(samlingId, [...st.valgt]); ui().toast(`${tal(n, 'artikel', 'artikler')} er lagt i samlingen`);
