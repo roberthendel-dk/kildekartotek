@@ -798,6 +798,10 @@ h2.rod { color: var(--danger); }
   #printomraade td { border-bottom: .5pt solid #bbb; padding: 4pt 5pt; vertical-align: top; }
   #printomraade tr { break-inside: avoid; }
   #printomraade .p-sm { color: #555; font-size: 8pt; }
+  #printomraade .p-mdr td { font-weight: 700; font-size: 9pt; padding-top: 10pt; border-bottom: 1pt solid #000; break-after: avoid; }
+  #printomraade .p-dato { white-space: nowrap; }
+  #printomraade .p-beskr { margin: 2pt 0; white-space: pre-line; }
+  #printomraade .p-url { overflow-wrap: anywhere; }
   @page { margin: 14mm; }
 }
 @media (max-width: 760px) {
@@ -1145,7 +1149,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.36.0';
+KK.VERSION = '1.37.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10004,7 +10008,7 @@ KK.artikelUI = (() => {
     const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
       visningsvalg(),
       dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
@@ -10033,6 +10037,42 @@ KK.artikelUI = (() => {
         h('a', { class: 'btn ghost sm', href: '#/statistik', onclick: () => KK.fase6UI.visGrundlag('artikler') }, ic('chart'), 'Se statistik')),
       liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, maanedsGrupper(liste.map((a) => ({ artikel: a }))).map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'saml-mdr-t' }, mdNavn(m), h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel)))))
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
+  }
+
+  /** Printvenlig artikelliste – gemmes som PDF via browserens udskrift. Udskriver den viste (filtrerede) liste. */
+  async function printArtikler(liste, filtreret) {
+    if (!liste.length) { ui().toast('Der er ingen artikler at printe.'); return; }
+    const o = { kilder: 'ja', beskrivelse: 'nej', dokumenter: 'nej', emneord: 'nej' };
+    const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${tal(liste.length, 'artikel', 'artikler')} ${filtreret ? 'i dit nuværende udvalg' : 'i Artikelbanken'} kommer med, ordnet efter måned. Vælg Gem som PDF i udskriftsvinduet for at få en PDF-fil.`),
+      kui().afkryds(o, 'kilder', 'Medvirkende kilder'), kui().afkryds(o, 'beskrivelse', 'Kort beskrivelse'), kui().afkryds(o, 'dokumenter', 'Dokumenter og hjemmesider'), kui().afkryds(o, 'emneord', 'Emneord'),
+      h('p', { class: 'hint', style: { marginTop: '10px' } }, ic('shield'), ' Udskriften kan indeholde kildernes navne. Behandl den fortroligt.')),
+      knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Print', primaer: true, vaerdi: true }] });
+    if (!v) return;
+    document.getElementById('printomraade')?.remove();
+    const eIdx = o.emneord === 'ja' ? A.artikelEmneIndeks() : null;
+    const raekke = (a) => {
+      const kilder = o.kilder === 'ja' ? A.artikelKilder(a.id).map((x) => M.visningsnavn(x.kilde)) : [];
+      const doks = o.dokumenter === 'ja' ? A.artikelDokumenter(a.id) : [];
+      const em = eIdx ? A.artikelEmneord(a.id, eIdx).map((e) => e.navn) : [];
+      return h('tr', null, h('td', { class: 'p-dato' }, a.publiceringsdato ? U.fmtDato(a.publiceringsdato) : '–'),
+        h('td', null, h('strong', null, a.titel || a.url || 'Uden titel'), h('div', { class: 'p-sm' }, [a.medie, a.sted, a.kommune, store.hent('Stofområder', a.stofomraade_id)?.navn].filter(Boolean).join(' · ')),
+          o.beskrivelse === 'ja' && a.noter && h('div', { class: 'p-beskr' }, a.noter),
+          doks.length > 0 && h('div', { class: 'p-sm' }, 'Dokumenter: ', doks.map((d) => [d.titel, store.hent('Organisationer', d.organisation_id)?.navn].filter(Boolean).join(', ')).join(' · ')),
+          em.length > 0 && h('div', { class: 'p-sm' }, 'Emneord: ', em.join(', ')),
+          a.url && /^https?:\/\//i.test(a.url) && h('div', { class: 'p-sm p-url' }, a.url)),
+        o.kilder === 'ja' && h('td', null, kilder.length ? kilder.join(', ') : h('span', { class: 'p-sm' }, 'Ingen registreret')));
+    };
+    const grupper = maanedsGrupper(liste.map((a) => ({ artikel: a })));
+    const omr = h('div', { id: 'printomraade' },
+      h('h1', null, 'Artikelbank'),
+      h('p', { class: 'p-meta' }, `Kildekartotek · ${U.fmtTidspunkt(U.nu())} · ${tal(liste.length, 'artikel', 'artikler')}${filtreret ? ' (udvalg)' : ''} · Fortroligt – må ikke deles`),
+      h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '14%' } }, 'Dato'), h('th', null, 'Artikel'), o.kilder === 'ja' && h('th', { style: { width: '30%' } }, 'Kilder'))),
+        grupper.map(([m, xs]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: o.kilder === 'ja' ? 3 : 2 }, `${mdNavn(m)} · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel))))));
+    document.body.append(omr);
+    const ryd = () => { omr.remove(); removeEventListener('afterprint', ryd); };
+    addEventListener('afterprint', ryd);
+    setTimeout(() => window.print(), 50);
   }
   /* ── Stofområder ── */
   async function stofomraadeDialog() {

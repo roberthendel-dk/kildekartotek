@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.37.0 – 21. december 2026
+
+### Print og PDF fra Artikelbanken
+- Artikelbanken har fået knappen **Print / PDF**. Den udskriver den liste, du ser, med de filtre og den søgning, du har valgt, opdelt efter måned.
+- Du vælger selv, hvad der kommer med: medvirkende kilder (valgt på forhånd), kort beskrivelse, dokumenter og hjemmesider samt emneord.
+- Vælg *Gem som PDF* i udskriftsvinduet for at få en PDF-fil. Udskriften er mærket fortrolig, fordi den kan indeholde kildernes navne. Kontaktoplysninger kommer aldrig med.
+
 ## 1.36.0 – 21. december 2026
 
 ### Dokumenter og hjemmesider som kilder
