@@ -41,6 +41,12 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Ret flere artikler på én gang.** Klik *Markér* i Artikelbanken, markér artiklerne, og vælg *Ret felter …* for at sætte fx sted, kommune og stofområde på dem alle.
 
+**Tone og historietype.** Sæt tone og historietype under *Ret artikel*, eller markér flere artikler og brug *Tone*. Statistikken viser fordelingen og krydser tonen med kildetype, køn og geografi.
+
+**Begivenheder.** Opret en artikelsamling af typen *Begivenhed* med datoer og sted, fx Haslev Festdage 2026.
+
+**Engangskilder i flere artikler.** Skriv navnet i *Ny engangskilde*. Findes kilden allerede, så klik *Brug i artiklen*.
+
 **Kilder uden direkte kontakt.** Har du citeret et Facebook-opslag, en pressemeddelelse eller et andet medie, så vælg det på knappen ved kilden på artiklens side. Statistikken skelner mellem direkte kontakt og uden direkte kontakt.
 
 **Stofområder.** I Artikelbanken under ⋯ → *Ret stofområder …* retter du listen over stofområder.

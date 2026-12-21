@@ -2,6 +2,27 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.28.0 – 21. december 2026
+
+### Tone og historietype
+- Artikler har fået felterne **Tone** (positiv, neutral, negativ) og **Historietype**: heltehistorie, konstruktiv/løsning, kritisk/afslørende, konflikt, ulykke/tragedie, kriminalitet, service/forbruger, portræt, nyhed/orientering og andet.
+- De sættes under *Ret artikel* og ved masseredigering. *Ret felter …* og knappen *Tone* sætter tonen på alle markerede.
+- **Statistik** (artikler, samlinger og statistiksiden med grundlag "I artikler") har fået kortene:
+  - *Artiklernes tone* og *Historietyper*
+  - *Tone fordelt på kildetype*
+  - *Tone fordelt på køn*
+  - *Tone fordelt på geografi* (kommune, eller land ved udland)
+  Kortene vises, når mindst én artikel har en tone. Tallene står også som tekst under hver bjælke.
+
+### Begivenheder
+- Artikelsamlinger kan nu også være en **begivenhed**, fx "Haslev Festdage 2026", med fra- og til-dato og sted.
+- *Tilføj artikler* viser først artiklerne fra begivenhedens periode med en uge før og efter. Det kan slås fra.
+
+### Engangskilder i flere artikler
+- *Ny engangskilde* foreslår eksisterende kilder med samme navn eller betegnelse. *Brug i artiklen* genbruger kilden i stedet for at oprette en dublet.
+- *Tilføj kilde* finder også engangskilder, og de er mærket. Engangskilder står stadig ikke i den store kildeliste.
+- Skemaversion 16. Ældre filer opgraderes automatisk med backup først.
+
 ## 1.27.0 – 21. december 2026
 
 ### Kilder uden direkte kontakt

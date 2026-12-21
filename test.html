@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition'); fjern('Kilder', 'alder_oplyst'); fjern('Kilder', 'alder_dato');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition'); fjern('Kilder', 'alder_oplyst'); fjern('Kilder', 'alder_dato'); fjern('Artikler', 'tone'); fjern('Artikler', 'historietype');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 14, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 15, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -2004,6 +2004,49 @@ document.getElementById('app').addEventListener('load', async () => {
     const b = KK.statistik.beregn({ grundlag: 'artikler', periode: 'alle' });
     ok(b.kontakt.some((x) => x.navn === A.INDIREKTE), 'Statistiksiden mangler kontaktfordelingen');
     let fejl = ''; try { A.saetKildeform(art.id, k.id, 'brevdue'); } catch (e) { fejl = e.message; } ok(fejl, 'Ukendt form skal afvises');
+  });
+
+  test('Tone og historietype på artikler: gemmes, masseredigeres og krydses med kildetype, køn og geografi', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const a1 = A.nyArtikel({ titel: 'Pensionist reddede dreng', url: 'https://eks.example/helt', publiceringsdato: '2026-12-01', kommune: 'Næstved', tone: 'positiv', historietype: 'helte' });
+    const a2 = A.nyArtikel({ titel: 'Kritik af skolelukning', url: 'https://eks.example/kritik', publiceringsdato: '2026-12-02', kommune: 'Faxe' });
+    eq([store.hent('Artikler', a1.id).tone, store.hent('Artikler', a1.id).historietype], ['positiv', 'helte']);
+    A.gemArtikel(a2.id, { ...store.hent('Artikler', a2.id), tone: 'negativ', historietype: 'kritisk' });
+    eq(store.hent('Artikler', a2.id).tone, 'negativ');
+    let fejl = ''; try { A.gemArtikel(a2.id, { ...store.hent('Artikler', a2.id), tone: 'glad' }); } catch (e) { fejl = e.message; } ok(/Ukendt tone/.test(fejl), 'Ukendt tone skal afvises');
+    eq(A.masseRetArtikler([a1.id, a2.id], { tone: 'neutral' }), 2); eq(A.masseRetArtikler([a2.id], { tone: 'negativ' }), 1);
+    const k = store.raekker('Kilder').find((x) => x.fornavn === 'Peter'); A.linkArtikelTilKilde(k.id, { artikel_id: a1.id }); A.linkArtikelTilKilde(k.id, { artikel_id: a2.id });
+    const st = KK.statistik.artikler([a1.id, a2.id]);
+    eq(st.tone.map((x) => `${x.navn}:${x.antal}`).join(), 'Neutral:1,Negativ:1');
+    eq(st.historietyper.map((x) => x.navn).sort().join(), 'Heltehistorie,Kritisk / afslørende');
+    const typ = st.toneKildetyper.find((x) => x.navn === K.typer(k.id)[0]?.navn) || st.toneKildetyper[0];
+    eq([typ.Neutral, typ.Negativ, typ.i_alt], [1, 1, 2], 'Tonen krydset med kildetype er forkert');
+    ok(st.toneKoen.length > 0, 'Tone krydset med køn mangler');
+    eq(st.toneGeografi.map((x) => x.navn).sort().join(), 'Faxe,Næstved');
+    const b = KK.statistik.beregn({ grundlag: 'artikler', periode: 'alle' }); ok(b.harTone && b.toneGeografi.length, 'Statistiksiden mangler tonen');
+  });
+  test('Begivenheder som artikelsamlinger: datoer, sted og artikler fra perioden', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const s = A.gemSamling({ navn: 'Haslev Festdage 2026', type: 'begivenhed', fra_dato: '2026-08-09', til_dato: '2026-08-06', sted: 'Haslev' });
+    eq([s.type, s.fra_dato, s.til_dato, s.sted], ['begivenhed', '2026-08-06', '2026-08-09', 'Haslev'], 'Datoerne skal byttes om, hvis de står forkert');
+    const s2 = A.gemSamling({ navn: 'Kræmmermarked', type: 'begivenhed', fra_dato: '15.5.2026' }); eq([s2.fra_dato, s2.til_dato], ['2026-05-15', '2026-05-15']);
+    const e = A.gemSamling({ navn: 'Et emne', type: 'emne', fra_dato: '2026-01-01', sted: 'X' }); eq([e.fra_dato || '', e.sted || ''], ['', ''], 'Emner har ikke datoer');
+    const a = A.nyArtikel({ titel: 'Festdage åbner', url: 'https://eks.example/fest', publiceringsdato: '2026-08-06' });
+    eq(A.foejTilSamling(s.id, [a.id]), 1); ok(A.samlinger().some((x) => x.samling.id === s.id && x.antal === 1));
+  });
+
+  test('Engangskilder kan bruges i flere artikler og findes ved søgning, men står ikke i kildelisten', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a1, a2] = store.raekker('Artikler');
+    const id = A.nyEngangskilde(a1.id, { navn: 'Lise Holm', betegnelse: 'Festdagsformand', koen: 'kvinde' });
+    A.linkArtikelTilKilde(id, { artikel_id: a2.id });
+    ok(A.artikelKilder(a1.id).some((x) => x.kilde.id === id) && A.artikelKilder(a2.id).some((x) => x.kilde.id === id), 'Engangskilden skal kunne stå i begge artikler');
+    eq(store.hent('Kilder', id).engangskilde, 'ja', 'Den skal stadig være engangskilde');
+    ok(KK.soeg.soeg('Lise Holm', { typer: ['kilde'] }).some((x) => x.id === id), 'Engangskilden skal kunne findes ved søgning');
+    eq(KK.statistik.artikler([a1.id, a2.id]).medvirken >= 2, true);
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

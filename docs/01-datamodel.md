@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.26.0 · skemaversion 15
+Kildekartotek 1.28.0 · skemaversion 16
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -319,6 +319,14 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Artikler: geografi *(skemaversion 11)*
 
 `sted` (fx Fensmark), `kommune` (rettes til navnet på listen over de 98 kommuner, fx "næstved kommune" → "Næstved") og `land` (tomt = Danmark; ellers fx Tyskland = udlandet).
+
+### Artikler: tone og historietype *(skemaversion 16)*
+
+`tone` = `positiv`, `neutral` eller `negativ`. `historietype` = en af `helte`, `konstruktiv`, `kritisk`, `konflikt`, `ulykke`, `kriminalitet`, `service`, `portraet`, `nyhed`, `andet`. Begge er valgfrie.
+
+### Artikelsamlinger: begivenheder *(skemaversion 16)*
+
+`type` kan nu også være `begivenhed`. Begivenheder har `fra_dato`, `til_dato` og `sted`. For emner og sager er de tomme.
 
 ### Kilder: alder ved interview *(skemaversion 15)*
 
