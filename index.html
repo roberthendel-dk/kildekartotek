@@ -1127,7 +1127,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.28.2';
+KK.VERSION = '1.28.3';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10161,11 +10161,13 @@ KK.artikelUI = (() => {
         h('div', { class: 'row' }, kui().felt('Telefon', kui().inp(d, 'telefon', { type: 'tel', inputmode: 'tel', autocomplete: 'off', placeholder: 'Valgfrit' })), kui().felt('E-mail', kui().inp(d, 'email', { type: 'email', autocomplete: 'off', placeholder: 'Valgfrit' }))),
         h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Så kan du kontakte kilden igen – eller flytte den til kildelisten, hvis den bliver en fast kilde.'),
         (() => {
-          const orgFelt = h('div', { hidden: true }, kui().felt('Organisation eller myndighed', h('span', null, kui().inp(d, 'organisation', { list: 'dl-eng-org', label: 'Organisation eller myndighed', placeholder: 'Fx Midt- og Vestsjællands Politi' }), h('datalist', { id: 'dl-eng-org' }, store.raekker('Organisationer').map((o) => h('option', { value: o.navn }))))),
-            h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Så kan kilden findes ved at søge på organisationen i kildelisten.'));
+          const orgStatus = h('div', { class: 'hint', style: { margin: '-4px 0 10px' } });
+          const visStatus = () => { const n = String(d.organisation || '').trim(); const o = n && K.findOrganisation(n); orgStatus.textContent = !n ? 'Valgfrit. Kilden kan så findes ved at søge på organisationen.' : o ? `Knyttes til ${o.navn}, som findes i forvejen.` : `"${n}" oprettes som ny organisation.`; };
+          const orgInp = kui().inp(d, 'organisation', { list: 'dl-eng-org', label: 'Organisation', placeholder: 'Fx Haslev Festdage, Midt- og Vestsjællands Politi' });
+          orgInp.addEventListener('input', visStatus); orgInp.addEventListener('change', visStatus); visStatus();
+          const orgFelt = h('div', null, kui().felt('Organisation', h('span', null, orgInp, h('datalist', { id: 'dl-eng-org' }, store.raekker('Organisationer').map((o) => h('option', { value: o.navn }))))), orgStatus);
           const boks = kui().afkryds(d, 'paa_vegne', 'Udtaler sig på vegne af en myndighed eller organisation (talsperson)');
-          boks.addEventListener('change', (e) => { orgFelt.hidden = !e.target.checked; if (!e.target.checked) { d.organisation = ''; const i = orgFelt.querySelector('input'); if (i) i.value = ''; } if (e.target.checked) orgFelt.querySelector('input')?.focus(); });
-          return [boks, orgFelt];
+          return [orgFelt, boks];
         })(),
         h('div', { class: 'fine' }, ic('shield'), h('span', null, 'Fortrolige og anonyme kilders identitet må ikke registreres.'))),
       knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true, foer: () => { try { A.nyEngangskilde(id, d); ok = true; return true; } catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; } } }] });

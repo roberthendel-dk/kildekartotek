@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.28.3 – 21. december 2026
+
+- **Ny engangskilde** har altid feltet *Organisation*, ikke kun ved talspersoner. Feltet foreslår eksisterende organisationer og viser, om kilden knyttes til en organisation, der findes i forvejen, eller om en ny oprettes. Kilder oprettet via *Ny kilde* og hurtig oprettelse havde allerede feltet.
+
 ## 1.28.2 – 21. december 2026
 
 - Aldersstatistikken og aldersfilteret har fået gruppen **Under 18 år**. Den tidligere gruppe "Under 30 år" er delt i *Under 18 år* og *18–29 år*. Gemte søgninger med "Under 30 år" virker stadig og omfatter begge grupper.
