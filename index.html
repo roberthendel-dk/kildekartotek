@@ -1156,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.39.1';
+KK.VERSION = '1.39.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6777,7 +6777,7 @@ KK.arbejde = (() => {
   /** Artikler filtreret på tekst, medie, periode og stofområde – nyeste først. */
   /* ── Tone og historietype ── */
   const TONER = [['positiv', 'Positiv'], ['neutral', 'Neutral'], ['negativ', 'Negativ']];
-  const HISTORIETYPER = [['helte', 'Heltehistorie'], ['konstruktiv', 'Konstruktiv / løsning'], ['kritisk', 'Kritisk / afslørende'], ['konflikt', 'Konflikt'], ['ulykke', 'Ulykke / tragedie'], ['kriminalitet', 'Kriminalitet'], ['service', 'Service / forbruger'], ['portraet', 'Portræt'], ['nyhed', 'Nyhed / orientering'], ['andet', 'Andet']];
+  const HISTORIETYPER = [['helte', 'Heltehistorie'], ['konstruktiv', 'Konstruktiv / løsning'], ['kritisk', 'Kritisk / afslørende'], ['konflikt', 'Konflikt'], ['ulykke', 'Ulykke / tragedie'], ['kriminalitet', 'Kriminalitet'], ['112', '112 / politi og beredskab'], ['service', 'Service / forbruger'], ['portraet', 'Portræt'], ['nyhed', 'Nyhed / orientering'], ['andet', 'Andet']];
   const TONE_UKENDT = 'Tone ikke angivet';
   const toneNavn = (t) => (TONER.find(([v]) => v === t) || [])[1] || '';
   /** En artikel kan have flere historietyper – gemt adskilt af semikolon, fx "kritisk;helte". */

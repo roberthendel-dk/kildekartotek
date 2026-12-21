@@ -2262,6 +2262,10 @@ document.getElementById('app').addEventListener('load', async () => {
     A.masseRetArtikler([a.id, b.id], { historietype: 'helte' });
     eq(store.hent('Artikler', b.id).historietype, 'konflikt;helte', 'Masseredigering tilføjer');
     eq(store.hent('Artikler', a.id).historietype, 'kritisk;helte', 'Ingen dublet');
+    store.aendr('Artikler', a.id, { historietype: '112;ulykke' });
+    eq(A.historietypeNavn(store.hent('Artikler', a.id).historietype), '112 / politi og beredskab + Ulykke / tragedie');
+    ok(A.artikelOversigt({ vinkel: 'type:112' }).some((x) => x.id === a.id), 'Filter på 112');
+    eq(A.toneData({ historietype: '112' }).historietype, '112', '112 er en gyldig type');
     let fejl = ''; try { A.masseRetArtikler([a.id], { historietype: 'kritisk;findesikke' }); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl), 'Ukendt type afvises');
   });
 

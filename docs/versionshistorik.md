@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.39.2 – 22. december 2026
+
+- Ny historietype: **112 / politi og beredskab**. Brug den sammen med de andre typer, fx *112 + Ulykke / tragedie* eller *112 + Heltehistorie*, så du kan filtrere og tælle alle 112-historier samlet og stadig se, hvad de handler om.
+
 ## 1.39.1 – 22. december 2026
 
 ### Flere historietyper på samme artikel
