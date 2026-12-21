@@ -1124,6 +1124,13 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .dok-r .who .name { display: block; white-space: normal; overflow-wrap: anywhere; }
 .dok-r .who .sub { white-space: normal; overflow-wrap: anywhere; }
 .dok-r a.name { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong, var(--border)); text-underline-offset: 2px; }
+
+/* Tone og historietype på artiklens side (1.39) */
+.vinkel-sek { padding: 4px 14px 12px; display: grid; gap: 10px; }
+.vinkel-sek .seg { justify-self: start; }
+.vinkel-typer { padding: 0; }
+.vinkel-typer .chip { cursor: pointer; font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); }
+.vinkel-typer .chip.active { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1149,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.38.1';
+KK.VERSION = '1.39.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6877,6 +6884,7 @@ KK.arbejde = (() => {
       if (f.fra && (!a.publiceringsdato || a.publiceringsdato < f.fra)) return false;
       if (f.til && (!a.publiceringsdato || a.publiceringsdato > f.til)) return false;
       if (f.stof && a.stofomraade_id !== f.stof) return false;
+      if (f.vinkel) { const [art, v] = String(f.vinkel).split(':'); if (art === 'tone' && (a.tone || '') !== v) return false; if (art === 'type' && (a.historietype || '') !== v) return false; }
       const geo = geoListe(f.geo); if (geo.length && !geo.some((v) => passerGeo(a, v))) return false;
       if (q) { const hay = U.normaliser(`${a.titel} ${a.medie} ${a.url} ${a.noter || ''} ${a.sted || ''} ${a.kommune || ''} ${a.land || ''} ${artikelKildeSoegetekst(a.id)} ${artikelDokumentSoegetekst(a.id)} ${artikelSamlingSoegetekst(a.id)} ${artikelEmneord(a.id, eIdx).map((e) => e.navn).join(' ')}`); if (!hay.includes(q) && !q.split(/\s+/).every((ord) => hay.includes(ord))) return false; }
       return true;
@@ -9960,7 +9968,7 @@ KK.artikelUI = (() => {
   const procent = (x) => `${Math.round(x * 100)} %`;
   const godtLink = (u) => /^https?:\/\/[^\s]+$/i.test(u || '');
   const PERIODER = [['', 'Hele perioden'], ['30', 'Seneste 30 dage'], ['90', 'Seneste 3 måneder'], ['365', 'Seneste år'], ['aar', 'I år']];
-  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '' };
+  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '', vinkel: '' };
   let visning = 'artikler'; // 'artikler' | 'samlinger'
   let beskrivRet = '';
   /** Dialog til at tilføje eller rette et dokument eller en hjemmeside som kilde i en artikel. Åbnes igen med fejlbesked, hvis noget mangler. */
@@ -10035,6 +10043,7 @@ KK.artikelUI = (() => {
           h('input', { class: 'input', type: 'date', value: filt.tilEgen, 'aria-label': 'Til dato', onchange: (e) => { filt.tilEgen = e.target.value; ui().render(); } })),
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
         stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
+        vaelg('vinkel', [['', 'Alle toner og typer'], ...A.TONER.map(([v, t]) => [`tone:${v}`, `Tone: ${t}`]), ['tone:', 'Tone: ikke angivet'], ...A.HISTORIETYPER.map(([v, t]) => [`type:${v}`, t])], 'Tone og historietype'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
         geoKnap(),
         h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér')),
@@ -10321,7 +10330,7 @@ KK.artikelUI = (() => {
     return h('div', { class: 'side' }, tilbage,
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.type === 'begivenhed' && [periodeTekst(s.fra_dato, s.til_dato), s.sted].filter(Boolean).join(', '), s.status === 'afsluttet' && 'Afsluttet', s.type !== 'begivenhed' && periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse)),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj artikler'), h('button', { class: 'btn sm', onclick: () => samlingDialog(s) }, ic('pencil'), 'Redigér'),
-          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Vis i artikellisten', handling: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: id, fraEgen: '', tilEgen: '', emneord: '' }; visning = 'artikler'; ui().gaaTil('artikler'); } }, { tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
+          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Vis i artikellisten', handling: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: id, fraEgen: '', tilEgen: '', emneord: '', vinkel: '' }; visning = 'artikler'; ui().gaaTil('artikler'); } }, { tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
       arts.length > 0 && h('div', { class: 'art-noegletal' },
         noegletal(arts.length, arts.length === 1 ? 'artikel' : 'artikler'),
         noegletal(st.unikke, st.unikke === 1 ? 'kilde har medvirket' : 'kilder har medvirket'),
@@ -10556,6 +10565,10 @@ KK.artikelUI = (() => {
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
+          kui().kortSek('Tone og historietype', h('div', { class: 'vinkel-sek' },
+            h('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' }, A.TONER.map(([v, t]) => h('button', { type: 'button', class: a.tone === v ? 'on' : '', 'aria-pressed': String(a.tone === v), title: a.tone === v ? 'Klik igen for at fjerne' : '', onclick: () => { store.aendr('Artikler', id, { tone: a.tone === v ? '' : v }); ui().toast(a.tone === v ? 'Tonen er fjernet' : `Tonen er sat til ${t.toLowerCase()}`); } }, t))),
+            h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Historietype' }, A.HISTORIETYPER.map(([v, t]) => h('button', { type: 'button', class: 'chip' + (a.historietype === v ? ' active' : ''), 'aria-pressed': String(a.historietype === v), onclick: () => { store.aendr('Artikler', id, { historietype: a.historietype === v ? '' : v }); ui().toast(a.historietype === v ? 'Historietypen er fjernet' : `Historietype: ${t}`); } }, t))),
+            h('div', { class: 'hint' }, 'Ét klik gemmer. Klik igen for at fjerne. Tone og historietype indgår i statistikken og kan bruges som filter i Artikelbanken.'))),
           (() => { const o = { noter: a.noter || '' }; const rediger = !a.noter || beskrivRet === id;
             const gem = () => { const v = String(o.noter || '').trim(); beskrivRet = ''; if (v === (a.noter || '')) { ui().render(); return; } store.aendr('Artikler', id, { noter: v }); ui().toast(v ? 'Beskrivelsen er gemt' : 'Beskrivelsen er fjernet'); };
             return kui().kortSek('Kort beskrivelse', rediger
@@ -10589,7 +10602,7 @@ KK.artikelUI = (() => {
             inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tilfoej(); } });
             return kui().kortSek(`Emneord (${em.length})`, h('div', { style: { padding: '0 16px 14px' } },
               em.length ? h('div', { class: 'chips', style: { padding: 0, marginBottom: '10px' } }, em.map((e) => h('span', { class: 'chip emne-chip' },
-                h('a', { href: '#/artikler', title: `Vis alle artikler med emneordet ${e.navn}`, onclick: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: e.id }; visning = 'artikler'; } }, e.navn),
+                h('a', { href: '#/artikler', title: `Vis alle artikler med emneordet ${e.navn}`, onclick: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: e.id, vinkel: '' }; visning = 'artikler'; } }, e.navn),
                 h('button', { class: 'chip-x', 'aria-label': `Fjern emneordet ${e.navn}`, onclick: () => { A.fjernArtikelEmneord(id, e.id); ui().toast('Emneordet er fjernet'); } }, ic('x'))))) : h('div', { class: 'muted small', style: { marginBottom: '8px' } }, 'Ingen emneord endnu. Emneord gør artiklen lettere at finde.'),
               h('div', { class: 'konst-ny', style: { marginTop: 0 } }, inp, h('button', { type: 'button', class: 'btn sm', onclick: tilfoej }, ic('plus'), 'Tilføj')),
               h('datalist', { id: 'dl-art-emne' }, store.raekker('Emneord').filter((e) => !e.sammenflettet_til_id && e.aktiv !== 'nej').map((e) => h('option', { value: e.navn }))),

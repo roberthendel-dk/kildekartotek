@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.39.0 – 22. december 2026
+
+### Tone og historietype med ét klik
+- Artiklens side har fået kortet **Tone og historietype**. Tonen vælges med ét klik (positiv, neutral eller negativ), og historietypen ligeså (fx kritisk/afslørende, heltehistorie, konflikt eller konstruktiv). Klikker du igen, fjernes valget. Hidtil lå begge felter gemt inde i *Ret artikel*.
+- Artikelbanken har fået filteret **Alle toner og typer**, så du fx kan se alle kritiske artikler eller alle artikler, der endnu ikke har fået en tone.
+
 ## 1.38.1 – 22. december 2026
 
 - Når du tilføjer artikler til en begivenhed, vises nu alle artikler som standard, også ældre og nyere end begivenheden. Det er praktisk til fx forhåndsomtale, senere opfølgning og andre år. *Kun omkring begivenheden* (begivenhedens datoer ± en uge) kan vælges, når du vil indsnævre listen.

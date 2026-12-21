@@ -43,6 +43,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Pressekontakter på en organisation.** Tryk på **+** i kortet *Pressekontakter* på organisationens side, og vælg en person fra kildelisten. Med pilene ved siden af **+** bestemmer du, hvilken rækkefølge pressekontakterne står i. Kontaktpersonerne har en tilsvarende knap, og her gælder rækkefølgen inden for hver gruppe.
 
+**Kritisk, positiv og andre vinkler.** Klik på tonen og historietypen i kortet *Tone og historietype* på artiklens side. Filtrér Artikelbanken på dem med *Alle toner og typer*.
+
 **Begivenheder.** Fanen *Begivenheder* i Artikelbanken viser begivenhederne år for år. Gentages en begivenhed hvert år, så saml alle årene i én begivenhed. Artiklerne sorteres efter år.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.

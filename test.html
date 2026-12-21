@@ -2237,6 +2237,17 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.begivenhederPrAar().find((x) => x.aar === '2027')?.poster[0].samling.id, tom.id, 'Begivenhed uden artikler står under sin dato');
   });
 
+  test('Artikelbanken kan filtreres på tone og historietype', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    store.aendr('Artikler', a.id, { tone: 'negativ', historietype: 'kritisk' });
+    store.aendr('Artikler', b.id, { tone: 'positiv', historietype: 'helte' });
+    ok(A.artikelOversigt({ vinkel: 'type:kritisk' }).every((x) => x.historietype === 'kritisk') && A.artikelOversigt({ vinkel: 'type:kritisk' }).some((x) => x.id === a.id), 'Historietype');
+    ok(A.artikelOversigt({ vinkel: 'tone:positiv' }).some((x) => x.id === b.id) && !A.artikelOversigt({ vinkel: 'tone:positiv' }).some((x) => x.id === a.id), 'Tone');
+    ok(A.artikelOversigt({ vinkel: 'tone:' }).every((x) => !x.tone), 'Tone ikke angivet');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
