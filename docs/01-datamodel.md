@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.28.0 · skemaversion 16
+Kildekartotek 1.34.0 · skemaversion 17
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -339,6 +339,8 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Organisationer: konstituering *(skemaversion 12–13)*
 
 `flertal` = partierne bag konstitueringen (borgmesterflertallet), adskilt af semikolon, fx "Socialdemokratiet; Venstre". `flertal_note` = fx "Konstitueringsaftale 2026–2029". `opposition` (skemaversion 13) = partierne i oppositionen, samme format. Er `opposition` tom, regnes alle partier uden for flertallet som opposition. Er den udfyldt, er et parti, der hverken står i flertal eller opposition, "ikke placeret". Løsgængere (partiet "Uden for partierne", UP) placeres hver for sig. De står med deres kilde-id (`kil_…`) i `flertal` eller `opposition`.
+
+`presse_orden` = den valgte rækkefølge på organisationens pressekontakter: kilde-id'er adskilt af semikolon. Pressekontakter, der ikke står i listen, kommer bagefter. *Skemaversion 17.*
 
 ### 19a · Caseartikler *(skemaversion 4)*
 

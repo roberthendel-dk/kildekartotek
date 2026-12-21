@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.34.0 – 21. december 2026
+
+### Rækkefølge på pressekontakter
+- Har en organisation mere end én pressekontakt, viser kortet *Pressekontakter* en knap til at skifte rækkefølge (pilene ved siden af +). Træk i ⋮⋮ eller brug pilene, og tryk *Gem*. Den, der står øverst, er den, du ringer til først.
+- Rækkefølgen gemmes i kartoteket i den nye kolonne `presse_orden` i arket *Organisationer* (skemaversion 17). Ældre filer får kolonnen automatisk første gang, de åbnes.
+- Nye pressekontakter kommer nederst, indtil du flytter dem.
+
 ## 1.33.0 – 21. december 2026
 
 ### Tilføj pressekontakter på organisationen
