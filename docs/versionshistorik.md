@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.28.2 – 21. december 2026
+
+- Aldersstatistikken og aldersfilteret har fået gruppen **Under 18 år**. Den tidligere gruppe "Under 30 år" er delt i *Under 18 år* og *18–29 år*. Gemte søgninger med "Under 30 år" virker stadig og omfatter begge grupper.
+
 ## 1.28.1 – 21. december 2026
 
 - **Søgning i Artikelbanken finder også artikler ud fra deres samlinger.** Navn, beskrivelse og sted på emner, sager og begivenheder er med, så fx "festdage" finder artiklerne i "Haslev Festdage 2026". Den store søgning øverst gør det samme.

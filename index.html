@@ -1127,7 +1127,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.28.1';
+KK.VERSION = '1.28.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3914,7 +3914,7 @@ KK.kilder = (() => {
     return null;
   }
   /** Aldersgruppe ud fra en alder i år. */
-  const aldersgruppeForAlder = (a) => (a === null || a === undefined ? '' : a < 30 ? ALDERSGRUPPER[0] : a < 45 ? ALDERSGRUPPER[1] : a < 60 ? ALDERSGRUPPER[2] : a < 75 ? ALDERSGRUPPER[3] : ALDERSGRUPPER[4]);
+  const aldersgruppeForAlder = (a) => (a === null || a === undefined ? '' : a < 18 ? ALDERSGRUPPER[0] : a < 30 ? ALDERSGRUPPER[1] : a < 45 ? ALDERSGRUPPER[2] : a < 60 ? ALDERSGRUPPER[3] : a < 75 ? ALDERSGRUPPER[4] : ALDERSGRUPPER[5]);
   /** Næste fødselsdag: { dato, alder, dage } – kun ved fuld fødselsdato. 29. februar fejres 28. februar i ikke-skudår. */
   function naesteFoedselsdag(k, nu = U.datoISO()) {
     if (!k.foedselsdato) return null;
@@ -3930,12 +3930,14 @@ KK.kilder = (() => {
     return store.raekker('Kilder').filter((k) => k.foedselsdato && k.status !== 'arkiveret' && k.engangskilde !== 'ja' && k.kildeart !== 'funktion')
       .map((k) => ({ kilde: k, ...naesteFoedselsdag(k, nu) })).filter((x) => x.dage >= 0 && x.dage <= dage && RUNDE.includes(x.alder)).sort((a, b) => a.dage - b.dage);
   }
-  const ALDERSGRUPPER = ['Under 30 år', '30–44 år', '45–59 år', '60–74 år', '75 år og derover'];
+  const ALDERSGRUPPER = ['Under 18 år', '18–29 år', '30–44 år', '45–59 år', '60–74 år', '75 år og derover'];
+  /** Gamle gemte filtre brugte "Under 30 år" – den svarer nu til de to yngste grupper. */
+  const GAMLE_ALDERSGRUPPER = { 'Under 30 år': ['Under 18 år', '18–29 år'] };
   /** Aldersgruppe ud fra fødselsår (alder ved årets udgang). */
   function aldersgruppe(aar, nu = new Date().getFullYear()) {
     if (!/^\d{4}$/.test(String(aar || ''))) return '';
     const a = nu - +aar;
-    return a < 30 ? ALDERSGRUPPER[0] : a < 45 ? ALDERSGRUPPER[1] : a < 60 ? ALDERSGRUPPER[2] : a < 75 ? ALDERSGRUPPER[3] : ALDERSGRUPPER[4];
+    return aldersgruppeForAlder(a);
   }
   /* ── Partier (gemmes i brugerfelterne "parti" og "parti_forkortelse") ── */
   /** Partier med Ritzaus forkortelser. */
@@ -4354,7 +4356,7 @@ KK.kilder = (() => {
   return {
     opdelNavn, fortolkKontakttekst, indeks, tilknytninger, primaer, orgNavn, kontakter, foretrukken, typer, roller, emneord, aliaser, erFavorit, feltVaerdi, felterFor,
     STANDARD_FORMATER, PLADSHOLDERE, kopiformater, gemKopiformater, pladsholderVaerdier, udfyld, muligeDubletter,
-    KILDEFELTER, KONTAKTFELTER, aldersgruppeForAlder, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, FLERTAL, OPPOSITION, FLERTAL_UKENDT, PARTI_UKENDT, flertalPartier, oppositionPartier, harKonstituering, partiPlacering, kunPartier, LOESGAENGER, erLoesgaenger, personPlacering, loesgaengereI, partierIOrganisation, flertalStatus, gemFlertal, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, PARTI_ALIAS, retPartiforkortelser, borgmesterTitel, retBorgmestertitler, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
+    KILDEFELTER, KONTAKTFELTER, aldersgruppeForAlder, GAMLE_ALDERSGRUPPER, someTjeneste, someLink, erEngang, masseSaetEngang, MASSEFELTER, masseSaet, masseKoenAlder, FLERTAL, OPPOSITION, FLERTAL_UKENDT, PARTI_UKENDT, flertalPartier, oppositionPartier, harKonstituering, partiPlacering, kunPartier, LOESGAENGER, erLoesgaenger, personPlacering, loesgaengereI, partierIOrganisation, flertalStatus, gemFlertal, orgKommune, politiskeOrganisationer, udfyldPolitikerGeografi, udfyldAllePolitikeresGeografi, KOEN, koenNavn, fortolkKoen, fortolkFoedselsaar, fortolkFoedsel, alder, naesteFoedselsdag, RUNDE, rundeFoedselsdage, ALDERSGRUPPER, aldersgruppe, GRUPPER, gaetGruppe, erPolitiskOrg, periodeTekst, fortolkPeriode, periodeUdloebet, PARTIER, PARTI_ALIAS, retPartiforkortelser, borgmesterTitel, retBorgmestertitler, kendtePartier, partiTekst, fortolkParti, partiAf, partiFraTitel, erPolitiker, saetParti, sorterGrupper, brugteGrupper, erFunktion, tidsrum, ringIkkeNu, funktionerFor, nyKontakt, nyTilknytning, tomForm, hentForm, valider, gem, findOrganisation, findEllerOpretEmneord,
     arkiver, slet, gendan, tilhoerende, sletPermanent, forfaldneIPapirkurv, tilfoejType, tilfoejRolle, tilfoejEmneord, favoritter, historik,
   };
 })();
@@ -4616,7 +4618,7 @@ KK.soeg = (() => {
       if (f.gruppe?.length) { const g = f.gruppe.map(U.normaliser); if (!(I.tilknytninger.get(k.id) || []).some((t) => t.nuvaerende !== 'nej' && g.includes(U.normaliser(t.gruppe)) && (!f.organisation.length || f.organisation.includes(t.organisation_id || `tekst:${U.normaliser(t.organisation_tekst)}`)))) return false; }
       if (f.udvalg?.length && !store.raekker('Udvalgsposter').some((p) => p.kilde_id === k.id && p.nuvaerende !== 'nej' && f.udvalg.includes(p.udvalg_id))) return false;
       if (f.koen?.length && !f.koen.includes(k.koen || 'ikke_angivet')) return false;
-      if (f.alder?.length && !f.alder.includes(K.aldersgruppeForAlder(K.alder(k)) || 'Ikke angivet')) return false;
+      if (f.alder?.length && !f.alder.flatMap((g) => K.GAMLE_ALDERSGRUPPER[g] || [g]).includes(K.aldersgruppeForAlder(K.alder(k)) || 'Ikke angivet')) return false;
       if (f.parti?.length && !f.parti.map(U.normaliser).includes(U.normaliser(K.feltVaerdi(k.id, 'parti')))) return false;
       if (samlingIder && !samlingIder.has(k.id)) return false;
       if (f.favorit && !I.favoritter.has(k.id)) return false;

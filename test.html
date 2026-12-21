@@ -1295,7 +1295,8 @@ document.getElementById('app').addEventListener('load', async () => {
     const K = KK.kilder; const IM = KK.indlaes;
     eq(['K', 'kvinde', 'Female', 'm', 'Mand', 'Male', 'Andet', 'Ikke angivet', 'Unspecified', ''].map(K.fortolkKoen), ['kvinde', 'kvinde', 'kvinde', 'mand', 'mand', 'mand', 'andet', '', '', '']);
     eq(['1975', '1975-03-12', '12-03-1975', '19750312', '0/0/00', '3000'].map(K.fortolkFoedselsaar), ['1975', '1975', '1975', '1975', '', '']);
-    eq([K.aldersgruppe('2000', 2026), K.aldersgruppe('1980', 2026), K.aldersgruppe('1951', 2026), K.aldersgruppe('')], ['Under 30 år', '45–59 år', '75 år og derover', '']);
+    eq([K.aldersgruppe('2010', 2026), K.aldersgruppe('2008', 2026), K.aldersgruppe('2000', 2026), K.aldersgruppe('1980', 2026), K.aldersgruppe('1951', 2026), K.aldersgruppe('')], ['Under 18 år', '18–29 år', '18–29 år', '45–59 år', '75 år og derover', '']);
+    eq([K.aldersgruppeForAlder(17), K.aldersgruppeForAlder(18)], ['Under 18 år', '18–29 år'], 'Grænsen ved 18 år er forkert');
     // Validering
     const f = K.tomForm(); f.felter.fornavn = 'Kim'; f.felter.foedselsaar = '75';
     ok(K.valider(f).some((x) => /Fødselsdatoen/.test(x)), 'Ugyldigt fødselsår blev godtaget');
@@ -1953,9 +1954,9 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(K.alder(k, '2020-06-01'), 29);
     eq(K.alder(k, '2026-06-01'), 35, 'Alderen skal regnes frem');
     eq(K.alder(k, '2019-01-01'), 28, 'Alderen skal regnes tilbage');
-    // Statistikken bruger alderen på artiklens dato: 29 år = "Under 30" selv om kilden i dag er over 30
+    // Statistikken bruger alderen på artiklens dato: 29 år = "18–29 år" selv om kilden i dag er over 30
     const st = KK.statistik.artikler([art.id]);
-    eq(st.alder.find((x) => x.navn === K.ALDERSGRUPPER[0])?.antal, 1, 'Aldersgruppen skal beregnes på artiklens dato');
+    eq(st.alder.find((x) => x.navn === '18–29 år')?.antal, 1, 'Aldersgruppen skal beregnes på artiklens dato');
     // Fødselsår går forud
     store.aendr('Kilder', id, { foedselsaar: '1970' }); eq(K.alder(store.hent('Kilder', id), '2020-06-01'), 50);
     // Kildeformularen: ny alder får dagens dato; uændret alder beholder sin dato; ugyldig alder afvises
@@ -2047,6 +2048,14 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.hent('Kilder', id).engangskilde, 'ja', 'Den skal stadig være engangskilde');
     ok(KK.soeg.soeg('Lise Holm', { typer: ['kilde'] }).some((x) => x.id === id), 'Engangskilden skal kunne findes ved søgning');
     eq(KK.statistik.artikler([a1.id, a2.id]).medvirken >= 2, true);
+  });
+  test('Aldersgruppen under 18 år – og gamle filtre med "Under 30 år" virker stadig', () => {
+    demoKartotek();
+    const K = KK.kilder;
+    const f = K.tomForm(); Object.assign(f.felter, { fornavn: 'Elev', efternavn: 'Test', foedselsaar: String(new Date().getFullYear() - 15) }); const id = K.gem(f);
+    eq(K.aldersgruppeForAlder(K.alder(store.hent('Kilder', id))), 'Under 18 år');
+    const filt = (g) => KK.soeg.filtrer(store.raekker('Kilder'), { ...KK.soeg.TOMME_FILTRE(), alder: [g] }).map((k) => k.id);
+    ok(filt('Under 18 år').includes(id) && filt('Under 30 år').includes(id), 'Filtrene på alder virker ikke');
   });
   test('Søgning i Artikelbanken finder artikler ud fra samlingens navn, fx en begivenhed', () => {
     demoKartotek();
