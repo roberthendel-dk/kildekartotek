@@ -2248,6 +2248,23 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.artikelOversigt({ vinkel: 'tone:' }).every((x) => !x.tone), 'Tone ikke angivet');
   });
 
+  test('En artikel kan have flere historietyper', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    store.aendr('Artikler', a.id, { historietype: 'kritisk;helte' });
+    eq(A.historietypeNavn('kritisk;helte'), 'Kritisk / afslørende + Heltehistorie');
+    ok(A.artikelOversigt({ vinkel: 'type:helte' }).some((x) => x.id === a.id), 'Filter på helte');
+    ok(A.artikelOversigt({ vinkel: 'type:kritisk' }).some((x) => x.id === a.id), 'Filter på kritisk');
+    const st = KK.statistik.artikler([a.id]);
+    eq(st.historietyper.map((x) => x.navn).sort(), ['Heltehistorie', 'Kritisk / afslørende'], 'Statistikken tæller begge');
+    store.aendr('Artikler', b.id, { historietype: 'konflikt' });
+    A.masseRetArtikler([a.id, b.id], { historietype: 'helte' });
+    eq(store.hent('Artikler', b.id).historietype, 'konflikt;helte', 'Masseredigering tilføjer');
+    eq(store.hent('Artikler', a.id).historietype, 'kritisk;helte', 'Ingen dublet');
+    let fejl = ''; try { A.masseRetArtikler([a.id], { historietype: 'kritisk;findesikke' }); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl), 'Ukendt type afvises');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.39.1 – 22. december 2026
+
+### Flere historietyper på samme artikel
+- En artikel kan nu have flere historietyper, fx både *Kritisk / afslørende* og *Heltehistorie*. Klik på alle dem, der passer, på artiklens side eller under *Redigér*.
+- Filteret i Artikelbanken finder artiklen under hver af dens historietyper. Statistikken tæller den med under dem alle.
+- I masseredigering **tilføjer** *Historietype* nu typen til de markerede artikler i stedet for at erstatte de typer, de har i forvejen.
+- Typerne gemmes i den eksisterende kolonne `historietype`, adskilt af semikolon, så skemaet er uændret.
+
 ## 1.39.0 – 22. december 2026
 
 ### Tone og historietype med ét klik
