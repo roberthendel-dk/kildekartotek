@@ -2192,6 +2192,14 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.hent('Organisationer', org.id).kontakt_orden, ny.join(';'));
   });
 
+  test('Tekstfelter (textarea) viser den gemte tekst, så den kan rettes', () => {
+    const o = { noter: 'Første linje\n\nAndet afsnit' };
+    const el = KK.kildeUI.inp(o, 'noter', { tag: 'textarea' });
+    eq(el.value, 'Første linje\n\nAndet afsnit');
+    const el2 = KK.kildeUI.inp({ navn: 'Bo' }, 'navn');
+    eq(el2.value, 'Bo');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

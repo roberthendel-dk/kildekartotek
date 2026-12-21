@@ -961,7 +961,13 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .art-r a.name:hover { text-decoration: underline; }
 .art-r .who .sub { font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
 .art-r .who .art-beskr, .lrow .who .art-beskr { font-size: 13px; color: var(--text-2); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.art-beskr-tekst { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.beskr-sek { padding: 4px 14px 12px; }
+.beskr-sek textarea { width: 100%; }
+.beskr-knapper { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.art-beskr-tekst { font-size: 14px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; max-width: 68ch; }
+.art-beskr-tekst p { margin: 0 0 10px; white-space: pre-line; }
+.art-beskr-tekst p:last-child { margin-bottom: 6px; }
+.beskr-sek .beskr-ret { margin-left: -8px; }
 .fane-top { display: flex; gap: 8px; flex-wrap: wrap; }
 .tom-knap { visibility: hidden; pointer-events: none; }
 .art-noegletal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 12px 16px; margin: 0 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
@@ -1134,7 +1140,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.35.0';
+KK.VERSION = '1.35.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1218,6 +1224,7 @@ KK.util = (() => {
         else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
         else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
         else if (k === 'dataset') Object.assign(el.dataset, v);
+        else if (k === 'value' && tag === 'textarea') el.value = String(v); // en textarea har ingen value-attribut
         else if (typeof v === 'boolean' || (typeof v !== 'string' && k in el)) el[k] = v;
         else el.setAttribute(k, v === true ? '' : String(v));
       }
@@ -10396,10 +10403,10 @@ KK.artikelUI = (() => {
           (() => { const o = { noter: a.noter || '' }; const rediger = !a.noter || beskrivRet === id;
             const gem = () => { const v = String(o.noter || '').trim(); beskrivRet = ''; if (v === (a.noter || '')) { ui().render(); return; } store.aendr('Artikler', id, { noter: v }); ui().toast(v ? 'Beskrivelsen er gemt' : 'Beskrivelsen er fjernet'); };
             return kui().kortSek('Kort beskrivelse', rediger
-              ? h('div', null, kui().inp(o, 'noter', { tag: 'textarea', rows: 3, stavekontrol: true, label: 'Kort beskrivelse af artiklen', placeholder: 'Hvad handler artiklen om? Fx én til tre sætninger' }),
-                h('div', { class: 'sek-fod' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem beskrivelse'), a.noter && h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { beskrivRet = ''; ui().render(); } }, 'Annullér')),
+              ? h('div', { class: 'beskr-sek' }, kui().inp(o, 'noter', { tag: 'textarea', rows: a.noter ? 8 : 3, stavekontrol: true, label: 'Kort beskrivelse af artiklen', placeholder: 'Hvad handler artiklen om? Fx én til tre sætninger' }),
+                h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem beskrivelse'), a.noter && h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { beskrivRet = ''; ui().render(); } }, 'Annullér')),
                 h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Beskrivelsen kan søges frem i Artikelbanken og vises i artikellisterne.'))
-              : h('div', null, h('p', { class: 'art-beskr-tekst' }, a.noter), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { beskrivRet = id; ui().render(); } }, ic('pencil'), 'Ret beskrivelse'))); })(),
+              : h('div', { class: 'beskr-sek' }, h('div', { class: 'art-beskr-tekst' }, String(a.noter).split(/\n\s*\n/).map((afsnit) => afsnit.trim()).filter(Boolean).map((afsnit) => h('p', null, afsnit))), h('button', { type: 'button', class: 'btn ghost sm beskr-ret', onclick: () => { beskrivRet = id; ui().render(); } }, ic('pencil'), 'Ret beskrivelse'))); })(),
           kui().kortSek(`Medvirkende kilder (${kilder.length})`, h('div', null, kilder.length ? h('div', null, kilder.map(({ kilde: k, anvendelser }) => h('div', { class: 'funk-raekke art-kilde-r' },
             h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), k.kildeart === 'funktion' && !k.funktion ? 'Organisationen som kilde' : kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),
             (() => { const form = anvendelser.map((r) => r.interviewform).find(Boolean) || ''; const navn = A.kildeformNavn(form); const ind = A.kontaktGruppe(form) === A.INDIREKTE;

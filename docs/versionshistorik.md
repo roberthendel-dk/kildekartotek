@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.35.1 – 21. december 2026
+
+### Rettelser
+- **Kort beskrivelse** har fået samme margen som resten af kortet. Afsnittene står med luft imellem, og skriften er lige så stor som i resten af appen.
+- **Tekstfelter med flere linjer** (fx noter, beskrivelser og ansvarsområder) var tomme, når man åbnede dem for at rette. Teksten var gemt, men blev ikke vist i feltet, så man risikerede at skrive den gamle tekst over. Nu står den gemte tekst i feltet. Feltet til beskrivelsen er også gjort højere, når der allerede står tekst i det.
+
 ## 1.35.0 – 21. december 2026
 
 ### Rækkefølge på kontaktpersoner
