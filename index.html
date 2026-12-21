@@ -1134,7 +1134,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.32.0';
+KK.VERSION = '1.33.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6625,6 +6625,24 @@ KK.arbejde = (() => {
     return { oprettet, opdateret, iSamling };
   }
   /* ── Talspersoner: udtaler sig på vegne af en myndighed eller organisation ── */
+  /** Gør en kilde til pressekontakt hos en organisation: kildetypen Pressekontakt og en nuværende tilknytning. Returnerer { nyTilknytning, nyType }. */
+  function goerTilPressekontakt(kildeId, orgId, { titel = '', afdeling = '' } = {}) {
+    const k = store.hent('Kilder', kildeId); if (!k || k.slettet) throw new Error('Kilden findes ikke');
+    if (!store.hent('Organisationer', orgId)) throw new Error('Organisationen findes ikke');
+    let type = store.raekker('Kildetyper').find((t) => t.noegle === 'pressekontakt') || store.raekker('Kildetyper').find((t) => /^pressekontakt$/i.test(t.navn || ''));
+    let nyType = false, nyTilknytning = false;
+    store.batch(() => {
+      if (!type) type = store.opret('Kildetyper', { noegle: 'pressekontakt', navn: 'Pressekontakt', aktiv: 'ja', sortering: String(store.raekker('Kildetyper').length + 1) });
+      if (!store.raekker('KildeTypeRelationer').some((r) => r.kilde_id === kildeId && r.kildetype_id === type.id)) { store.opret('KildeTypeRelationer', { kilde_id: kildeId, kildetype_id: type.id }); nyType = true; }
+      const har = store.raekker('Organisationstilknytninger').some((t) => t.kilde_id === kildeId && t.organisation_id === orgId && t.nuvaerende !== 'nej');
+      if (!har) {
+        const harPrimaer = store.raekker('Organisationstilknytninger').some((y) => y.kilde_id === kildeId && y.primaer === 'ja' && y.nuvaerende !== 'nej');
+        store.opret('Organisationstilknytninger', { kilde_id: kildeId, organisation_id: orgId, titel: String(titel).trim() || 'Pressekontakt', afdeling: String(afdeling).trim(), gruppe: '', nuvaerende: 'ja', primaer: harPrimaer ? 'nej' : 'ja' });
+        nyTilknytning = true;
+      }
+    });
+    return { nyTilknytning, nyType };
+  }
   const TALSPERSON_TITEL = /presse|kommunikation|talsperson|talskvinde|talsmand|pressechef|pressemedarbejder|pressekontakt|pressetelefon|pressevagt|informationschef|kommunikationschef/i;
   /** Forslag: funktioner, kildetypen Pressekontakt eller en titel som pressemedarbejder/kommunikationschef. */
   function foreslaaTalsperson(k) {
@@ -7031,7 +7049,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, goerTilPressekontakt, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -7663,6 +7681,20 @@ KK.arbejdeUI = (() => {
       return h('div', { class: 'funk-raekke' }, r, ...kontaktKnapper(kilde));
     };
     const presseP = A.samlPersoner(presse);
+    const nyPressekontakt = async () => {
+      const x = await vaelgObjekt({ titel: `Tilføj pressekontakt hos ${o.navn}`, udeluk: presseP.map((y) => y.kilde.id) });
+      if (!x) return;
+      const allerede = nuvaerende.some((y) => y.kilde.id === x.id);
+      const t = { titel: 'Pressekontakt', afdeling: '' };
+      if (!allerede) {
+        const v = await ui().dialog({ titel: `${kildeNavn(x.id)} som pressekontakt hos ${o.navn}`, indhold: h('div', null, felt('Titel', inp(t, 'titel', { id: 'pk-titel', placeholder: 'Fx pressechef' })), felt('Afdeling', inp(t, 'afdeling')),
+          h('div', { class: 'hint' }, `${kildeNavn(x.id)} bliver tilknyttet ${o.navn} og får kildetypen Pressekontakt.`)), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] });
+        if (!v) return;
+      }
+      A.goerTilPressekontakt(x.id, id, t);
+      if (!allerede) K.udfyldPolitikerGeografi(x.id);
+      ui().toast(`${kildeNavn(x.id)} er tilføjet som pressekontakt`);
+    };
     const tidligereP = A.tidligereTilknyttede(id);
     const antalNu = new Set(nuvaerende.map((x) => x.kilde.id)).size;
     const visGruppe = (g) => { KK.kildeUI.saetFiltre({ ...SG.TOMME_FILTRE(), organisation: [id], gruppe: [g] }); ui().gaaTil('kilder'); };
@@ -7686,7 +7718,7 @@ KK.arbejdeUI = (() => {
         h('div', { class: 'stak' },
           kui().kortSek(`Funktioner og hovedkontakter (${funktioner.length})`, funktioner.length ? h('div', null, funktioner.map(funktionRaekke)) : h('div', { class: 'tom' }, 'Ingen. Tilføj fx vagtchef, pressetelefon eller hovedpostkasse.'), h('button', { class: 'icon-btn', title: 'Ny funktion', 'aria-label': 'Ny funktion', onclick: nyFunktion }, ic('plus'))),
           ks.length > 0 && kui().kortSek('Organisationens kontaktoplysninger', h('div', null, ks.map((c) => kui().kontaktRaekke(c, ks)))),
-          presseP.length > 0 && kui().kortSek('Pressekontakter', h('div', null, presseP.map(person))),
+          kui().kortSek(`Pressekontakter (${presseP.length})`, presseP.length ? h('div', null, presseP.map(person)) : h('div', { class: 'tom' }, 'Ingen pressekontakter endnu.'), h('button', { class: 'icon-btn', title: 'Tilføj pressekontakt fra kildelisten', 'aria-label': 'Tilføj pressekontakt', onclick: nyPressekontakt }, ic('plus'))),
           kui().kortSek(`Kontaktpersoner (${antalNu})`, kontaktIndhold(), nuvaerende.length > 0 && h('button', { class: 'btn ghost sm', onclick: () => opdelGrupper(id) }, ic('users'), 'Grupper …')),
           konstitueringSek(o),
           udvalgSek(o),

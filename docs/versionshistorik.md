@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.33.0 – 21. december 2026
+
+### Tilføj pressekontakter på organisationen
+- Kortet **Pressekontakter** på en organisations side vises nu altid og har et **+**. Med det vælger du en kilde fra kildelisten og gør vedkommende til pressekontakt hos organisationen.
+- Er personen ikke allerede knyttet til organisationen, spørger appen om titel og afdeling. Titlen er udfyldt med *Pressekontakt*, men kan rettes, fx til *Pressechef*. Personen får både en tilknytning til organisationen og kildetypen Pressekontakt.
+- Er personen allerede kontaktperson hos organisationen, tilføjes kun kildetypen, og tilknytningen bliver som den er.
+
 ## 1.32.0 – 21. december 2026
 
 ### Kort beskrivelse af artikler

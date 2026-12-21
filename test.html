@@ -2146,6 +2146,21 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!KK.arbejdeUI.artikelRaekke(b).querySelector('.art-beskr'), 'Tom beskrivelse vises');
   });
 
+  test('Pressekontakt tilføjes til organisation fra kildelisten', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const org = store.raekker('Organisationer').find((o) => o.navn && !o.slettet);
+    const erPresse = (kid) => K.typer(kid).some((t) => /presse/i.test(t.navn));
+    const tilk = (kid) => store.raekker('Organisationstilknytninger').filter((t) => t.kilde_id === kid && t.organisation_id === org.id && t.nuvaerende !== 'nej');
+    const k = store.raekker('Kilder').find((x) => !x.slettet && x.kildeart !== 'funktion' && x.engangskilde !== 'ja' && !erPresse(x.id) && !tilk(x.id).length);
+    const r = A.goerTilPressekontakt(k.id, org.id, { titel: 'Pressechef' });
+    ok(r.nyTilknytning && r.nyType, 'Både tilknytning og type skulle oprettes');
+    ok(erPresse(k.id), 'Kildetypen Pressekontakt mangler'); eq(tilk(k.id).length, 1); eq(tilk(k.id)[0].titel, 'Pressechef');
+    const r2 = A.goerTilPressekontakt(k.id, org.id, {});
+    ok(!r2.nyTilknytning && !r2.nyType, 'Gentagelse må ikke oprette dubletter'); eq(tilk(k.id).length, 1);
+    eq(K.typer(k.id).filter((t) => /presse/i.test(t.navn)).length, 1);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
