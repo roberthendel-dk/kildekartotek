@@ -2084,6 +2084,35 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(A.artikelOversigt({ tekst: 'vestsjællands politi' }).some((x) => x.id === art.id), 'Artiklen skal kunne findes på organisationen');
   });
 
+  test('Emneord på artikler: tilføj, søg, filtrér, importér og masseredigér – samme liste som kilderne', async () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a1, a2] = store.raekker('Artikler');
+    eq(A.tilfoejArtikelEmneord([a1.id], 'Skolelukning, trafiksikkerhed'), 2);
+    eq(A.tilfoejArtikelEmneord([a1.id], 'skolelukning'), 0, 'Samme emneord må ikke stå to gange');
+    eq(A.artikelEmneord(a1.id).map((e) => e.navn), ['Skolelukning', 'trafiksikkerhed']);
+    const sk = A.artikelEmneord(a1.id)[0];
+    ok(A.artikelOversigt({ tekst: 'skolelukning' }).some((x) => x.id === a1.id), 'Søgning på emneord virker ikke');
+    ok(KK.soeg.soeg('trafiksikkerhed', { typer: ['artikel'] }).some((x) => x.id === a1.id), 'Den store søgning finder ikke emneordet');
+    eq(A.artikelOversigt({ emneord: sk.id }).map((x) => x.id), [a1.id], 'Filter på emneord virker ikke');
+    eq(A.tilfoejArtikelEmneord([a1.id, a2.id], 'Skolelukning'), 1, 'Masseredigering skal kun tilføje, hvor emneordet mangler');
+    A.fjernArtikelEmneord(a2.id, sk.id); ok(!A.artikelEmneord(a2.id).length, 'Emneordet blev ikke fjernet');
+    ok(A.brugteArtikelEmneord()[0].emneord.id === sk.id);
+    // Import med kolonnen "Emneord"
+    const t = { kolonner: ['Titel', 'URL', 'Emneord'], raekker: [['Ny artikel om havnen', 'https://eks.example/havn-e', 'Havnen; Turisme']] };
+    const map = A.artikelKolonner(t.kolonner); eq(map[2], 'emneord');
+    A.importerArtikler(A.forhaandsvisArtikler(t, map));
+    const ny = store.raekker('Artikler').find((x) => x.titel === 'Ny artikel om havnen');
+    eq(A.artikelEmneord(ny.id).map((e) => e.navn).sort(), ['Havnen', 'Turisme']);
+  });
+  test('Engangskilde med eksakt fødselsdato', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const id = A.nyEngangskilde(store.raekker('Artikler')[0].id, { betegnelse: 'Jubilar', foedselsaar: '12-03-1950' });
+    eq([store.hent('Kilder', id).foedselsdato, store.hent('Kilder', id).foedselsaar], ['1950-03-12', '1950']);
+    eq(K.alder(store.hent('Kilder', id), '2026-03-12'), 76);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.30.0 – 21. december 2026
+
+### Emneord på artikler
+- Artiklens side har fået sektionen **Emneord**. Skriv et eller flere emneord (adskilt af komma), og tryk Enter eller *Tilføj*. Feltet foreslår emneord, der findes i forvejen. Artikler og kilder bruger samme emneordsliste.
+- Klik på et emneord for at se alle artikler med det. Filteret står som et mærke over listen og kan fjernes med krydset.
+- Søgningen i Artikelbanken og den store søgning finder artikler på deres emneord.
+- Ved masseredigering tilføjer knappen *Emneord* et eller flere emneord til alle markerede artikler.
+- Import af artikellister forstår kolonnen "Emneord" (også "Nøgleord" og "Tags"), med flere ord adskilt af semikolon.
+- Emneordene gemmes i det eksisterende ark *Emnetilknytninger*, så skemaet er uændret.
+
+### Engangskilder
+- *Ny engangskilde* tager nu også en eksakt fødselsdato, fx 12-03-1950. Et årstal alene virker stadig.
+
 ## 1.29.1 – 21. december 2026
 
 - Meddelelsen *Datakontrollen har … bemærkninger til filen* på Overblik kan lukkes med krydset. Den vises igen, hvis antallet af bemærkninger ændrer sig. Valget gemmes kun i denne browser. Fejl, der forhindrer lagring, kan ikke lukkes.
