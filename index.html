@@ -973,7 +973,10 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .udv-blok { margin-top: 14px; }
 .udv-blok .h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
 .udv-raekke { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 6px; margin: 0 0 8px; }
-.udv-fod { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.udv-fod { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.udv-blok .hint.advar { align-items: flex-start; gap: 8px; }
+.udv-blok .hint.advar .grow { flex: 1; }
+.udv-kort .udv-tid .udv-navn, .udv-kort .udv-tid .udv-rolle { opacity: .75; }
 .udv-kort .udv-r { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 8px 14px; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
 .udv-kort .udv-r:first-of-type { border-top: 0; }
 .udv-kort .udv-r:hover .udv-navn { text-decoration: underline; }
@@ -1129,7 +1132,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.30.0';
+KK.VERSION = '1.31.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -4232,6 +4235,9 @@ KK.kilder = (() => {
       udfyldPartiFelter(f);
       if (Array.isArray(f.udvalgsposter)) {
         const behold = new Set();
+        // Ophører personens tilknytning til kommunen/regionen, afsluttes nuværende udvalgsposter dér – de bevares som historik.
+        const nuOrg = new Set(f.tilknytninger.filter((t) => t.organisation_id && t.nuvaerende !== 'nej').map((t) => t.organisation_id));
+        for (const p of f.udvalgsposter) { const slut = f.tilknytninger.find((t) => t.organisation_id === p.organisation_id && t.nuvaerende === 'nej'); if (p.nuvaerende !== 'nej' && slut && !nuOrg.has(p.organisation_id)) { p.nuvaerende = 'nej'; const aar = String(slut.slutdato || '').slice(0, 4) || String(new Date().getFullYear()); if (!p.slutdato || String(p.slutdato).slice(0, 4) > aar) p.slutdato = aar; } }
         for (const p of f.udvalgsposter) { if (!String(p.udvalg_navn || '').trim()) continue; behold.add(KK.arbejde.gemUdvalgspost({ ...p, kilde_id: id, udvalg_id: '' }, p.id || null).id); }
         for (const p of store.raekker('Udvalgsposter').filter((x) => x.kilde_id === id)) if (!behold.has(p.id)) store.slet('Udvalgsposter', p.id);
       }
@@ -4881,7 +4887,7 @@ KK.kildeUI = (() => {
         orgs.length > 1 && felt('Kommune/region', sel(p, 'organisation_id', orgs.map((o) => [o.id, o.navn]), { efter: () => tegnListe() })),
         h('div', { class: 'row' }, felt('Udvalg', inp(p, 'udvalg_navn', { list: dl(p.organisation_id), placeholder: 'Fx Teknik- og Miljøudvalget' })), felt('Rolle', sel(p, 'rolle', A.UDVALGSROLLER))),
         h('div', { class: 'row' }, felt('Fra', inp(p, 'startdato', { placeholder: 'Fx 2026' })), felt('Til', inp(p, 'slutdato', { placeholder: 'Fx 2029' }))),
-        h('div', { class: 'udv-fod' }, afkryds(p, 'nuvaerende', 'Nuværende'), h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': `Fjern udvalgspost ${p.udvalg_navn || i + 1}`, onclick: () => { f.udvalgsposter.splice(i, 1); tegnListe(); } }, ic('x'), 'Fjern'))))
+        h('div', { class: 'udv-fod' }, afkryds(p, 'nuvaerende', 'Nuværende', { efter: () => { if (p.nuvaerende === 'nej') { const aar = String(new Date().getFullYear()); if (!p.slutdato || String(p.slutdato).slice(0, 4) > aar) { p.slutdato = aar; tegnListe(); } } } }), p.id && p.nuvaerende !== 'nej' && h('button', { type: 'button', class: 'btn ghost sm', title: 'Posten bevares i historikken som tidligere', onclick: () => { p.nuvaerende = 'nej'; { const aar = String(new Date().getFullYear()); if (!p.slutdato || String(p.slutdato).slice(0, 4) > aar) p.slutdato = aar; } tegnListe(); } }, ic('check'), 'Afslut post'), h('button', { type: 'button', class: 'btn ghost sm', 'aria-label': `Fjern udvalgspost ${p.udvalg_navn || i + 1}`, onclick: () => { if (p.id && !p._spoerg) { p._spoerg = true; tegnListe(); return; } f.udvalgsposter.splice(i, 1); tegnListe(); } }, ic('x'), p._spoerg ? 'Slet helt' : 'Fjern'), p._spoerg && h('div', { class: 'hint advar', role: 'alert', style: { flexBasis: '100%' } }, ic('alert'), h('span', { class: 'grow' }, 'Slettes posten, forsvinder den også fra historikken. Brug ', h('strong', null, 'Afslut post'), ' eller fjern fluebenet ved Nuværende for at bevare den.'), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { p._spoerg = false; tegnListe(); } }, 'Fortryd')))))
         : h('div', { class: 'hint' }, orgs.length ? 'Ingen udvalgsposter endnu.' : 'Knyt først personen til en kommune eller region under Titler og organisationer – så kan udvalgsposter tilføjes.'),
       orgs.length > 0 && h('button', { type: 'button', class: 'addl', onclick: () => { f.udvalgsposter.push({ id: '', organisation_id: orgs[0].id, udvalg_navn: '', rolle: 'medlem', startdato: '', slutdato: '', nuvaerende: 'ja', note: '' }); tegnListe(); liste.querySelector('.udv-raekke:last-of-type input')?.focus(); } }, ic('plus'), 'Tilføj udvalgspost'));
     };
@@ -5177,8 +5183,12 @@ KK.kildeUI = (() => {
       k.ring_ikke && h('div', { class: 'note-warn' + (nu ? ' nu' : ''), role: nu ? 'alert' : null }, ic(nu ? 'alert' : 'info'), h('div', null, h('strong', null, nu ? `Ring ikke lige nu (${nu.tekst}). ` : 'Ring ikke: '), k.ring_ikke)),
       k.bemanding && h('div', { class: 'note-info' }, ic('calendar'), h('div', null, h('strong', null, 'Bemanding: '), k.bemanding)),
       k.kontaktbetingelser && h('div', { class: 'note-warn' }, ic('info'), h('div', null, h('strong', null, 'Kontaktbetingelser: '), k.kontaktbetingelser)),
-      (() => { const ps = KK.arbejde.udvalgsposter(k.id).filter((x) => x.post.nuvaerende !== 'nej'); return ps.length > 0 && h('div', { class: 'card udv-kort', style: { overflow: 'hidden' } }, h('div', { class: 'h3', style: { padding: '10px 14px 4px' } }, `Udvalg (${ps.length})`),
-        ps.map((x) => h('a', { class: 'udv-r', href: `#/organisationer/${encodeURIComponent(x.udvalg.organisation_id)}` }, h('span', { class: `udv-rolle r-${x.post.rolle || 'medlem'}` }, KK.arbejde.postRolle(x.post, x.udvalg)), h('span', { class: 'udv-navn' }, x.udvalg.navn), h('span', { class: 'muted small' }, [x.organisation?.navn, K.periodeTekst(x.post)].filter(Boolean).join(' · '))))); })(),
+      (() => { const alle = KK.arbejde.udvalgsposter(k.id); const ps = alle.filter((x) => x.post.nuvaerende !== 'nej'); const tid = alle.filter((x) => x.post.nuvaerende === 'nej'); if (!alle.length) return null;
+        const raekke = (x, gl) => h('a', { class: 'udv-r' + (gl ? ' udv-tid' : ''), href: `#/organisationer/${encodeURIComponent(x.udvalg.organisation_id)}` }, h('span', { class: `udv-rolle r-${x.post.rolle || 'medlem'}` }, KK.arbejde.postRolle(x.post, x.udvalg)), h('span', { class: 'udv-navn' }, x.udvalg.navn), h('span', { class: 'muted small' }, [x.organisation?.navn, K.periodeTekst(x.post)].filter(Boolean).join(' · ')));
+        return h('div', { class: 'card udv-kort', style: { overflow: 'hidden' } }, h('div', { class: 'h3', style: { padding: '10px 14px 4px' } }, `Udvalg (${ps.length})`),
+          ps.map((x) => raekke(x, false)), !ps.length && h('div', { class: 'muted small', style: { padding: '4px 14px 8px' } }, 'Ingen nuværende udvalgsposter.'),
+          tid.length > 0 && h('button', { class: 'more-link btn ghost sm', 'aria-expanded': String(!!profil.udvTid), onclick: () => { profil.udvTid = !profil.udvTid; ui().render(); } }, ic(profil.udvTid ? 'chevr' : 'chevd'), profil.udvTid ? 'Skjul tidligere udvalgsposter' : `Tidligere udvalgsposter (${tid.length})`),
+          profil.udvTid && tid.map((x) => raekke(x, true))); })(),
       (() => { const arts = KK.arbejde.kildeArtikler(k.id); return arts.length > 0 && h('div', { class: 'card pub-kort', style: { overflow: 'hidden' } }, h('div', { class: 'h3', style: { padding: '10px 14px 0' } }, `Publiceret (${arts.length})`),
         arts.slice(0, 3).map(({ artikel: a }) => KK.arbejdeUI.artikelRaekke(a)),
         arts.length > 3 && h('button', { class: 'more-link btn ghost sm', onclick: () => { profil.avanceret = true; profil.fane = 'anvendelse'; ui().render(); } }, `Vis alle ${arts.length}`)); })(),

@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.31.0 – 21. december 2026
+
+### Historik for udvalgsposter
+- Kildens profil viser stadig de nuværende udvalgsposter øverst. Under dem kan *Tidligere udvalgsposter* foldes ud, så hele historikken kan ses.
+- I redigeringen har nuværende poster fået knappen **Afslut post**. Den gør posten til en tidligere post og sætter slutåret til i år, hvis det mangler eller ligger ude i fremtiden. Det sker også, når fluebenet ved *Nuværende* fjernes.
+- Når *Fjern* trykkes på en gemt post, beder appen om bekræftelse og forklarer, at posten så også forsvinder fra historikken.
+- Markeres personens tilknytning til kommunen eller regionen som tidligere, afsluttes vedkommendes nuværende udvalgsposter dér automatisk ved gem. De bevares som historik med tilknytningens slutår.
+
 ## 1.30.0 – 21. december 2026
 
 ### Emneord på artikler

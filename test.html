@@ -2113,6 +2113,27 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(K.alder(store.hent('Kilder', id), '2026-03-12'), 76);
   });
 
+  test('Udvalgsposter bevares som historik, når personen forlader kommunen', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const k = store.raekker('Udvalgsposter').map((p) => store.hent('Kilder', p.kilde_id)).find((x) => x && !x.slettet && A.udvalgsposter(x.id).some((y) => y.post.nuvaerende !== 'nej'));
+    ok(k, 'Ingen demopolitiker med udvalgspost');
+    const orgId = A.udvalgsposter(k.id).find((y) => y.post.nuvaerende !== 'nej').udvalg.organisation_id;
+    const n0 = A.udvalgsposter(k.id).length;
+    const f = K.hentForm(k.id);
+    const t = f.tilknytninger.find((x) => x.organisation_id === orgId);
+    ok(t, 'Politikeren er ikke knyttet til kommunen');
+    for (const x of f.tilknytninger.filter((x) => x.organisation_id === orgId)) { x.nuvaerende = 'nej'; x.slutdato = '2025-12-31'; }
+    K.gem(f);
+    const efter = A.udvalgsposter(k.id).filter((y) => y.udvalg.organisation_id === orgId);
+    eq(A.udvalgsposter(k.id).length, n0, 'Udvalgsposter forsvandt');
+    ok(efter.length && efter.every((y) => y.post.nuvaerende === 'nej'), 'Posterne blev ikke afsluttet');
+    ok(efter.every((y) => y.post.slutdato), 'Afsluttede poster mangler slutår');
+    eq(efter.map((y) => y.post.slutdato).filter((x) => x > '2025').length, 0, 'Slutår efter tilknytningens ophør');
+    // De afsluttede poster står stadig i formularen og gemmes uændret igen
+    const f2 = K.hentForm(k.id); eq(f2.udvalgsposter.length, n0); K.gem(f2); eq(A.udvalgsposter(k.id).length, n0);
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
