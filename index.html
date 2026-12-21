@@ -960,7 +960,6 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .art-r a.name { color: var(--accent-text); text-decoration: none; }
 .art-r a.name:hover { text-decoration: underline; }
 .art-r .who .sub { font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
-.art-r .who .art-beskr, .lrow .who .art-beskr { font-size: 13px; color: var(--text-2); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .beskr-sek { padding: 4px 14px 12px; }
 .beskr-sek textarea { width: 100%; }
 .beskr-knapper { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1140,7 +1139,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.35.1';
+KK.VERSION = '1.35.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7512,7 +7511,7 @@ KK.arbejdeUI = (() => {
     const ok = /^https?:\/\/[^\s]+$/i.test(a.url || '');
     return h('div', { class: 'art-r' }, h('a', { class: 'ic-rund', href: `#/artikler/${encodeURIComponent(a.id)}`, title: 'Åbn i artikelbanken', 'aria-label': `Åbn ${a.titel || 'artiklen'} i artikelbanken` }, ic('file')),
       h('div', { class: 'who' }, ok ? h('a', { class: 'name', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, a.titel || a.url, h('span', { class: 'vh' }, ' (åbner i nyt vindue)')) : h('div', { class: 'name' }, a.titel || '(uden titel)'),
-        h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), ...under].filter(Boolean).join(' · ') || (ok ? a.url.replace(/^https?:\/\//, '') : '')), a.noter && h('div', { class: 'art-beskr' }, a.noter)),
+        h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), ...under].filter(Boolean).join(' · ') || (ok ? a.url.replace(/^https?:\/\//, '') : ''))),
       ...handlinger);
   }
   function publiceretSek(caseId) {
@@ -10179,7 +10178,7 @@ KK.artikelUI = (() => {
           kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'h4 saml-mdr-t' }, mdNavn(m)),
             xs.map(({ artikel: a }) => h('div', { class: 'funk-raekke' },
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
-                h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')), a.noter && h('div', { class: 'art-beskr' }, a.noter))),
+                h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
               h('button', { class: 'icon-btn', title: 'Fjern fra samlingen', 'aria-label': `Fjern ${a.titel || 'artiklen'} fra samlingen`, onclick: () => { A.fjernFraSamling(id, a.id); ui().toast('Artiklen er fjernet fra samlingen'); } }, ic('x')))))))
             : h('div', { class: 'tom' }, 'Ingen artikler i samlingen endnu.'),
           h('button', { class: 'btn ghost sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj'))),
@@ -10205,7 +10204,7 @@ KK.artikelUI = (() => {
     return h('div', { class: `funk-raekke${markeret.has(a.id) ? ' sel' : ''}` },
       markerTilstand && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: markeret.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) markeret.add(a.id); else markeret.delete(a.id); ui().render(); } })),
       h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
-        h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype) || (a.tone && A.toneNavn(a.tone))].filter(Boolean).join(' · ') || '—'), a.noter && h('div', { class: 'art-beskr' }, a.noter)),
+        h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype) || (a.tone && A.toneNavn(a.tone))].filter(Boolean).join(' · ') || '—')),
         h('div', { class: 'meta muted small tnum' }, tal(nK, 'kilde', 'kilder'), nC > 0 && h('div', null, tal(nC, 'case', 'cases')))),
       godtLink(a.url) ? h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }));
   }
@@ -10405,7 +10404,7 @@ KK.artikelUI = (() => {
             return kui().kortSek('Kort beskrivelse', rediger
               ? h('div', { class: 'beskr-sek' }, kui().inp(o, 'noter', { tag: 'textarea', rows: a.noter ? 8 : 3, stavekontrol: true, label: 'Kort beskrivelse af artiklen', placeholder: 'Hvad handler artiklen om? Fx én til tre sætninger' }),
                 h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem beskrivelse'), a.noter && h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { beskrivRet = ''; ui().render(); } }, 'Annullér')),
-                h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Beskrivelsen kan søges frem i Artikelbanken og vises i artikellisterne.'))
+                h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Beskrivelsen vises kun her på artiklens side, men kan søges frem i Artikelbanken.'))
               : h('div', { class: 'beskr-sek' }, h('div', { class: 'art-beskr-tekst' }, String(a.noter).split(/\n\s*\n/).map((afsnit) => afsnit.trim()).filter(Boolean).map((afsnit) => h('p', null, afsnit))), h('button', { type: 'button', class: 'btn ghost sm beskr-ret', onclick: () => { beskrivRet = id; ui().render(); } }, ic('pencil'), 'Ret beskrivelse'))); })(),
           kui().kortSek(`Medvirkende kilder (${kilder.length})`, h('div', null, kilder.length ? h('div', null, kilder.map(({ kilde: k, anvendelser }) => h('div', { class: 'funk-raekke art-kilde-r' },
             h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), k.kildeart === 'funktion' && !k.funktion ? 'Organisationen som kilde' : kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),

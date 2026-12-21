@@ -2134,16 +2134,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const f2 = K.hentForm(k.id); eq(f2.udvalgsposter.length, n0); K.gem(f2); eq(A.udvalgsposter(k.id).length, n0);
   });
 
-  test('Kort beskrivelse af artikler: gemmes, søges og vises i listen', () => {
+  test('Kort beskrivelse af artikler: gemmes og søges, men vises ikke i listen', () => {
     demoKartotek();
     const A = KK.arbejde;
     const a = store.raekker('Artikler')[0];
     store.aendr('Artikler', a.id, { noter: 'Borgerne protesterer mod lukning af svømmehallen i Fladså.' });
     ok(A.artikelOversigt({ tekst: 'svømmehallen fladså' }).some((x) => x.id === a.id), 'Beskrivelsen er ikke søgbar');
     const r = KK.arbejdeUI.artikelRaekke(store.hent('Artikler', a.id));
-    eq(r.querySelector('.art-beskr').textContent, 'Borgerne protesterer mod lukning af svømmehallen i Fladså.');
-    const b = store.raekker('Artikler').find((x) => !x.noter);
-    ok(!KK.arbejdeUI.artikelRaekke(b).querySelector('.art-beskr'), 'Tom beskrivelse vises');
+    ok(!r.textContent.includes('svømmehallen'), 'Beskrivelsen må ikke stå i listen');
   });
 
   test('Pressekontakt tilføjes til organisation fra kildelisten', () => {

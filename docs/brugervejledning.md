@@ -43,7 +43,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Pressekontakter på en organisation.** Tryk på **+** i kortet *Pressekontakter* på organisationens side, og vælg en person fra kildelisten. Med pilene ved siden af **+** bestemmer du, hvilken rækkefølge pressekontakterne står i. Kontaktpersonerne har en tilsvarende knap, og her gælder rækkefølgen inden for hver gruppe.
 
-**Kort beskrivelse af artikler.** Skriv et par sætninger om, hvad artiklen handler om, i kortet *Kort beskrivelse* på artiklens side. Beskrivelsen vises i artikellisterne og kan søges frem.
+**Kort beskrivelse af artikler.** Skriv et par sætninger om, hvad artiklen handler om, i kortet *Kort beskrivelse* på artiklens side. Beskrivelsen står kun på artiklens side, men kan søges frem.
 
 **Udvalgshistorik.** Når en udvalgspost slutter, så slet den ikke. Tryk *Afslut post*, så bliver den stående under *Tidligere udvalgsposter* på kildens profil.
 

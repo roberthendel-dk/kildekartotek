@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.35.2 – 21. december 2026
+
+- Artiklens korte beskrivelse vises ikke længere i artikellisterne, men kun på artiklens egen side. Søgningen finder den stadig.
+
 ## 1.35.1 – 21. december 2026
 
 ### Rettelser
