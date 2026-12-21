@@ -2,6 +2,21 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.26.0 – 21. december 2026
+
+### Alder ved interview
+- Kilder og engangskilder har fået feltet **Alder ved interview** ved siden af fødselsdato/-år. Alderen gemmes med datoen for oplysningen. For engangskilder er det artiklens dato.
+- **Statistikken regner alderen på artiklens dato.** En kilde, der var 29 ved interviewet, tæller som "under 30" i den artikel, også selvom hun er ældre i dag. Det gælder også kilder med fødselsår eller fødselsdato. Kildelistens aldersfilter og statistikken for hele kartoteket bruger alderen i dag.
+- Artiklens side viser kildens alder på artiklens dato, fx "29 år".
+- Skemaversion 15. Ældre filer opgraderes automatisk med backup først.
+
+### Stofområder
+- I Artikelbanken under **⋯ → Ret stofområder …** kan du omdøbe, sortere, tilføje, skjule og slette stofområder. Omdøbte områder beholder deres artikler, kilder og emneord. Et område, der er i brug, kan skjules men ikke slettes.
+- Artikelsamlinger kan rettes direkte fra oversigten med blyanten.
+
+### Tests
+- To tests med faste datoer i december 2026 fejlede, når datoen var passeret. De bruger nu datoer langt ude i fremtiden. Appen var ikke berørt.
+
 ## 1.25.1 – 20. december 2026
 
 - **Søgning i Artikelbanken finder nu artikler ud fra de medvirkende kilders organisation**, også alternative navne. Søger du fx på "Sydsjællands og Lolland-Falsters Politi", vises artiklerne, hvor myndighedens talsperson medvirker. Ordene må stå i en anden rækkefølge.

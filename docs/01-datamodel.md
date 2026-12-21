@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.18.0 · skemaversion 14
+Kildekartotek 1.26.0 · skemaversion 15
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -319,6 +319,10 @@ F + `case_id`, `kilde_id`, `rolle` (fri tekst: "forælder", "skoleleder"), `note
 ### Artikler: geografi *(skemaversion 11)*
 
 `sted` (fx Fensmark), `kommune` (rettes til navnet på listen over de 98 kommuner, fx "næstved kommune" → "Næstved") og `land` (tomt = Danmark; ellers fx Tyskland = udlandet).
+
+### Kilder: alder ved interview *(skemaversion 15)*
+
+`alder_oplyst` = alderen, kilden har oplyst (helt tal). `alder_dato` = datoen for oplysningen. For engangskilder er det artiklens dato, ellers dagen hvor alderen blev skrevet eller rettet. Alderen på en anden dato regnes frem eller tilbage med hele kalenderår. Fødselsdato eller -år går forud. Statistikken over artikler bruger alderen på artiklens publiceringsdato.
 
 ### Artikelsamlinger og Samlingsartikler *(skemaversion 14)*
 

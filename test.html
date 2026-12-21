@@ -570,13 +570,13 @@ document.getElementById('app').addEventListener('load', async () => {
   test('Kontaktlog: kontakt med opfølgningsdato opretter opfølgning, og aftaler gælder kun kontakten (§16)', () => {
     demoKartotek();
     const k = kildeMed('Karim'); const foer = { ...store.hent('Kilder', k.id) };
-    const r = AR.registrerKontakt({ kilde_id: k.id, dato: '2026-12-01', tidspunkt: '09:30', kontaktform: 'telefon', emne: 'Aktindsigt i skolebudget', opfoelgning_dato: '2026-12-20', aftale_baggrund: 'ja' });
+    const r = AR.registrerKontakt({ kilde_id: k.id, dato: '2026-12-01', tidspunkt: '09:30', kontaktform: 'telefon', emne: 'Aktindsigt i skolebudget', opfoelgning_dato: '2099-03-15', aftale_baggrund: 'ja' });
     eq(store.hent('Kilder', k.id).seneste_kontakt >= '2026-12-01', true, 'Seneste kontakt blev ikke afledt.');
-    const o = store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2026-12-20');
+    const o = store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2099-03-15');
     eq(o.length, 1, 'Opfølgning ikke oprettet.');
     ok(o[0].titel.includes('Aktindsigt'), 'Opfølgningens titel mangler emnet');
     AR.registrerKontakt({ ...r, referat: 'Ringede tilbage' }, r.id);
-    eq(store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2026-12-20').length, 1, 'Redigering oprettede en ekstra opfølgning.');
+    eq(store.raekker('Opfølgninger').filter((x) => x.objekt_id === k.id && x.dato === '2099-03-15').length, 1, 'Redigering oprettede en ekstra opfølgning.');
     eq(store.hent('Kontakthistorik', r.id).aftale_baggrund, 'ja');
     for (const f of ['kontaktbetingelser', 'foelsom', 'version']) eq(store.hent('Kilder', k.id)[f], foer[f], `Kildens ${f} blev ændret af en kontaktaftale.`);
     let fejlet = false; try { AR.registrerKontakt({ kilde_id: k.id, dato: '' }); } catch { fejlet = true; }
@@ -654,15 +654,15 @@ document.getElementById('app').addEventListener('load', async () => {
 
   test('Opfølgninger: udsæt, afslut og kalenderfil (ICS) efter RFC 5545 (§29)', () => {
     demoKartotek();
-    const o = AR.opretOpfoelgning({ titel: 'Ring til Sofie; spørg om skole, budget og "nyt"', dato: '2026-12-20', beskrivelse: 'Linje 1\nLinje 2 med en meget lang tekst der skal foldes fordi den er længere end 75 oktetter i alt æøå', objekt_type: 'kilde', objekt_id: kildeMed('Sofie').id });
-    const t = AR.opretOpfoelgning({ titel: 'Møde', dato: '2026-12-21', tidspunkt: '23:45' });
+    const o = AR.opretOpfoelgning({ titel: 'Ring til Sofie; spørg om skole, budget og "nyt"', dato: '2099-12-20', beskrivelse: 'Linje 1\nLinje 2 med en meget lang tekst der skal foldes fordi den er længere end 75 oktetter i alt æøå', objekt_type: 'kilde', objekt_id: kildeMed('Sofie').id });
+    const t = AR.opretOpfoelgning({ titel: 'Møde', dato: '2099-12-21', tidspunkt: '23:45' });
     AR.udsaet(o.id, 7);
-    eq(store.hent('Opfølgninger', o.id).dato, '2026-12-27'); eq(store.hent('Opfølgninger', o.id).udsat_fra, '2026-12-20');
+    eq(store.hent('Opfølgninger', o.id).dato, '2099-12-27'); eq(store.hent('Opfølgninger', o.id).udsat_fra, '2099-12-20');
     const ics = AR.ics([store.hent('Opfølgninger', o.id), store.hent('Opfølgninger', t.id)]);
     ok(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && ics.endsWith('END:VCALENDAR\r\n'), 'Forkert ramme');
     eq((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
-    ok(ics.includes('DTSTART;VALUE=DATE:20261227') && ics.includes('DTEND;VALUE=DATE:20261228'), 'Heldagsbegivenhed forkert');
-    ok(ics.includes('DTSTART:20261221T234500') && ics.includes('DTEND:20261222T001500'), 'Tidspunkt over midnat forkert');
+    ok(ics.includes('DTSTART;VALUE=DATE:20991227') && ics.includes('DTEND;VALUE=DATE:20991228'), 'Heldagsbegivenhed forkert');
+    ok(ics.includes('DTSTART:20991221T234500') && ics.includes('DTEND:20991222T001500'), 'Tidspunkt over midnat forkert');
     ok(ics.includes('SUMMARY:Ring til Sofie\\; spørg om skole\\, budget og "nyt"'), 'Specialtegn ikke escapet');
     ok(ics.includes('Vedrører: Sofie Lund'), 'Vedrører mangler');
     ok(ics.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75), 'Linjer er ikke foldet');
@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition'); fjern('Kilder', 'alder_oplyst'); fjern('Kilder', 'alder_dato');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 13, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|Artikelsamlinger|Samlingsartikler/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 14, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -1941,6 +1941,51 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(find('politi sydsjællands').includes(art.id), 'Ord i anden rækkefølge finder ikke artiklen');
     ok(!find('Nordjyllands Politi').includes(art.id), 'Forkert myndighed må ikke give et træf');
     ok(KK.soeg.soeg('Lolland-Falsters Politi', { typer: ['artikel'] }).some((x) => x.id === art.id), 'Den store søgning finder ikke artiklen');
+  });
+
+  test('Alder ved interview: gemmes med dato og regnes om til artiklens dato i statistikken', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const art = A.nyArtikel({ titel: 'Interview fra 2020', url: 'https://eks.example/2020', publiceringsdato: '2020-06-01' });
+    const id = A.nyEngangskilde(art.id, { betegnelse: 'Øjenvidne', alder: '29' });
+    const k = store.hent('Kilder', id);
+    eq([k.alder_oplyst, k.alder_dato], ['29', '2020-06-01'], 'Alderen skal gemmes med artiklens dato');
+    eq(K.alder(k, '2020-06-01'), 29);
+    eq(K.alder(k, '2026-06-01'), 35, 'Alderen skal regnes frem');
+    eq(K.alder(k, '2019-01-01'), 28, 'Alderen skal regnes tilbage');
+    // Statistikken bruger alderen på artiklens dato: 29 år = "Under 30" selv om kilden i dag er over 30
+    const st = KK.statistik.artikler([art.id]);
+    eq(st.alder.find((x) => x.navn === K.ALDERSGRUPPER[0])?.antal, 1, 'Aldersgruppen skal beregnes på artiklens dato');
+    // Fødselsår går forud
+    store.aendr('Kilder', id, { foedselsaar: '1970' }); eq(K.alder(store.hent('Kilder', id), '2020-06-01'), 50);
+    // Kildeformularen: ny alder får dagens dato; uændret alder beholder sin dato; ugyldig alder afvises
+    const f = K.hentForm(id); f.felter.foedselsaar = ''; f.felter.alder_oplyst = '31'; K.gem(f);
+    eq([store.hent('Kilder', id).alder_oplyst, store.hent('Kilder', id).alder_dato], ['31', U.datoISO()]);
+    const f2 = K.hentForm(id); f2.felter.koen = 'kvinde'; K.gem(f2); eq(store.hent('Kilder', id).alder_dato, U.datoISO());
+    const f3 = K.hentForm(id); f3.felter.alder_oplyst = 'fyrre'; let fejl = ''; try { K.gem(f3); } catch (e) { fejl = e.message; } ok(/kan ikke læses/.test(fejl), 'Ugyldig alder skal afvises');
+    const f4 = K.hentForm(id); f4.felter.alder_oplyst = ''; K.gem(f4); eq([store.hent('Kilder', id).alder_oplyst || '', store.hent('Kilder', id).alder_dato || ''], ['', '']);
+  });
+
+  test('Stofområder kan tilføjes, omdøbes, sorteres, skjules og slettes', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    store.opret('Stofområder', { navn: 'Midlertidigt', noegle: 'midlertidigt', aktiv: 'ja', sortering: '99' });
+    const foer = A.stofomraader();
+    const iBrug = foer.find((x) => x.artikler || x.kilder || x.emneord);
+    const ubrugt = foer.find((x) => !x.artikler && !x.kilder && !x.emneord);
+    ok(iBrug && ubrugt, 'Demodata mangler et brugt og et ubrugt stofområde');
+    const liste = foer.filter((x) => x !== ubrugt).map((x) => ({ id: x.stof.id, navn: x.stof.navn, aktiv: x.stof.aktiv }));
+    const i = liste.findIndex((x) => x.id === iBrug.stof.id);
+    liste[i].navn = 'Omdøbt stof'; liste[i].aktiv = 'nej';
+    liste.unshift({ navn: 'Klima', aktiv: 'ja' });
+    A.gemStofomraader(liste, [ubrugt.stof.id]);
+    const efter = A.stofomraader();
+    eq(efter[0].stof.navn, 'Klima', 'Nyt stofområde skal stå først');
+    const om = efter.find((x) => x.stof.id === iBrug.stof.id);
+    eq([om.stof.navn, om.stof.aktiv, om.artikler + om.kilder + om.emneord > 0], ['Omdøbt stof', 'nej', true], 'Omdøbning og skjul må ikke miste tilknytninger');
+    ok(!efter.some((x) => x.stof.id === ubrugt.stof.id), 'Ubrugt stofområde blev ikke slettet');
+    let fejl = ''; try { A.gemStofomraader(efter.map((x) => ({ id: x.stof.id, navn: x.stof.navn })), [iBrug.stof.id]); } catch (e) { fejl = e.message; } ok(/bruges stadig/.test(fejl), 'Et brugt stofområde må ikke kunne slettes');
+    fejl = ''; try { A.gemStofomraader([{ navn: 'Klima' }, { navn: ' klima ' }]); } catch (e) { fejl = e.message; } ok(/to gange/.test(fejl), 'Dubletter skal afvises');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
