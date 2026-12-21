@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.32.0 – 21. december 2026
+
+### Kort beskrivelse af artikler
+- Øverst på artiklens side står nu kortet **Kort beskrivelse**, hvor du kan skrive, hvad artiklen handler om, og gemme den direkte på siden. Bagefter kan du rette den med *Ret beskrivelse*.
+- Beskrivelsen vises under rubrikken i Artikelbankens liste, i samlinger og under *Publiceret* på kilderne. Den forkortes til to linjer.
+- Søgningen finder artiklen på ord fra beskrivelsen.
+- Feltet hed tidligere *Noter*. Det er det samme felt (kolonnen `noter` i arket *Artikler*), så tidligere noter vises nu som beskrivelse. Skemaet er uændret.
+
 ## 1.31.0 – 21. december 2026
 
 ### Historik for udvalgsposter

@@ -41,6 +41,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Ret flere artikler på én gang.** Klik *Markér* i Artikelbanken, markér artiklerne, og vælg *Ret felter …* for at sætte fx sted, kommune og stofområde på dem alle.
 
+**Kort beskrivelse af artikler.** Skriv et par sætninger om, hvad artiklen handler om, i kortet *Kort beskrivelse* på artiklens side. Beskrivelsen vises i artikellisterne og kan søges frem.
+
 **Udvalgshistorik.** Når en udvalgspost slutter, så slet den ikke. Tryk *Afslut post*, så bliver den stående under *Tidligere udvalgsposter* på kildens profil.
 
 **Emneord på artikler.** Skriv emneord under *Emneord* på artiklens side. Klik på et emneord for at se alle artikler med det.
