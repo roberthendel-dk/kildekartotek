@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.29.1 – 21. december 2026
+
+- Meddelelsen *Datakontrollen har … bemærkninger til filen* på Overblik kan lukkes med krydset. Den vises igen, hvis antallet af bemærkninger ændrer sig. Valget gemmes kun i denne browser. Fejl, der forhindrer lagring, kan ikke lukkes.
+
 ## 1.29.0 – 21. december 2026
 
 - **En organisation kan være kilde i en artikel**, fx "Midt- og Vestsjællands Politi", når det ikke er en bestemt person. Under *Tilføj kilde* kan du nu vælge en organisation. Kartoteket bruger organisationens egen kilde, en funktionskilde med organisationens navn, eller opretter den første gang.

@@ -1127,7 +1127,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.29.0';
+KK.VERSION = '1.29.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7926,6 +7926,10 @@ KK.arbejdeUI = (() => {
     return [t ? h('a', { class: 'icon-btn', href: `tel:${M.telLink(t)}`, title: `Ring ${t.vaerdi}`, 'aria-label': `Ring til ${M.visningsnavn(k)}`, onclick: async (e) => { if (!nu) return; e.preventDefault(); if (await ui().bekraeft('Ring ikke nu?', `${M.visningsnavn(k)} beder om ikke at blive ringet op kl. ${nu.tekst}. ${k.ring_ikke}`, { ja: 'Ring alligevel' })) location.href = `tel:${M.telLink(t)}`; } }, ic('phone')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }),
       m ? h('a', { class: 'icon-btn', href: `mailto:${m.vaerdi}`, title: `Skriv til ${m.vaerdi}`, 'aria-label': `Skriv til ${M.visningsnavn(k)}` }, ic('mail')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' })];
   }
+  /** Meddelelsen om datakontrollens bemærkninger kan lukkes. Den vises igen, når antallet ændrer sig. Kun i denne browser. */
+  const bemNoegle = (bem, r) => `${bem}|${r.redigeretUdefra ? 1 : 0}`;
+  const bemLukket = (bem, r) => { try { return localStorage.getItem('kk-bem-lukket') === bemNoegle(bem, r); } catch { return false; } };
+  const lukBem = (bem, r) => { try { localStorage.setItem('kk-bem-lukket', bemNoegle(bem, r)); } catch { /* ingen lagring */ } };
   /** Faste moduler øverst (fuld bredde) og moduler, hvis rækkefølge man selv vælger. */
   const TOP_MODULER = ['genveje', 'tal'];
   const STANDARD_ORDEN = ['opfoelgninger', 'favoritter', 'anvendte', 'nyeste', 'viste', 'cases', 'indbakke', 'foedselsdage', 'verificering', 'dubletter'];
@@ -8004,7 +8008,7 @@ KK.arbejdeUI = (() => {
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Overblik'), h('p', { class: 'lead' }, `${KK.sync.adapter.type} · ${KK.sync.adapter.navn}`)), h('div', { class: 'knaprk' }, h('button', { class: 'btn ghost sm', onclick: tilpasOverblik }, ic('sliders'), 'Tilpas'))),
       KK.demo.tilstede() && h('div', { class: 'banner' }, ic('info', 'l'), h('div', { class: 't' }, h('strong', null, 'Kartoteket indeholder demodata. '), 'Alle personer, numre og adresser er fiktive. Slet dem, før du lægger dine egne kilder ind.'), h('button', { class: 'btn sm', onclick: () => ui().gaaTil('indstillinger') }, 'Slet demodata')),
-      bem > 0 && h('div', { class: 'banner' + (rapport.blokerer ? ' fejl' : '') }, ic('alert', 'l'), h('div', { class: 't' }, rapport.blokerer ? 'Filen har fejl, der forhindrer lagring. ' : `Datakontrollen har ${bem} ${bem === 1 ? 'bemærkning' : 'bemærkninger'} til filen. `, rapport.redigeretUdefra ? 'Filen er redigeret uden for appen.' : ''), h('a', { class: 'btn sm', href: '#/vedligeholdelse' }, 'Se rapport')),
+      bem > 0 && (rapport.blokerer || !bemLukket(bem, rapport)) && h('div', { class: 'banner' + (rapport.blokerer ? ' fejl' : '') }, ic('alert', 'l'), h('div', { class: 't' }, rapport.blokerer ? 'Filen har fejl, der forhindrer lagring. ' : `Datakontrollen har ${bem} ${bem === 1 ? 'bemærkning' : 'bemærkninger'} til filen. `, rapport.redigeretUdefra ? 'Filen er redigeret uden for appen.' : ''), h('a', { class: 'btn sm', href: '#/vedligeholdelse' }, 'Se rapport'), !rapport.blokerer && h('button', { class: 'icon-btn', 'aria-label': 'Luk meddelelsen om datakontrollen', title: 'Luk – vises igen, hvis antallet af bemærkninger ændrer sig', onclick: () => { lukBem(bem, rapport); ui().render(); } }, ic('x'))),
       mod.has('genveje') && h('div', { class: 'genveje' },
         [['plus', 'Ny kilde', () => kui().hurtigOpret()], ['phone', 'Registrér kontakt', () => registrerFraGenvej('kontakt')], ['file', 'Registrér anvendelse', () => registrerFraGenvej('anvendelse')], ['briefcase', 'Ny case', () => caseEditor(A.tomCase())], ['calcheck', 'Ny opfølgning', () => opfoelgningForm()], ['inbox', 'Til indbakken', () => { indbakkeFane = 'indbakke'; ui().gaaTil('indbakke'); setTimeout(() => document.getElementById('ind-titel')?.focus(), 50); }]]
           .map(([i, t, fn]) => h('button', { class: 'genvej card', onclick: fn }, ic(i, 'l'), h('span', null, t)))),
