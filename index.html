@@ -1127,7 +1127,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.28.3';
+KK.VERSION = '1.29.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6322,6 +6322,20 @@ KK.arbejde = (() => {
     krav(!form || KILDEFORMER.some(([v]) => v === form), 'Ukendt form.');
     store.batch(() => { for (const r of store.raekker('Kildeanvendelse').filter((x) => x.artikel_id === artikelId && x.kilde_id === kildeId)) store.aendr('Kildeanvendelse', r.id, { interviewform: form || '' }); });
   }
+  /**
+   * En organisation som kilde, fx "Politiet", når det ikke er en bestemt person: en funktionskilde uden funktion,
+   * der vises med organisationens navn. Findes den allerede, genbruges den. Returnerer kildens id.
+   */
+  function organisationSomKilde(orgId) {
+    const o = store.hent('Organisationer', orgId); krav(o && !o.slettet, 'Organisationen findes ikke længere.');
+    const findes = store.raekker('Organisationstilknytninger').filter((t) => t.organisation_id === orgId && t.nuvaerende !== 'nej').map((t) => store.hent('Kilder', t.kilde_id))
+      .find((k) => k && !k.slettet && k.kildeart === 'funktion' && !String(k.funktion || '').trim() && !String(k.visningsnavn_bruger || '').trim());
+    if (findes) return findes.id;
+    const f = K.tomForm();
+    Object.assign(f.felter, { kildeart: 'funktion', funktion: '' });
+    f.tilknytninger.push(K.nyTilknytning({ organisation_tekst: o.navn, primaer: 'ja' }));
+    return store.batch(() => { const id = K.gem(f); const t = K.tilknytninger(id)[0]; if (t && t.organisation_id !== orgId) store.aendr('Organisationstilknytninger', t.id, { organisation_id: orgId, organisation_tekst: '' }); return id; });
+  }
   function linkArtikelTilKilde(kildeId, d) {
     krav(store.hent('Kilder', kildeId), 'Kilden findes ikke længere.');
     return store.batch(() => {
@@ -6956,7 +6970,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -10133,8 +10147,13 @@ KK.artikelUI = (() => {
     const stof = a.stofomraade_id && store.hent('Stofområder', a.stofomraade_id)?.navn;
     const jour = a.journalist_id && store.hent('Brugere', a.journalist_id);
     const tilfoejKilde = async () => {
-      const x = await AU().vaelgObjekt({ titel: 'Tilføj medvirkende kilde (også engangskilder)', typer: ['kilde'], udeluk: kilder.map((k) => k.kilde.id) }); if (!x) return;
-      A.linkArtikelTilKilde(x.id, { artikel_id: id }); ui().toast(`${M.visningsnavn(store.hent('Kilder', x.id))} er tilføjet artiklen`);
+      const x = await AU().vaelgObjekt({ titel: 'Tilføj medvirkende kilde – person, engangskilde eller organisation', typer: ['kilde', 'organisation'], udeluk: kilder.map((k) => k.kilde.id) }); if (!x) return;
+      try {
+        // En organisation bliver til en funktionskilde med organisationens navn (genbruges, hvis den findes)
+        const kid = x.type === 'organisation' ? A.organisationSomKilde(x.id) : x.id;
+        if (kilder.some((k) => k.kilde.id === kid)) { ui().toast(`${M.visningsnavn(store.hent('Kilder', kid))} medvirker allerede i artiklen`); return; }
+        A.linkArtikelTilKilde(kid, { artikel_id: id }); ui().toast(`${M.visningsnavn(store.hent('Kilder', kid))} er tilføjet artiklen`);
+      } catch (e) { ui().fejlDialog(e); }
     };
     const nyKilde = () => kui().hurtigOpret({ titel: 'Ny kilde i artiklen', blivPaaSiden: true, efterGem: (kid) => { A.linkArtikelTilKilde(kid, { artikel_id: id }); } });
     const nyEngang = async () => {
@@ -10205,7 +10224,7 @@ KK.artikelUI = (() => {
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
           kui().kortSek(`Medvirkende kilder (${kilder.length})`, h('div', null, kilder.length ? h('div', null, kilder.map(({ kilde: k, anvendelser }) => h('div', { class: 'funk-raekke art-kilde-r' },
-            h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),
+            h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), k.kildeart === 'funktion' && !k.funktion ? 'Organisationen som kilde' : kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),
             (() => { const form = anvendelser.map((r) => r.interviewform).find(Boolean) || ''; const navn = A.kildeformNavn(form); const ind = A.kontaktGruppe(form) === A.INDIREKTE;
               return h('button', { class: `tals-knap form-knap${ind ? ' indirekte' : ''}`, 'aria-haspopup': 'menu', title: 'Hvor kommer udtalelsen fra? Fx telefon, pressemeddelelse eller Facebook', 'aria-label': `Kontakt med ${M.visningsnavn(k)}: ${navn || 'ikke angivet'}`,
                 onclick: (e) => ui().flydendeMenu(e.currentTarget, [...A.KILDEFORMER.map(([v, n, g]) => ({ tekst: `${v === form ? '✓ ' : ''}${n}${g === 'indirekte' ? ' · uden direkte kontakt' : ''}`, handling: () => { A.saetKildeform(id, k.id, v); ui().toast(`${M.visningsnavn(k)}: ${n}`); } })), { tekst: 'Ikke angivet', handling: () => A.saetKildeform(id, k.id, '') }]) },

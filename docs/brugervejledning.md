@@ -47,6 +47,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Engangskilder i flere artikler.** Skriv navnet i *Ny engangskilde*. Findes kilden allerede, så klik *Brug i artiklen*.
 
+**En organisation som kilde.** Er kilden fx politiet og ikke en bestemt person, så klik *Tilføj kilde* i artiklen og vælg organisationen.
+
 **Kilder uden direkte kontakt.** Har du citeret et Facebook-opslag, en pressemeddelelse eller et andet medie, så vælg det på knappen ved kilden på artiklens side. Statistikken skelner mellem direkte kontakt og uden direkte kontakt.
 
 **Stofområder.** I Artikelbanken under ⋯ → *Ret stofområder …* retter du listen over stofområder.

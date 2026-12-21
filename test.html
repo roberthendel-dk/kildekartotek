@@ -2070,6 +2070,20 @@ document.getElementById('app').addEventListener('load', async () => {
     A.fjernFraSamling(s.id, a.id); ok(!find('festdage').includes(a.id), 'Efter fjernelse må artiklen ikke findes via samlingen');
   });
 
+  test('En organisation kan være kilde i en artikel (fx Politiet) – genbruges og tæller som talsperson', () => {
+    demoKartotek();
+    const A = KK.arbejde; const K = KK.kilder;
+    const o = store.opret('Organisationer', { navn: 'Midt- og Vestsjællands Politi', organisationstype: 'myndighed' });
+    const kid = A.organisationSomKilde(o.id);
+    const k = store.hent('Kilder', kid);
+    eq([k.kildeart, KK.model.visningsnavn(k), K.tilknytninger(kid)[0].organisation_id], ['funktion', 'Midt- og Vestsjællands Politi', o.id]);
+    eq(A.organisationSomKilde(o.id), kid, 'Organisationens kilde skal genbruges');
+    const art = store.raekker('Artikler')[0];
+    A.linkArtikelTilKilde(kid, { artikel_id: art.id });
+    ok(A.erTalsperson(store.raekker('Kildeanvendelse').find((r) => r.kilde_id === kid && r.artikel_id === art.id)), 'En organisation skal tælle som talsperson, ikke som mand/kvinde');
+    ok(A.artikelOversigt({ tekst: 'vestsjællands politi' }).some((x) => x.id === art.id), 'Artiklen skal kunne findes på organisationen');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

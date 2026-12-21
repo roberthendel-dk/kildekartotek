@@ -2,7 +2,7 @@
 
 Dit journalistiske netværk – et kildekartotek til journalister med alle data i én Excel-fil.
 
-Udviklet af RH · version 1.28.3
+Udviklet af RH · version 1.29.0
 
 **Appen:** https://roberthendel-dk.github.io/kildekartotek/
 

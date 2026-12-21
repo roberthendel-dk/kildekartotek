@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.29.0 – 21. december 2026
+
+- **En organisation kan være kilde i en artikel**, fx "Midt- og Vestsjællands Politi", når det ikke er en bestemt person. Under *Tilføj kilde* kan du nu vælge en organisation. Kartoteket bruger organisationens egen kilde, en funktionskilde med organisationens navn, eller opretter den første gang.
+- Organisationen tæller som talsperson i statistikken og ikke som mand eller kvinde. Artiklen kan findes ved at søge på organisationen.
+
 ## 1.28.3 – 21. december 2026
 
 - **Ny engangskilde** har altid feltet *Organisation*, ikke kun ved talspersoner. Feltet foreslår eksisterende organisationer og viser, om kilden knyttes til en organisation, der findes i forvejen, eller om en ny oprettes. Kilder oprettet via *Ny kilde* og hurtig oprettelse havde allerede feltet.
