@@ -1152,14 +1152,14 @@ document.getElementById('app').addEventListener('load', async () => {
     const ark = await xlsx.laes(bytes);
     const fjern = (navn, kol) => { const a = ark.find((x) => x.navn === navn); const i = a.raekker[0].indexOf(kol); for (const r of a.raekker) if (r) r.splice(i, 1); };
     for (const kol of ['kildeart', 'funktion', 'ring_ikke', 'bemanding']) fjern('Kilder', kol);
-    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Organisationer', 'presse_orden'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition'); fjern('Kilder', 'alder_oplyst'); fjern('Kilder', 'alder_dato'); fjern('Artikler', 'tone'); fjern('Artikler', 'historietype');
+    fjern('Kontaktoplysninger', 'sikker_post'); fjern('Organisationstilknytninger', 'gruppe'); fjern('Organisationer', 'presse_orden'); fjern('Organisationer', 'kontakt_orden'); fjern('Kilder', 'koen'); fjern('Kilder', 'foedselsaar'); fjern('Kilder', 'engangskilde'); fjern('Kilder', 'foedselsdato'); fjern('Kildeanvendelse', 'paa_vegne'); fjern('Artikler', 'sted'); fjern('Artikler', 'kommune'); fjern('Artikler', 'land'); fjern('Organisationer', 'flertal'); fjern('Organisationer', 'flertal_note'); fjern('Organisationer', 'opposition'); fjern('Kilder', 'alder_oplyst'); fjern('Kilder', 'alder_dato'); fjern('Artikler', 'tone'); fjern('Artikler', 'historietype');
     const meta = ark.find((x) => x.navn === 'Metadata'); for (const r of meta.raekker) if (r?.[0] === 'skemaversion') r[1] = '1';
     const kat = ark.find((x) => x.navn === 'Kategorier'); const li = kat.raekker[0].indexOf('liste'); kat.raekker = kat.raekker.filter((r, i) => !i || r?.[li] !== 'funktion');
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 16, 'Migreringer ikke fundet.');
-    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
+    eq(migreringer.length, 17, 'Migreringer ikke fundet.');
+    ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
   });
@@ -2173,6 +2173,23 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.hent('Organisationer', org.id).presse_orden, `${ks[2].id};${ks[0].id}`);
     eq(A.sorterPressekontakter(org.id, liste).map((x) => x.kilde.id), [ks[2].id, ks[0].id, ks[1].id], 'Valgt orden først, resten bagefter');
     ok(String(KK.skema.ark.Organisationer.kolonner).includes('presse_orden'), 'Kolonnen mangler i skemaet');
+  });
+
+  test('Kontaktpersoner kan omarrangeres inden for hver gruppe', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const org = store.raekker('Organisationer').find((o) => A.kontaktpersoner(o.id).nuvaerende.length >= 3);
+    ok(org, 'Ingen demoorganisation med mindst tre kontaktpersoner');
+    const foer = A.kontaktgrupper(org.id);
+    const g = foer.find((x) => x.personer.length >= 2);
+    ok(g, 'Ingen gruppe med to personer');
+    const ider = g.personer.map((y) => y.kilde.id);
+    const ny = [...ider].reverse();
+    A.gemKontaktOrden(org.id, ny);
+    const efter = A.kontaktgrupper(org.id).find((x) => x.gruppe === g.gruppe);
+    eq(efter.personer.map((y) => y.kilde.id), ny, 'Rækkefølgen i gruppen');
+    eq(A.kontaktgrupper(org.id).map((x) => x.gruppe), foer.map((x) => x.gruppe), 'Grupperne må ikke flytte');
+    eq(store.hent('Organisationer', org.id).kontakt_orden, ny.join(';'));
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

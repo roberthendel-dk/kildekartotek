@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.35.0 – 21. december 2026
+
+### Rækkefølge på kontaktpersoner
+- Kortet *Kontaktpersoner* på organisationens side har fået samme knap til at skifte rækkefølge som pressekontakterne. Den vises, når der er mindst to kontaktpersoner.
+- Er kontaktpersonerne delt i grupper, fx politikere og administration, bestemmer du rækkefølgen inden for hver gruppe. Grupperne bliver, hvor de er.
+- Rækkefølgen gemmes i kartoteket i den nye kolonne `kontakt_orden` i arket *Organisationer* (skemaversion 18). Ældre filer får kolonnen automatisk første gang, de åbnes.
+
 ## 1.34.0 – 21. december 2026
 
 ### Rækkefølge på pressekontakter
