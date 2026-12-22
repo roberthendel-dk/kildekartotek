@@ -47,6 +47,10 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Begivenheder.** Fanen *Begivenheder* i Artikelbanken viser begivenhederne år for år. Gentages en begivenhed hvert år, så saml alle årene i én begivenhed. Artiklerne sorteres efter år.
 
+**Fortryd en import af artikler.** Tryk på *Fortryd* i beskeden lige efter importen, eller find importen under *Tidligere artikelimporter* i vinduet *Importér artikler*.
+
+**Papirkurv for artikler.** Slettede artikler ligger under **Papirkurv** i Artikelbanken. Her kan de gendannes eller slettes permanent.
+
 **Liste til e-mail.** Filtrér Artikelbanken, tryk på **Liste til e-mail**, og kopiér listen. Dato og rubrik står på én linje og linket på den næste.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.

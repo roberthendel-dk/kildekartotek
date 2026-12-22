@@ -455,6 +455,7 @@ svg.i.xl { width: 20px; height: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .sidebar, .topbar, .bundmenu, .toasts { display: none !important; } .app { display: block; height: auto; } .content { overflow: visible; } }
+.toast .toast-knap { margin-left: 10px; background: none; border: 0; padding: 2px 4px; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 /* ── Kilder (fase 2) ───────────────────────────────── */
 .hint { font-size: 12px; color: var(--text-3); margin-top: 5px; line-height: 1.4; }
@@ -1156,7 +1157,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.42.1';
+KK.VERSION = '1.43.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1347,7 +1348,7 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 20;
+  const SKEMAVERSION = 21;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
@@ -1393,7 +1394,7 @@ KK.skema = (() => {
     def('Brugere', 'bru_', 'navn initialer email rolle aktiv'),
     def('GemteSøgninger', 'gs_', 'navn bruger_id soegetekst filtre_json sortering'),
     def('Importprofiler', 'ipr_', 'navn format kolonnematch_json tildelinger_json tegnsaet separator'),
-    def('Importhistorik', 'imp_', 'tidspunkt bruger_id filnavn format antal_oprettet antal_opdateret antal_sprunget_over backup_fil status fortrudt_tidspunkt'),
+    def('Importhistorik', 'imp_', 'tidspunkt bruger_id filnavn format antal_oprettet antal_opdateret antal_sprunget_over backup_fil status fortrudt_tidspunkt aendringer_json'),
     def('Ændringslog', 'log_', 'id tidspunkt bruger_id handling ark raekke_id felt gammel_vaerdi ny_vaerdi batch_id', { udenF: true, log: true }),
     def('Eksportlog', 'eks_', 'id tidspunkt bruger_id format omfang antal felter', { udenF: true, log: true }),
     def('Indstillinger', null, 'noegle vaerdi beskrivelse', { udenF: true, kv: true }),
@@ -2271,6 +2272,11 @@ KK.migrering = (() => {
       nyeArk: ['Artikelrelationer'],
       koer() { /* Arket oprettes tomt. */ },
     },
+    {
+      fra: 20, beskrivelse: 'Fortryd artikelimport (version 1.43)',
+      nyeKolonner: { Importhistorik: ['aendringer_json'] },
+      koer() { /* Kolonnen tilføjes tom. */ },
+    },
   ];
   /** Fjerner bemærkninger om kolonner, som en kommende migrering selv tilføjer. */
   function skjulNyeKolonner(d, liste) {
@@ -3095,8 +3101,10 @@ KK.ui = (() => {
   function saetTema(v) { localStorage.setItem('kk-tema', v); anvendTema(); render(); }
 
   /* ── Toast og dialoger ── */
-  function toast(tekst, { fejl = false, ms = 3800 } = {}) {
-    const t = h('div', { class: 'toast' + (fejl ? ' fejl' : ''), role: fejl ? 'alert' : 'status' }, ic(fejl ? 'alert' : 'check'), tekst);
+  function toast(tekst, { fejl = false, ms = 3800, handling = null } = {}) {
+    if (handling) ms = Math.max(ms, 10000);
+    const t = h('div', { class: 'toast' + (fejl ? ' fejl' : ''), role: fejl ? 'alert' : 'status' }, ic(fejl ? 'alert' : 'check'), h('span', null, tekst),
+      handling && h('button', { type: 'button', class: 'toast-knap', onclick: () => { t.remove(); handling.fn(); } }, handling.tekst));
     $('#toasts').append(t);
     setTimeout(() => t.remove(), ms);
   }
@@ -6713,27 +6721,70 @@ KK.arbejde = (() => {
     });
   }
   /** Gennemfører importen for de valgte rækker. Returnerer { oprettet, opdateret }. */
-  function importerArtikler(raekker, { samlingId = '' } = {}) {
+  /** Importerer artikler som én import, der kan fortrydes: nye rækker mærkes med importens id, og ændringer af eksisterende artikler huskes. */
+  function importerArtikler(raekker, { samlingId = '', nySamling = '', filnavn = '' } = {}) {
     let oprettet = 0; let opdateret = 0; let iSamling = 0;
+    const importId = 'imp_' + U.ulid();
+    const aendringer = []; // [{ id, foer: {...}, efter: {...} }] for eksisterende artikler
+    const ret = (id, felter) => { const a = store.hent('Artikler', id); if (!a) return; const foer = {}; for (const n of Object.keys(felter)) foer[n] = a[n] || ''; store.aendr('Artikler', id, felter); aendringer.push({ id, foer, efter: { ...felter } }); };
     const saml = (artId, rk) => {
       if (String(rk.data.emneord || '').trim()) tilfoejArtikelEmneord([artId], rk.data.emneord);
       const ider = [samlingId, rk.data.samling && findEllerOpretSamling(rk.data.samling).id].filter(Boolean);
       for (const sid of ider) iSamling += foejTilSamling(sid, [artId]);
     };
-    store.batch(() => {
+    store.medImport(importId, () => {
+      if (!samlingId && String(nySamling).trim()) samlingId = findEllerOpretSamling(nySamling).id;
       for (const rk of raekker) {
         if (rk.handling === 'opret') {
           const x = findArtikel(rk.data); // kan være oprettet af en tidligere række i samme import
-          if (x) { const ret = {}; for (const n of ['url', 'medie', 'publiceringsdato', 'stofomraade_id', 'noter', 'sted', 'kommune', 'land']) if (!x[n] && rk.data[n]) ret[n] = rk.data[n]; if (Object.keys(ret).length) { store.aendr('Artikler', x.id, ret); opdateret++; } saml(x.id, rk); continue; }
-          const ny = store.opret('Artikler', { titel: rk.data.titel || rk.data.url, url: rk.data.url, medie: rk.data.medie, publiceringsdato: rk.data.publiceringsdato, stofomraade_id: rk.data.stofomraade_id, noter: rk.data.noter, sted: rk.data.sted || '', kommune: rk.data.kommune || '', land: rk.data.land || '', journalist_id: store.brugerId }); oprettet++; saml(ny.id, rk);
+          if (x) { const r = {}; for (const n of ['url', 'medie', 'publiceringsdato', 'stofomraade_id', 'noter', 'sted', 'kommune', 'land']) if (!x[n] && rk.data[n]) r[n] = rk.data[n]; if (Object.keys(r).length) { if (x.import_id === importId) store.aendr('Artikler', x.id, r); else { ret(x.id, r); opdateret++; } } saml(x.id, rk); continue; }
+          const ny = store.opret('Artikler', { titel: rk.data.titel || rk.data.url, url: rk.data.url, medie: rk.data.medie, publiceringsdato: rk.data.publiceringsdato, stofomraade_id: rk.data.stofomraade_id, noter: rk.data.noter, sted: rk.data.sted, kommune: rk.data.kommune, land: rk.data.land });
+          oprettet++; saml(ny.id, rk);
         } else if (rk.handling === 'opdater' && rk.eksisterende) {
           const a = store.hent('Artikler', rk.eksisterende.id); if (!a) continue;
-          const ret = {}; for (const n of rk.aendringer) ret[n] = rk.data[n]; store.aendr('Artikler', a.id, ret); opdateret++; saml(a.id, rk);
+          const r = {}; for (const n of rk.aendringer) r[n] = rk.data[n]; ret(a.id, r); opdateret++; saml(a.id, rk);
         } else if (rk.handling === 'findes' && rk.eksisterende && store.hent('Artikler', rk.eksisterende.id)) saml(rk.eksisterende.id, rk);
       }
     });
-    return { oprettet, opdateret, iSamling };
+    store.opret('Importhistorik', { id: importId, tidspunkt: U.nu(), bruger_id: store.brugerId, filnavn: filnavn || 'Artikler', format: 'artikler', antal_oprettet: String(oprettet), antal_opdateret: String(opdateret), antal_sprunget_over: String(raekker.filter((r) => r.handling !== 'opret' && r.handling !== 'opdater' && r.handling !== 'findes').length), status: 'gennemfoert', aendringer_json: JSON.stringify(aendringer) });
+    return { oprettet, opdateret, iSamling, importId };
   }
+  /** Hvad en fortrydelse af en artikelimport vil gøre. Artikler, du har ændret eller brugt siden, bevares. */
+  function planFortrydArtikelImport(importId) {
+    const h = store.hent('Importhistorik', importId);
+    krav(h && h.format === 'artikler', 'Importen findes ikke.');
+    const fra = (ark) => store.raekker(ark).filter((r) => r.import_id === importId);
+    const nyeArt = fra('Artikler'); const nyeIder = new Set(nyeArt.map((a) => a.id));
+    const brugtUdefra = new Set();
+    for (const [ark, felter] of [['Kildeanvendelse', ['artikel_id']], ['Caseartikler', ['artikel_id']], ['Dokumentkilder', ['artikel_id']], ['Artikelrelationer', ['artikel_id', 'relateret_id']], ['Samlingsartikler', ['artikel_id']]])
+      for (const r of store.raekker(ark)) if (r.import_id !== importId) for (const f of felter) if (nyeIder.has(r[f])) brugtUdefra.add(r[f]);
+    for (const r of store.raekker('Emnetilknytninger')) if (r.objekt_type === 'artikel' && r.import_id !== importId && nyeIder.has(r.objekt_id)) brugtUdefra.add(r.objekt_id);
+    const bevar = nyeArt.filter((a) => a.version !== '1' || brugtUdefra.has(a.id));
+    const slet = nyeArt.filter((a) => !bevar.includes(a));
+    let aendringer = []; try { aendringer = JSON.parse(h.aendringer_json || '[]'); } catch { aendringer = []; }
+    // Kun felter, der stadig har den importerede værdi, sættes tilbage
+    const tilbage = aendringer.map((x) => { const a = store.hent('Artikler', x.id); if (!a) return null; const r = {}; for (const [n, v] of Object.entries(x.foer)) if (String(a[n] || '') === String(x.efter[n] || '')) r[n] = v; return Object.keys(r).length ? { id: x.id, felter: r } : null; }).filter(Boolean);
+    return { slet, bevar, tilbage, links: { emner: fra('Emnetilknytninger'), samlinger: fra('Samlingsartikler'), nyeEmneord: fra('Emneord'), nyeSamlinger: fra('Artikelsamlinger') } };
+  }
+  function fortrydArtikelImport(importId) {
+    const h = store.hent('Importhistorik', importId);
+    krav(h, 'Importen findes ikke i importhistorikken.');
+    if (h.status === 'fortrudt') throw new KKFejl('Importen er allerede fortrudt.');
+    const plan = planFortrydArtikelImport(importId);
+    const sletIder = new Set(plan.slet.map((a) => a.id));
+    store.batch(() => {
+      for (const r of plan.links.emner) if (store.hent('Emnetilknytninger', r.id)) store.slet('Emnetilknytninger', r.id);
+      for (const r of plan.links.samlinger) if (store.hent('Samlingsartikler', r.id)) store.slet('Samlingsartikler', r.id);
+      for (const a of plan.slet) sletArtikel(a.id);
+      for (const x of plan.tilbage) store.aendr('Artikler', x.id, x.felter);
+      // Emneord og samlinger, importen oprettede, fjernes, hvis intet andet bruger dem
+      for (const e of plan.links.nyeEmneord) if (!store.raekker('Emnetilknytninger').some((r) => r.emneord_id === e.id)) store.slet('Emneord', e.id);
+      for (const s of plan.links.nyeSamlinger) if (!store.raekker('Samlingsartikler').some((r) => r.samling_id === s.id)) store.slet('Artikelsamlinger', s.id);
+      store.aendr('Importhistorik', importId, { status: plan.bevar.length ? 'delvist_fortrudt' : 'fortrudt', fortrudt_tidspunkt: U.nu() });
+    });
+    return { slettet: sletIder.size, bevaret: plan.bevar.length, tilbagefoert: plan.tilbage.length };
+  }
+  const artikelImporter = () => store.raekker('Importhistorik').filter((x) => x.format === 'artikler').sort((a, b) => String(b.tidspunkt).localeCompare(String(a.tidspunkt)));
   /* ── Talspersoner: udtaler sig på vegne af en myndighed eller organisation ── */
   /** Sorterer pressekontakter efter organisationens valgte rækkefølge (presse_orden: kilde-id'er adskilt af semikolon). Ukendte kommer sidst i den hidtidige orden. */
   function sorterPressekontakter(orgId, liste, id = (x) => x.kilde.id) { return sorterEfterOrden(orgId, 'presse_orden', liste, id); }
@@ -6945,6 +6996,35 @@ KK.arbejde = (() => {
   }
   function sletArtikel(id) {
     store.batch(() => { for (const r of store.raekker('Caseartikler').filter((x) => x.artikel_id === id)) store.slet('Caseartikler', r.id); for (const r of store.raekker('Dokumentkilder').filter((x) => x.artikel_id === id)) store.slet('Dokumentkilder', r.id); for (const r of artikelRelationRaekker(id)) store.slet('Artikelrelationer', r.id); store.slet('Artikler', id); });
+  }
+  /** Artikler i papirkurven, senest slettet først. */
+  const artiklerIPapirkurv = () => store.raekker('Artikler', { medSlettede: true }).filter((a) => a.slettet).sort((a, b) => String(b.slettet).localeCompare(String(a.slettet)));
+  const ART_BOERN = [['Caseartikler', ['artikel_id']], ['Dokumentkilder', ['artikel_id']], ['Artikelrelationer', ['artikel_id', 'relateret_id']]];
+  /** Gendanner en artikel fra papirkurven sammen med de links til cases, dokumenter og relaterede artikler, der blev lagt i papirkurven med den. */
+  function gendanArtikel(id) {
+    const a = store.raekker('Artikler', { medSlettede: true }).find((x) => x.id === id);
+    krav(a && a.slettet, 'Artiklen ligger ikke i papirkurven.');
+    store.batch(() => {
+      store.gendan('Artikler', id);
+      for (const [ark, felter] of ART_BOERN) for (const r of store.raekker(ark, { medSlettede: true })) {
+        if (!r.slettet || !felter.some((f) => r[f] === id)) continue;
+        const andre = felter.map((f) => r[f]).filter((x) => x && x !== id);
+        if (ark === 'Artikelrelationer' && andre.some((x) => { const o = store.hent('Artikler', x); return !o || o.slettet; })) continue; // den anden artikel er stadig slettet
+        store.gendan(ark, r.id);
+      }
+    });
+  }
+  /** Sletter artikler i papirkurven permanent. Kildernes registrerede anvendelser bevares, men mister linket til artiklen i kartoteket (artiklens adresse beholdes). */
+  function sletArtiklerPermanent(ider) {
+    const saet = new Set(ider.filter((id) => store.raekker('Artikler', { medSlettede: true }).some((a) => a.id === id && a.slettet)));
+    if (!saet.size) return 0;
+    store.batch(() => {
+      for (const [ark, felter] of [...ART_BOERN, ['Samlingsartikler', ['artikel_id']]]) store.sletPermanent(ark, store.raekker(ark, { medSlettede: true }).filter((r) => felter.some((f) => saet.has(r[f]))).map((r) => r.id));
+      store.sletPermanent('Emnetilknytninger', store.raekker('Emnetilknytninger', { medSlettede: true }).filter((r) => r.objekt_type === 'artikel' && saet.has(r.objekt_id)).map((r) => r.id));
+      for (const r of store.raekker('Kildeanvendelse', { medSlettede: true })) if (saet.has(r.artikel_id)) { const a = store.raekker('Artikler', { medSlettede: true }).find((x) => x.id === r.artikel_id); store.aendr('Kildeanvendelse', r.id, { artikel_id: '', artikel_url: r.artikel_url || a?.url || '' }); }
+      store.sletPermanent('Artikler', [...saet]);
+    });
+    return saet.size;
   }
   function registrerAnvendelse(d, id = null) {
     krav(d.kilde_id && store.hent('Kilder', d.kilde_id), 'Vælg en kilde.');
@@ -7182,7 +7262,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, begivenhederPrAar, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -9248,7 +9328,7 @@ KK.udvekslingUI = (() => {
     const zone = h('label', { class: 'dropzone card', for: 'imp-fil', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } },
       ondragover: (e) => { e.preventDefault(); e.currentTarget.classList.add('over'); }, ondragleave: (e) => e.currentTarget.classList.remove('over'), ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) vaelgFil(f); } },
       ic('upload', 'xl'), h('strong', null, imp.arbejder ? 'Læser filen …' : 'Vælg eller træk en fil hertil'), h('span', { class: 'muted small' }, 'CSV (Outlook, Google, generisk), vCard (.vcf) med én eller flere kontakter, eller Excel (.xlsx)'));
-    const hist = store.raekker('Importhistorik').sort((a, b) => String(b.tidspunkt).localeCompare(String(a.tidspunkt))).slice(0, 15);
+    const hist = store.raekker('Importhistorik').filter((x) => x.format !== 'artikler').sort((a, b) => String(b.tidspunkt).localeCompare(String(a.tidspunkt))).slice(0, 15);
     const STATUS = { gennemfoert: ['Gennemført', 'ok'], fortrudt: ['Fortrudt', 'info'], delvist_fortrudt: ['Delvist fortrudt', 'warn'] };
     return h('div', null,
       h('div', { class: 'to-kol' },
@@ -10085,6 +10165,7 @@ KK.artikelUI = (() => {
     if (rute.id) return /^asm_/.test(rute.id) ? samlingSide(rute.id) : artikelSide(rute.id);
     if (visning === 'samlinger') return samlingOversigt();
     if (visning === 'begivenheder') return begivenhedOversigt();
+    if (visning === 'papirkurv') return artikelPapirkurv();
     const liste = A.artikelOversigt({ ...filt, ...interval() });
     for (const id of [...markeret]) if (!store.hent('Artikler', id) || store.hent('Artikler', id).slettet) markeret.delete(id);
     const s = KK.statistik.artikler(liste.map((a) => a.id));
@@ -10097,7 +10178,7 @@ KK.artikelUI = (() => {
     const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
+        h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('button', { class: 'btn ghost sm', onclick: () => { visning = 'papirkurv'; ui().render(); } }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
       visningsvalg(),
       dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
@@ -10129,6 +10210,43 @@ KK.artikelUI = (() => {
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
   }
 
+  /** Artikelbankens papirkurv: gendan eller slet permanent – også alle på én gang. */
+  function artikelPapirkurv() {
+    const liste = A.artiklerIPapirkurv();
+    const tilbage = () => { visning = 'artikler'; ui().render(); };
+    const slet = async (ider, titel) => {
+      if (!(await ui().bekraeft(titel, `${tal(ider.length, 'artikel', 'artikler')} slettes permanent. Det kan ikke fortrydes, men der tages en backup først. Kildernes registrerede anvendelser bevares.`, { ja: 'Slet permanent', fare: true }))) return;
+      try { await KK.backup.tag('foer-toemning-af-artikelpapirkurv'); const n = A.sletArtiklerPermanent(ider); ui().toast(`${tal(n, 'artikel', 'artikler')} er slettet permanent`); } catch (e) { ui().fejlDialog(e); }
+    };
+    return h('div', { class: 'side' },
+      h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/artikler', onclick: (e) => { e.preventDefault(); tilbage(); } }, ic('chevl'), 'Artikelbank')),
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Papirkurv'), h('p', { class: 'lead' }, 'Artikler, du har slettet. Gendan dem, eller slet dem permanent med det samme.')),
+        liste.length > 0 && h('div', { class: 'knaprk' }, h('button', { class: 'btn sm fare', onclick: () => slet(liste.map((a) => a.id), 'Tøm papirkurven?') }, ic('trash'), 'Tøm papirkurven'))),
+      liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, liste.map((a) => h('div', { class: 'lrow', style: { alignItems: 'center' } },
+        h('div', { class: 'ic-rund', 'aria-hidden': 'true' }, ic('file')),
+        h('div', { class: 'who' }, h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, a.titel || a.url || 'Uden titel'), h('div', { class: 'sub', style: { whiteSpace: 'normal' } }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), `slettet ${U.fmtDato(String(a.slettet).slice(0, 10))}`].filter(Boolean).join(' · '))),
+        h('div', { class: 'knaprk', style: { gap: '4px', flexWrap: 'nowrap' } },
+          h('button', { class: 'btn ghost sm', onclick: () => { try { A.gendanArtikel(a.id); ui().toast('Artiklen er gendannet'); } catch (e) { ui().fejlDialog(e); } } }, 'Gendan'),
+          h('button', { class: 'icon-btn', 'aria-label': `Slet ${a.titel || 'artiklen'} permanent`, title: 'Slet permanent', onclick: () => slet([a.id], 'Slet artiklen permanent?') }, ic('trash'))))))
+        : h('div', { class: 'card tom' }, 'Papirkurven er tom.', ' ', h('button', { class: 'linkknap', onclick: tilbage }, 'Tilbage til Artikelbanken')));
+  }
+  /** Fortryder en artikelimport efter bekræftelse. Artikler, der er ændret eller brugt siden, bevares. */
+  async function fortrydArtikelImport(importId) {
+    const plan = A.planFortrydArtikelImport(importId);
+    const dele = [plan.slet.length && `${tal(plan.slet.length, 'artikel', 'artikler')} fra importen slettes`, plan.tilbage.length && `${tal(plan.tilbage.length, 'eksisterende artikel', 'eksisterende artikler')} får de gamle oplysninger tilbage`, plan.bevar.length && `${tal(plan.bevar.length, 'artikel', 'artikler')} bevares, fordi du har ændret eller brugt dem efter importen`].filter(Boolean);
+    if (!(await ui().bekraeft('Fortryd artikelimport?', `${dele.join('. ') || 'Importen ændrede intet, der kan fortrydes'}. Emneord og samlinger, importen tilføjede, fjernes også. Der tages en backup først.`, { ja: 'Fortryd import', fare: true }))) return;
+    try { await KK.backup.tag('foer-fortryd-artikelimport'); const r = A.fortrydArtikelImport(importId); ui().toast(r.bevaret ? `Importen er delvist fortrudt – ${tal(r.bevaret, 'artikel', 'artikler')} bevaret` : 'Importen er fortrudt'); } catch (e) { ui().fejlDialog(e); }
+  }
+  function artikelImportHistorik(efter = () => ui().render()) {
+    const hist = A.artikelImporter().slice(0, 10);
+    if (!hist.length) return null;
+    const STATUS = { gennemfoert: 'Gennemført', fortrudt: 'Fortrudt', delvist_fortrudt: 'Delvist fortrudt' };
+    return h('div', { style: { marginTop: '16px' } }, h('div', { class: 'h3' }, 'Tidligere artikelimporter'),
+      h('div', { class: 'card', style: { overflow: 'hidden' } }, hist.map((x) => h('div', { class: 'lrow', style: { alignItems: 'center' } },
+        h('div', { class: 'who' }, h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, (x.filnavn || 'Artikler').replace(/^./, (c) => c.toUpperCase())),
+          h('div', { class: 'sub' }, [U.fmtTidspunkt(x.tidspunkt), `${x.antal_oprettet || 0} oprettet`, Number(x.antal_opdateret) ? `${x.antal_opdateret} opdateret` : '', STATUS[x.status] || x.status].filter(Boolean).join(' · '))),
+        x.status === 'gennemfoert' && h('button', { class: 'btn ghost sm', onclick: async () => { await fortrydArtikelImport(x.id); efter(); } }, 'Fortryd import')))));
+  }
   /** Tekstliste til e-mail: dato og rubrik på én linje, linket på den næste. Bygger på den viste (filtrerede) liste. */
   function emailListeTekst(liste, o) {
     const xs = [...liste].sort((a, b) => String(a.publiceringsdato || '').localeCompare(String(b.publiceringsdato || '')) * (o.orden === 'aeldst' ? 1 : -1));
@@ -10514,8 +10632,8 @@ KK.artikelUI = (() => {
       try {
         if (st.samling === '__ny' && !String(st.nySamling).trim()) throw new KKFejl('Skriv navnet på den nye samling.');
         await KK.backup.tag('foer-artikelimport');
-        const r = store.batch(() => { const samlingId = st.samling === '__ny' ? A.findEllerOpretSamling(st.nySamling).id : st.samling; return A.importerArtikler(st.samling ? st.raekker.filter((x) => st.valgt.has(x.nr) || x.handling === 'findes') : valgte, { samlingId }); });
-        p.luk(true); ui().toast(`${r.oprettet} ${r.oprettet === 1 ? 'artikel oprettet' : 'artikler oprettet'}${r.opdateret ? `, ${r.opdateret} opdateret` : ''}${r.iSamling ? `, ${r.iSamling} lagt i samling` : ''}. Backup taget før import.`);
+        const r = A.importerArtikler(st.samling ? st.raekker.filter((x) => st.valgt.has(x.nr) || x.handling === 'findes') : valgte, { samlingId: st.samling === '__ny' ? '' : st.samling, nySamling: st.samling === '__ny' ? st.nySamling : '', filnavn: st.tabel?.filnavn || 'Indsat tekst' });
+        p.luk(true); ui().toast(`${r.oprettet} ${r.oprettet === 1 ? 'artikel oprettet' : 'artikler oprettet'}${r.opdateret ? `, ${r.opdateret} opdateret` : ''}${r.iSamling ? `, ${r.iSamling} lagt i samling` : ''}.`, { handling: { tekst: 'Fortryd', fn: () => fortrydArtikelImport(r.importId) } });
       }
       catch (e) { st.fejl = e.message; tegn(); }
     };
@@ -10530,6 +10648,7 @@ KK.artikelUI = (() => {
           h('details', { style: { marginTop: '14px' } }, h('summary', { class: 'small' }, 'Eller indsæt tekst (fx kopieret fra Excel)'),
             kui().felt('Tekst', kui().inp(st, 'tekst', { tag: 'textarea', rows: 6, placeholder: 'Titel;URL;Dato\nBøgeskolen lukker;https://…;12-03-2026' })), h('button', { class: 'btn sm', onclick: laesTekst }, 'Læs tekst')),
           h('div', { class: 'fine', style: { marginTop: '14px' } }, ic('shield'), h('span', null, 'Samme artikel oprettes aldrig to gange: Links sammenlignes uden www, https, sporingskoder og skråstreg, og uden link bruges titel og medie.')));
+        { const hi = artikelImportHistorik(() => tegn()); if (hi) p.krop.append(hi); }
         U.fyld(p.fod, h('button', { class: 'btn ghost', onclick: () => p.luk() }, 'Annullér'));
         return;
       }

@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 19, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 20, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2312,6 +2312,56 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!KK.arbejde.muligeDubletPar().some((p) => [p.a.id, p.b.id].includes(hanne3.id)), 'Overblikket respekterer "Ikke samme person"');
     const blandet = (l) => l.some((p) => (p.a.kildeart === 'funktion') !== (p.b.kildeart === 'funktion'));
     ok(!blandet(FL.par()) && !blandet(KK.arbejde.muligeDubletPar()), 'En person og en funktion/organisation er aldrig dubletter');
+  });
+
+  test('Artikelimport kan fortrydes: nye artikler slettes, ændringer føres tilbage, brugte artikler bevares', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const eks = store.raekker('Artikler')[0];
+    store.aendr('Artikler', eks.id, { sted: '' });
+    const foer = store.raekker('Artikler').length;
+    const tabel = { kolonner: ['Titel', 'URL', 'Dato', 'Sted', 'Emneord', 'Samling'], raekker: [
+      ['Ny artikel et', 'https://eks.dk/1', '01-12-2026', 'Haslev', 'Importemne', 'Importsamling'],
+      ['Ny artikel to', 'https://eks.dk/2', '02-12-2026', '', '', ''],
+      [eks.titel, eks.url, '', 'Faxe', '', ''],
+    ] };
+    const rk = A.forhaandsvisArtikler(tabel, A.artikelKolonner(tabel.kolonner));
+    const r = A.importerArtikler(rk.filter((x) => x.handling === 'opret' || x.handling === 'opdater'), { filnavn: 'test.csv' });
+    eq(r.oprettet, 2); ok(r.importId, 'Import-id');
+    eq(store.raekker('Artikler').length, foer + 2);
+    const nye = store.raekker('Artikler').filter((a) => a.import_id === r.importId);
+    // Brug den ene nye artikel efter importen → den skal bevares
+    A.relaterArtikler(nye[1].id, [eks.id]);
+    const res = A.fortrydArtikelImport(r.importId);
+    eq(res.slettet, 1, 'Den urørte artikel slettes'); eq(res.bevaret, 1, 'Den brugte artikel bevares');
+    ok(!store.raekker('Emneord').some((e) => e.navn === 'Importemne'), 'Importens emneord fjernes');
+    ok(!store.raekker('Artikelsamlinger').some((s) => s.navn === 'Importsamling'), 'Importens samling fjernes');
+    eq(store.hent('Importhistorik', r.importId).status, 'delvist_fortrudt');
+    let fejl = ''; try { A.fortrydArtikelImport(r.importId); A.fortrydArtikelImport(r.importId); } catch (e) { fejl = e.message; }
+    ok(A.artikelImporter().some((x) => x.id === r.importId), 'Står i historikken');
+  });
+
+  test('Artikelbankens papirkurv: gendan med links, slet permanent og bevar kildernes anvendelser', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const anv = store.raekker('Kildeanvendelse').find((r) => r.artikel_id && store.hent('Artikler', r.artikel_id));
+    const a = store.hent('Artikler', anv.artikel_id);
+    const b = store.raekker('Artikler').find((x) => x.id !== a.id);
+    A.relaterArtikler(a.id, [b.id]);
+    A.gemDokumentkilde({ artikel_id: a.id, type: 'rapport', titel: 'Rapport' });
+    A.sletArtikel(a.id);
+    ok(A.artiklerIPapirkurv().some((x) => x.id === a.id), 'I papirkurven');
+    eq(A.relateredeArtikler(b.id).length, 0, 'Relation skjult, mens artiklen er slettet');
+    A.gendanArtikel(a.id);
+    ok(!store.hent('Artikler', a.id).slettet, 'Gendannet');
+    eq(A.relateredeArtikler(b.id).map((x) => x.artikel.id), [a.id], 'Relationen gendannes');
+    eq(A.artikelDokumenter(a.id).length, 1, 'Dokumentet gendannes');
+    A.sletArtikel(a.id);
+    eq(A.sletArtiklerPermanent([a.id, b.id]), 1, 'Kun artikler i papirkurven slettes');
+    ok(!store.raekker('Artikler', { medSlettede: true }).some((x) => x.id === a.id), 'Væk permanent');
+    ok(!store.raekker('Dokumentkilder', { medSlettede: true }).some((x) => x.artikel_id === a.id), 'Dokumenter væk');
+    const anv2 = store.raekker('Kildeanvendelse', { medSlettede: true }).find((r) => r.id === anv.id);
+    ok(anv2 && !anv2.artikel_id && anv2.artikel_url !== undefined, 'Anvendelsen bevares uden artikel-id');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

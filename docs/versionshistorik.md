@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.43.0 – 23. december 2026
+
+### Fortryd en artikelimport
+- Når du har importeret artikler, viser beskeden knappen **Fortryd** i ti sekunder. Du kan også fortryde senere under *Tidligere artikelimporter* nederst i vinduet *Importér artikler*.
+- En fortrydelse sletter de artikler, importen oprettede, og giver eksisterende artikler deres gamle oplysninger tilbage. Det gælder dog kun felter, du ikke har ændret siden. Emneord og samlinger, som importen oprettede, fjernes også, hvis intet andet bruger dem.
+- Artikler, du har ændret eller brugt efter importen, fx ved at tilføje kilder, dokumenter eller relaterede artikler, bevares. Importen markeres så som *Delvist fortrudt*.
+- Der tages en backup, før importen fortrydes. Artikelimporter gemmes i *Importhistorik* med ændringerne i den nye kolonne `aendringer_json` (skemaversion 21) og vises ikke længere blandt kildeimporterne.
+
+### Papirkurv i Artikelbanken
+- Ligger der slettede artikler, viser Artikelbanken knappen **Papirkurv (n)**. Her kan du gendanne en artikel, slette den permanent eller **Tømme papirkurven** med det samme. Der tages en backup først.
+- Gendannes en artikel, kommer dens links til cases, dokumenter og relaterede artikler også tilbage.
+- Slettes en artikel permanent, forsvinder dens dokumenter, relationer, emneord og placering i samlinger. Kildernes registrerede anvendelser bevares med artiklens adresse.
+
 ## 1.42.1 – 22. december 2026
 
 ### Rettelser i mulige dubletter

@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.41.0 · skemaversion 20
+Kildekartotek 1.43.0 · skemaversion 21
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -536,3 +536,8 @@ Relaterede artikler, fx tidligere artikler om samme sag eller en opfølgning. En
 | `note` | Reserveret til en kort note |
 
 Ved sammenfletning flyttes relationerne til den artikel, der beholdes. Dubletter og relationer mellem de to sammenflettede artikler fjernes. Når en artikel slettes, slettes dens relationer også.
+
+
+## Importhistorik: aendringer_json (skemaversion 21)
+
+Ved artikelimporter (`format` = `artikler`) gemmes de felter, importen ændrede på eksisterende artikler, som JSON: `[{ id, foer: {...}, efter: {...} }]`. Det bruges til at fortryde importen. Kun felter, der stadig har den importerede værdi, sættes tilbage.
