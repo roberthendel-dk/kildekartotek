@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.40.1 – 22. december 2026
+
+- I **Liste til e-mail** vælger du nu, hvilke artikler listen skal handle om: dem, du har på skærmen, de markerede artikler eller en bestemt samling eller begivenhed. Bagefter kan du sætte og fjerne flueben ved de enkelte artikler. *Vælg alle* og *Fravælg alle* gør det hurtigt.
+
 ## 1.40.0 – 22. december 2026
 
 ### Liste til e-mail

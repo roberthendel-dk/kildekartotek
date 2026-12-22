@@ -1156,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.40.0';
+KK.VERSION = '1.40.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10077,19 +10077,41 @@ KK.artikelUI = (() => {
     }).join(o.luft === 'ja' ? '\n\n' : '\n');
   }
   async function emailListe(liste, filtreret) {
-    if (!liste.length) { ui().toast('Der er ingen artikler i listen.'); return; }
-    const o = { dato: 'ja', medie: 'nej', url: 'ja', luft: 'ja', orden: 'nyest' };
-    const felt = h('textarea', { class: 'input', rows: 12, readOnly: true, 'aria-label': 'Færdig liste til e-mail', style: { fontFamily: 'inherit', fontSize: '13.5px', lineHeight: '1.45' } });
-    const opdater = () => { felt.value = emailListeTekst(liste, o); };
-    opdater();
+    const samlinger = A.samlinger().filter((x) => x.antal > 0);
+    const kilder = [['vist', `${filtreret ? 'Artiklerne i dit udvalg' : 'Alle artikler i listen'} (${liste.length})`]];
+    if (markeret.size) kilder.push(['markeret', `Markerede artikler (${markeret.size})`]);
+    for (const x of samlinger) kilder.push([`s:${x.samling.id}`, `${x.samling.type === 'begivenhed' ? 'Begivenhed' : 'Samling'}: ${x.samling.navn} (${x.antal})`]);
+    if (!liste.length && kilder.length === 1) { ui().toast('Der er ingen artikler i listen.'); return; }
+    const o = { kilde: markeret.size ? 'markeret' : 'vist', dato: 'ja', medie: 'nej', url: 'ja', luft: 'ja', orden: 'nyest' };
+    let grundlag = []; const fra = new Set(); // fravalgte artikel-id'er
+    const hentGrundlag = () => {
+      if (o.kilde === 'markeret') return liste.filter((a) => markeret.has(a.id)).concat([...markeret].map((id) => store.hent('Artikler', id)).filter((a) => a && !a.slettet && !liste.some((x) => x.id === a.id)));
+      if (o.kilde.startsWith('s:')) return A.samlingArtikler(o.kilde.slice(2)).map((x) => x.artikel);
+      return liste;
+    };
+    const felt = h('textarea', { class: 'input', rows: 9, readOnly: true, 'aria-label': 'Færdig liste til e-mail', style: { fontFamily: 'inherit', fontSize: '13.5px', lineHeight: '1.45' } });
+    const valgListe = h('div', { class: 'saml-vaelg', style: { maxHeight: '190px' } }); const antal = h('span', { class: 'muted small' });
+    const opdater = () => { const med = grundlag.filter((a) => !fra.has(a.id)); felt.value = emailListeTekst(med, o); antal.textContent = `${med.length} af ${grundlag.length} valgt`; };
+    const tegnValg = () => {
+      valgListe.replaceChildren(...grundlag.map((a) => h('label', { class: 'check saml-valg' }, h('input', { type: 'checkbox', checked: !fra.has(a.id), onchange: (e) => { if (e.target.checked) fra.delete(a.id); else fra.add(a.id); opdater(); } }),
+        h('span', null, h('span', { class: 'saml-t' }, a.titel || a.url || 'Uden titel'), h('span', { class: 'muted small' }, a.publiceringsdato ? ` · ${U.fmtDato(a.publiceringsdato)}` : '')))));
+      if (!grundlag.length) valgListe.append(h('div', { class: 'tom' }, 'Ingen artikler.'));
+    };
+    const skiftKilde = () => { grundlag = hentGrundlag(); fra.clear(); tegnValg(); opdater(); };
+    skiftKilde();
     const ef = { efter: opdater };
     const ordenSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Rækkefølge' }, [['nyest', 'Nyeste først'], ['aeldst', 'Ældste først']].map(([v, t]) => { const b = h('button', { type: 'button', class: o.orden === v ? 'on' : '', 'aria-pressed': String(o.orden === v), onclick: () => { o.orden = v; for (const x of b.parentNode.children) { const on = x === b; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', String(on)); } opdater(); } }, t); return b; }));
+    const alleKnap = (paa) => h('button', { type: 'button', class: 'linkknap small', onclick: () => { fra.clear(); if (!paa) for (const a of grundlag) fra.add(a.id); tegnValg(); opdater(); } }, paa ? 'Vælg alle' : 'Fravælg alle');
     const v = await ui().dialog({ titel: 'Liste til e-mail', bred: true, indhold: h('div', null,
-      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${tal(liste.length, 'artikel', 'artikler')} ${filtreret ? 'fra dit nuværende udvalg' : 'fra Artikelbanken'}. Dato og rubrik står på én linje og linket på den næste. Kopiér teksten, og sæt den ind i din e-mail.`),
-      h('div', { class: 'knaprk', style: { gap: '4px 14px', marginBottom: '10px' } }, kui().afkryds(o, 'dato', 'Dato', ef), kui().afkryds(o, 'medie', 'Medie', ef), kui().afkryds(o, 'url', 'Link på næste linje', ef), kui().afkryds(o, 'luft', 'Tom linje mellem artiklerne', ef), ordenSeg),
-      felt),
+      kui().felt('Hvilke artikler?', kui().sel(o, 'kilde', kilder, { id: 'em-kilde', efter: skiftKilde })),
+      h('div', { class: 'knaprk', style: { justifyContent: 'space-between', margin: '2px 0 4px' } }, antal, h('span', { class: 'knaprk', style: { gap: '12px' } }, alleKnap(true), alleKnap(false))),
+      valgListe,
+      h('div', { class: 'knaprk', style: { gap: '4px 14px', margin: '12px 0 10px' } }, kui().afkryds(o, 'dato', 'Dato', ef), kui().afkryds(o, 'medie', 'Medie', ef), kui().afkryds(o, 'url', 'Link på næste linje', ef), kui().afkryds(o, 'luft', 'Tom linje mellem artiklerne', ef), ordenSeg),
+      felt,
+      h('p', { class: 'hint', style: { marginTop: '6px' } }, 'Dato og rubrik står på én linje og linket på den næste. Kopiér teksten, og sæt den ind i din e-mail.')),
       knapper: [{ tekst: 'Luk', vaerdi: null, ghost: true }, { tekst: 'Kopiér liste', primaer: true, vaerdi: true }] });
-    if (v) ui().kopier(felt.value, `Listen med ${tal(liste.length, 'artikel', 'artikler')} er kopieret`);
+    const n = grundlag.filter((a) => !fra.has(a.id)).length;
+    if (v) { if (!n) { ui().toast('Ingen artikler er valgt.'); return; } ui().kopier(felt.value, `Listen med ${tal(n, 'artikel', 'artikler')} er kopieret`); }
   }
   /** Printvenlig artikelliste – gemmes som PDF via browserens udskrift. Udskriver den viste (filtrerede) liste. */
   async function printArtikler(liste, filtreret) {
