@@ -2296,6 +2296,24 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.relateredeArtikler(a.id).length, 0, 'Relationer slettes med artiklen');
   });
 
+  test('Dubletter: forskellige fornavne er ikke samme person, og "Ikke samme person" virker overalt', () => {
+    demoKartotek();
+    const K = KK.kilder; const FL = KK.flet;
+    const ny = (fornavn) => { const f = K.tomForm(); f.felter.fornavn = fornavn; f.felter.efternavn = 'Sørensen'; f.tilknytninger.push(K.nyTilknytning({ titel: 'Sagsbehandler', organisation_tekst: 'Testkommunen', primaer: 'ja' })); return store.hent('Kilder', K.gem(f)); };
+    const hanne = ny('Hanne'), per = ny('Per'), hanne2 = ny('H.');
+    const harPar = (x, y) => FL.par().some((p) => [p.a.id, p.b.id].sort().join() === [x.id, y.id].sort().join());
+    ok(!harPar(hanne, per), 'Hanne og Per Sørensen må ikke foreslås som dubletter');
+    ok(harPar(hanne, hanne2), 'Hanne og H. Sørensen kan være samme person');
+    FL.ignorer(hanne.id, hanne2.id);
+    ok(!harPar(hanne, hanne2), 'Afvist par forsvinder');
+    const f2 = K.tomForm(); f2.felter.fornavn = 'Hanne'; f2.felter.efternavn = 'Sørensen'; const hanne3 = store.hent('Kilder', K.gem(f2));
+    ok(KK.arbejde.muligeDubletPar().some((p) => [p.a.id, p.b.id].includes(hanne3.id)), 'Overblikket viser samme navn');
+    for (const p of KK.arbejde.muligeDubletPar().filter((p) => [p.a.id, p.b.id].includes(hanne3.id))) FL.ignorer(p.a.id, p.b.id);
+    ok(!KK.arbejde.muligeDubletPar().some((p) => [p.a.id, p.b.id].includes(hanne3.id)), 'Overblikket respekterer "Ikke samme person"');
+    const blandet = (l) => l.some((p) => (p.a.kildeart === 'funktion') !== (p.b.kildeart === 'funktion'));
+    ok(!blandet(FL.par()) && !blandet(KK.arbejde.muligeDubletPar()), 'En person og en funktion/organisation er aldrig dubletter');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.42.1 – 22. december 2026
+
+### Rettelser i mulige dubletter
+- Under *Datakvalitet* og i forsidemodulet *Mulige dubletter* har hvert par fået knappen **Ikke samme person**. Parret forsvinder så fra listerne og bliver ikke foreslået igen. Hidtil fandtes knappen kun på siden *Dubletter*.
+- Forsidemodulet tog ikke højde for par, der allerede var markeret som forskellige personer. Det gør det nu.
+- To kilder med samme efternavn, titel og organisation foreslås ikke længere som dubletter, når fornavnene er forskellige, fx Hanne og Per Sørensen. Et forbogstav (H.), et kaldenavn eller en lille stavefejl kan stadig give et forslag.
+- En person og en funktion eller organisation, fx et omstillingsnummer, foreslås aldrig som dubletter, heller ikke når de har samme telefonnummer.
+
 ## 1.42.0 – 22. december 2026
 
 ### Tonen er fjernet – historietypen er nok

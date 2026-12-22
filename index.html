@@ -1156,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.42.0';
+KK.VERSION = '1.42.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7170,7 +7170,9 @@ KK.arbejde = (() => {
       const liste = [...ider].filter((id) => { const k = store.hent('Kilder', id); return k && !k.slettet; }).sort();
       for (let i = 0; i < liste.length; i++) for (let j = i + 1; j < liste.length; j++) { const n = `${liste[i]}|${liste[j]}`; if (!par.has(n)) par.set(n, { a: store.hent('Kilder', liste[i]), b: store.hent('Kilder', liste[j]), grunde: [] }); if (!par.get(n).grunde.includes(grund)) par.get(n).grunde.push(grund); }
     }
-    return [...par.values()];
+    const ign = KK.flet ? KK.flet.ignorerede() : new Set(); // par, der er markeret som forskellige personer
+    const erFunk = (k) => k.kildeart === 'funktion'; // person og funktion med samme omstillingsnummer er ikke dubletter
+    return [...par.entries()].filter(([n, p]) => !ign.has(n) && erFunk(p.a) === erFunk(p.b)).map(([, p]) => p);
   }
   function senestAnvendte(n = 6) {
     const seneste = new Map();
@@ -8266,7 +8268,7 @@ KK.arbejdeUI = (() => {
         ...ef.slice(0, 3).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'efterlysninger'; aabneForslag.add(x.id); }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('megaphone')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.historie || x.beskrivelse), h('div', { class: 'sub' }, ['Efterlysning', x.deadline && `deadline ${U.fmtDato(x.deadline)}`].filter(Boolean).join(' · ')))))].concat(!nye.length && !ef.length ? [h('div', { class: 'tom' }, 'Indbakken er tom.')] : [])), seAlle('#/indbakke'))); }
     B.foedselsdage = () => { const l = K.rundeFoedselsdage(60); if (l.length || mod.size < 4) return (sek(`Runde fødselsdage (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, dato, alder, dage }) => kildeRaekke(kilde, `Fylder ${alder} ${dage === 0 ? 'i dag' : dage === 1 ? 'i morgen' : `${U.fmtDato(dato)} (om ${dage} dage)`} · ${kui().undertekst(kilde) || ''}`.replace(/ · $/, ''))) : h('div', { class: 'tom' }, 'Ingen runde fødselsdage de næste 60 dage. Skriv fuld fødselsdato på kilderne under Redigér → Diverse.')))); }
     B.verificering = () => { const l = A.kraeverVerificering(); if (l.length || mod.size < 4) return (sek(`Kontaktoplysninger der bør tjekkes (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, grund }) => kildeRaekke(kilde, grund)) : h('div', { class: 'tom' }, 'Ingen at tjekke.')))); }
-    B.dubletter = () => { const par = A.muligeDubletPar(); if (par.length || mod.size < 4) return (sek(`Mulige dubletter (${par.length})`, kort(par.length ? par.slice(0, 5).map(({ a, b, grunde }) => h('div', { class: 'use' }, h('div', { class: 'd' }, ic('users')), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 't' }, h('a', { href: hrefTil('kilder', a.id) }, M.visningsnavn(a)), ' og ', h('a', { href: hrefTil('kilder', b.id) }, M.visningsnavn(b))), h('div', { class: 'muted small' }, grunde.join(' · ')))))
+    B.dubletter = () => { const par = A.muligeDubletPar(); if (par.length || mod.size < 4) return (sek(`Mulige dubletter (${par.length})`, kort(par.length ? par.slice(0, 5).map(({ a, b, grunde }) => h('div', { class: 'use' }, h('div', { class: 'd' }, ic('users')), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 't' }, h('a', { href: hrefTil('kilder', a.id) }, M.visningsnavn(a)), ' og ', h('a', { href: hrefTil('kilder', b.id) }, M.visningsnavn(b))), h('div', { class: 'muted small' }, grunde.join(' · ')), h('button', { class: 'btn ghost sm', style: { marginTop: '4px', marginLeft: '-8px' }, title: 'Fjern fra listen over mulige dubletter', onclick: () => { KK.flet.ignorer(a.id, b.id); ui().toast('Markeret som forskellige personer'); } }, 'Ikke samme person'))))
       : h('div', { class: 'tom' }, 'Ingen mulige dubletter fundet.')), par.length > 0 && seAlle('#/dubletter', 'Gennemgå'))); }
     const orden = ordenModuler().filter((m) => mod.has(m) && B[m]);
     const lav = () => orden.map((m) => B[m]()).filter(Boolean);
@@ -9090,6 +9092,15 @@ KK.flet = (() => {
   function ignorerede() { try { return new Set(JSON.parse(store.hentKV('Indstillinger', NOEGLE) || '[]')); } catch { return new Set(); } }
   function ignorer(a, b) { const s = ignorerede(); s.add(parNoegle(a, b)); store.saetKV('Indstillinger', NOEGLE, JSON.stringify([...s]), 'Kildepar, der er markeret som ikke-dubletter'); }
 
+  /** To forskellige fornavne (fx Hanne og Per) er ikke samme person. Tomt fornavn, forbogstav eller kaldenavn kan godt være det. */
+  function fornavneForenelige(a, b) {
+    const f = (k) => U.normaliser(k.fornavn || '').replace(/\./g, '').trim(); const x = f(a), y = f(b);
+    if (!x || !y || x === y) return true;
+    if (x.length <= 2 || y.length <= 2) return x[0] === y[0]; // forbogstav
+    const kald = (k) => U.normaliser(k.kaldenavn || '');
+    if ((kald(a) && kald(a) === y) || (kald(b) && kald(b) === x)) return true;
+    return x.startsWith(y) || y.startsWith(x) || KK.soeg.afstand(x, y) <= 1; // fx Kim/Kimmie, Mette/Mete
+  }
   /** Mulige dubletpar med begrundelser. Sammenfletning sker aldrig automatisk. */
   function par() {
     const kilder = store.raekker('Kilder');
@@ -9114,10 +9125,11 @@ KK.flet = (() => {
     for (const l of pOrg.values()) if (l.length < 200) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = fuld(l[i]); const b = fuld(l[j]);
       if (a.length >= 6 && b.length >= 6 && a !== b && KK.soeg.afstand(a, b) <= 2) add(l[i].id, l[j].id, 'Lignende navn i samme organisation');
-      else if (U.normaliser(l[i].efternavn) && U.normaliser(l[i].efternavn) === U.normaliser(l[j].efternavn) && U.normaliser(K.primaer(l[i].id).titel) && U.normaliser(K.primaer(l[i].id).titel) === U.normaliser(K.primaer(l[j].id).titel)) add(l[i].id, l[j].id, 'Samme efternavn, titel og organisation');
+      else if (fornavneForenelige(l[i], l[j]) && U.normaliser(l[i].efternavn) && U.normaliser(l[i].efternavn) === U.normaliser(l[j].efternavn) && U.normaliser(K.primaer(l[i].id).titel) && U.normaliser(K.primaer(l[i].id).titel) === U.normaliser(K.primaer(l[j].id).titel)) add(l[i].id, l[j].id, 'Samme efternavn, titel og organisation');
     }
     const ign = ignorerede();
-    return [...res.entries()].filter(([n, p]) => !ign.has(n) && p.a && p.b && !p.a.slettet && !p.b.slettet)
+    const erFunk = (k) => k.kildeart === 'funktion'; // en person og en funktion/organisation (fx et omstillingsnummer) er aldrig samme person
+    return [...res.entries()].filter(([n, p]) => !ign.has(n) && p.a && p.b && !p.a.slettet && !p.b.slettet && erFunk(p.a) === erFunk(p.b))
       .map(([, p]) => p)
       .sort((x, y) => y.styrke - x.styrke || M.visningsnavn(x.a).localeCompare(M.visningsnavn(y.a), 'da'));
   }
@@ -9191,7 +9203,7 @@ KK.flet = (() => {
     });
     return flyttet;
   }
-  return { par, ignorer, ignorerede, FELTER, sammenlign, flet };
+  return { par, ignorer, ignorerede, fornavneForenelige, FELTER, sammenlign, flet };
 })();
 
 /* ── KK.udvekslingUI: importguide, eksport og dubletter (fase 5) ── */
@@ -9895,7 +9907,7 @@ KK.fase6UI = (() => {
     const kontaktRad = (c, ...knapper) => { const k = kildeAf(c); return k && h('div', { class: 'kv-rad' }, kildeLink(k, `${ui().kontaktEtiket(c)}: ${c.vaerdi}${c.verificeret_dato ? ` · verificeret ${U.fmtDato(c.verificeret_dato)}` : ''}${c.status && c.status !== 'aktiv' ? ` · ${{ foraeldet: 'muligvis forældet', ugyldig: 'ugyldig', ukendt: 'ukendt' }[c.status]}` : ''}`), handl(...knapper)); };
     const synligeUverif = L.uverificeret.slice(0, 50).map((c) => c.id);
     return h('div', { class: 'card', style: { overflow: 'hidden' } },
-      blok('dub', 'Mulige dubletter', L.dubletter, 'Kilder, der kan være samme person', (p) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, `${M.visningsnavn(p.a)} og ${M.visningsnavn(p.b)}`), h('div', { class: 'sub' }, p.grunde.join(' · '))), handl(knap('Sammenflet …', () => KK.udvekslingUI.fletPanel(p.a.id, p.b.id))))),
+      blok('dub', 'Mulige dubletter', L.dubletter, 'Kilder, der kan være samme person', (p) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, `${M.visningsnavn(p.a)} og ${M.visningsnavn(p.b)}`), h('div', { class: 'sub' }, p.grunde.join(' · '))), handl(knap('Sammenflet …', () => KK.udvekslingUI.fletPanel(p.a.id, p.b.id)), knap('Ikke samme person', () => KK.flet.ignorer(p.a.id, p.b.id), { toast: 'Markeret som forskellige personer' })))),
       blok('mangler', 'Mangler kontaktoplysninger', L.manglerKontakt, 'Aktive kilder uden telefon og e-mail', (k) => h('div', { class: 'kv-rad' }, kildeLink(k), handl(knap('Tilføj', () => kui().redigerKilde(k.id, 'kontakt'))))),
       blok('uverif', 'Ikke verificerede kontaktoplysninger', L.uverificeret, 'Numre og e-mails uden verificeringsdato', (c) => kontaktRad(c, knap('Verificeret', () => KV.markerVerificeret([c.id]), { toast: 'Markeret som verificeret' }), knap('Forældet', () => KV.markerForaeldet(c.id), { toast: 'Markeret som muligvis forældet' })),
         h('div', { class: 'kv-rad', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn sm', onclick: async () => { if (await ui().bekraeft('Markér som verificeret?', `De ${synligeUverif.length} viste kontaktoplysninger markeres som verificeret i dag. Gør det kun, hvis du har kontrolleret dem.`, { ja: 'Markér verificeret' })) { KV.markerVerificeret(synligeUverif); ui().toast(`${synligeUverif.length} markeret som verificeret`); } } }, `Markér de ${synligeUverif.length} viste som verificeret …`))),
