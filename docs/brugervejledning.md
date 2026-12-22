@@ -55,6 +55,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.
 
+**Flere medier.** Har en artikel været i flere søstermedier, så tilføj dem i kortet *Medier* på artiklens side.
+
 **Relaterede artikler.** Tryk på **+** i kortet *Relaterede artikler* på artiklens side, og vælg artikler fra Artikelbanken eller indsæt et link.
 
 **Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den.

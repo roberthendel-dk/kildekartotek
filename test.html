@@ -2364,6 +2364,22 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(anv2 && !anv2.artikel_id && anv2.artikel_url !== undefined, 'Anvendelsen bevares uden artikel-id');
   });
 
+  test('En artikel kan have flere medier', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    store.aendr('Artikler', a.id, { medie: 'Sjællandske; Dagbladet Ringsted; sjællandske' });
+    eq(A.medieListe(store.hent('Artikler', a.id)), ['Sjællandske', 'Dagbladet Ringsted'], 'Dubletter fjernes');
+    eq(A.medieTekst(store.hent('Artikler', a.id)), 'Sjællandske, Dagbladet Ringsted');
+    ok(A.brugteMedier().includes('Dagbladet Ringsted'), 'Hvert medie står for sig i filteret');
+    ok(A.artikelOversigt({ medie: 'Dagbladet Ringsted' }).some((x) => x.id === a.id), 'Filter på det andet medie');
+    store.aendr('Artikler', b.id, { medie: 'Sjællandske' });
+    A.masseRetArtikler([a.id, b.id], { medie: 'Nordvestnyt' });
+    eq(store.hent('Artikler', b.id).medie, 'Sjællandske; Nordvestnyt', 'Masseredigering tilføjer mediet');
+    A.gemArtikel(b.id, { ...store.hent('Artikler', b.id), medie: 'Sjællandske, Nordvestnyt, Folketidende' });
+    eq(store.hent('Artikler', b.id).medie, 'Sjællandske; Nordvestnyt; Folketidende', 'Komma i dialogen bliver til flere medier');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

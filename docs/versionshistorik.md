@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.45.0 – 23. december 2026
+
+### Flere medier på samme artikel
+- En artikel kan nu have flere medier, fx når den har været bragt i flere søstermedier. Artiklens side har fået kortet **Medier**, hvor du tilføjer medier (flere ad gangen med komma) og fjerner dem med krydset. Klik på et medie for at se alle artikler i det.
+- Feltet *Medie* under *Redigér* tager også flere medier, adskilt af komma eller semikolon.
+- Medie-filteret i Artikelbanken finder artiklen under hvert af dens medier. I lister, print og e-mail-lister står medierne adskilt af komma.
+- I masseredigering **tilføjer** *Tilføj medie* nu mediet til de markerede artikler i stedet for at erstatte det, de har.
+- Medierne gemmes i den eksisterende kolonne `medie`, adskilt af semikolon, så skemaet er uændret.
+
 ## 1.44.0 – 23. december 2026
 
 ### Fælles papirkurv i menuen
