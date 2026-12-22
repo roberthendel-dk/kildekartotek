@@ -1157,7 +1157,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.43.0';
+KK.VERSION = '1.44.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3168,9 +3168,9 @@ KK.ui = (() => {
     ['Mit arbejde', [['star', 'Favoritter', 'favoritter', () => store.raekker('Favoritter').filter((f) => f.bruger_id === store.brugerId).length], ['folder', 'Samlinger', 'samlinger', () => store.raekker('Samlinger').length],
       ['calcheck', 'Opfølgninger', 'opfoelgninger', () => store.raekker('Opfølgninger').filter((o) => o.status !== 'afsluttet' && o.dato <= U.datoISO()).length || null],
       ['inbox', 'Indbakke', 'indbakke', () => store.raekker('Indbakke').filter((x) => x.status === 'ny').length || null], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik']]],
-    ['System', [['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['sliders', 'Indstillinger', 'indstillinger']]],
+    ['System', [['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['trash', 'Papirkurv', 'papirkurv', () => KK.papirkurvUI.antal() || null], ['sliders', 'Indstillinger', 'indstillinger']]],
   ];
-  const TITLER = { overblik: 'Overblik', kilder: 'Kilder', organisationer: 'Organisationer', cases: 'Casebank', artikler: 'Artikelbank', netvaerk: 'Netværk', opfoelgninger: 'Opfølgninger', indbakke: 'Indbakke', historik: 'Historik', statistik: 'Statistik', import: 'Import', eksport: 'Eksport', dubletter: 'Dubletter', favoritter: 'Favoritter', samlinger: 'Samlinger', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
+  const TITLER = { papirkurv: 'Papirkurv', overblik: 'Overblik', kilder: 'Kilder', organisationer: 'Organisationer', cases: 'Casebank', artikler: 'Artikelbank', netvaerk: 'Netværk', opfoelgninger: 'Opfølgninger', indbakke: 'Indbakke', historik: 'Historik', statistik: 'Statistik', import: 'Import', eksport: 'Eksport', dubletter: 'Dubletter', favoritter: 'Favoritter', samlinger: 'Samlinger', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
   function gaaTil(side, id = null) { const ny = id ? `#/${side}/${encodeURIComponent(id)}` : `#/${side}`; if (location.hash !== ny) location.hash = ny; else { laesRute(); render(); } }
   function laesRute() {
     const dele = location.hash.replace(/^#\/?/, '').split('/');
@@ -3230,7 +3230,7 @@ KK.ui = (() => {
     renderSidebar(); renderTopbar(); renderBundmenu();
     const ind = $('#indhold');
     const AU = KK.arbejdeUI;
-    const side = { overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
+    const side = { overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, papirkurv: () => KK.papirkurvUI.side(), indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
     ind.replaceChildren(side());
     document.title = `${TITLER[rute.side]} – Kildekartotek`;
     document.querySelectorAll('[data-rul]').forEach((el) => { if (rul[el.dataset.rul] != null) el.scrollTop = rul[el.dataset.rul]; });
@@ -3394,7 +3394,7 @@ KK.ui = (() => {
   }
   function sideMere() {
     return h('div', { class: 'side' }, h('div', { class: 'card', style: { overflow: 'hidden' } },
-      [['dashboard', 'Overblik', 'overblik'], ['calcheck', 'Opfølgninger', 'opfoelgninger'], ['inbox', 'Indbakke', 'indbakke'], ['building', 'Organisationer', 'organisationer'], ['file', 'Artikelbank', 'artikler'], ['network', 'Netværk', 'netvaerk'], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik'], ['folder', 'Samlinger', 'samlinger'], ['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
+      [['dashboard', 'Overblik', 'overblik'], ['calcheck', 'Opfølgninger', 'opfoelgninger'], ['inbox', 'Indbakke', 'indbakke'], ['building', 'Organisationer', 'organisationer'], ['file', 'Artikelbank', 'artikler'], ['network', 'Netværk', 'netvaerk'], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik'], ['folder', 'Samlinger', 'samlinger'], ['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['trash', 'Papirkurv', 'papirkurv'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
       h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '20px' } }, `Kildekartotek · Udviklet af RH · ${KK.VERSION}`));
   }
 
@@ -5032,7 +5032,7 @@ KK.kildeUI = (() => {
     const gemteKnap = h('button', { class: 'icon-btn', title: 'Gemte søgninger', 'aria-label': 'Gemte søgninger', 'aria-haspopup': 'menu', onclick: (e) => KK.soegUI.gemteMenu(e.currentTarget, { tekst: filter.trim(), filtre, sortering }, (g) => { filter = g.tekst; filtre = g.filtre; if (g.sortering && SORT[g.sortering]) sortering = g.sortering; graense = 200; ui().render(); ui().toast(`Gemt søgning: ${g.navn}`); }) }, ic('bookmark'));
     const etiketter = KK.soegUI.filterEtiketter(filtre, () => ui().render());
     const papirAntal = store.raekker('Kilder', { medSlettede: true }).filter((k) => k.slettet).length;
-    const visVaelger = !favSide && h('select', { class: 'select sm', 'aria-label': 'Vis', onchange: (e) => { visning = e.target.value; markeret.clear(); graense = 200; ui().gaaTil('kilder'); } },
+    const visVaelger = !favSide && h('select', { class: 'select sm', 'aria-label': 'Vis', onchange: (e) => { if (e.target.value === 'papirkurv') { ui().gaaTil('papirkurv'); return; } visning = e.target.value; markeret.clear(); graense = 200; ui().gaaTil('kilder'); } },
       [['aktive', 'Aktive'], ['arkiverede', 'Arkiverede'], ...(store.raekker('Kilder').some((k) => k.engangskilde === 'ja') || visning === 'engang' ? [['engang', `Engangskilder (${store.raekker('Kilder').filter((k) => k.engangskilde === 'ja' && k.status !== 'arkiveret').length})`]] : []), ['papirkurv', `Papirkurv${papirAntal ? ` (${papirAntal})` : ''}`]].map(([v, t]) => h('option', { value: v, selected: v === visning }, t)));
     U.fyld(panel,
       h('div', { class: 'list-head' },
@@ -10178,7 +10178,7 @@ KK.artikelUI = (() => {
     const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
-        h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('button', { class: 'btn ghost sm', onclick: () => { visning = 'papirkurv'; ui().render(); } }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
+        h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('a', { class: 'btn ghost sm', href: '#/papirkurv' }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
       visningsvalg(),
       dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
@@ -11102,6 +11102,66 @@ KK.telefonbog = (() => {
   }
 
   return { kort, udgiv, opsaet, spaer, profil, indstilling, opsat, nyAdgangskode, afledNoegle, krypter, hmacHex, _status: () => status };
+})();
+/* ── KK.papirkurvUI: fælles papirkurv for kilder og artikler (1.44) ── */
+KK.papirkurvUI = (() => {
+  const U = KK.util; const h = U.h; const store = KK.store; const M = KK.model;
+  const K = () => KK.kilder; const A = () => KK.arbejde; const ui = () => KK.ui;
+  const ic = KK.ikon;
+  const tal = (n, e, f) => `${n.toLocaleString('da-DK')} ${n === 1 ? e : f}`;
+  let fane = 'alle';
+  const slettedeKilder = () => store.raekker('Kilder', { medSlettede: true }).filter((k) => k.slettet).sort((a, b) => String(b.slettet).localeCompare(String(a.slettet)));
+  const antal = () => slettedeKilder().length + A().artiklerIPapirkurv().length;
+
+  async function sletKilder(ider, titel) {
+    if (!ider.length) return;
+    if (!(await ui().bekraeft(titel, `${tal(ider.length, 'kilde', 'kilder')} og alle tilhørende oplysninger slettes permanent. Det kan ikke fortrydes, men der tages en backup først.`, { ja: 'Slet permanent', fare: true }))) return false;
+    await KK.backup.tag('foer-toemning-af-papirkurv'); K().sletPermanent(ider); return true;
+  }
+  async function sletArtikler(ider, titel) {
+    if (!ider.length) return;
+    if (!(await ui().bekraeft(titel, `${tal(ider.length, 'artikel', 'artikler')} slettes permanent. Det kan ikke fortrydes, men der tages en backup først. Kildernes registrerede anvendelser bevares.`, { ja: 'Slet permanent', fare: true }))) return false;
+    await KK.backup.tag('foer-toemning-af-papirkurv'); A().sletArtiklerPermanent(ider); return true;
+  }
+  async function toemAlt(kilder, artikler) {
+    const dele = [kilder.length && tal(kilder.length, 'kilde', 'kilder'), artikler.length && tal(artikler.length, 'artikel', 'artikler')].filter(Boolean).join(' og ');
+    if (!(await ui().bekraeft('Tøm papirkurven?', `${dele} slettes permanent. Det kan ikke fortrydes, men der tages en backup først. Kildernes registrerede anvendelser i artikler bevares.`, { ja: 'Tøm papirkurven', fare: true }))) return;
+    try {
+      await KK.backup.tag('foer-toemning-af-papirkurv');
+      store.batch(() => { if (kilder.length) K().sletPermanent(kilder.map((k) => k.id)); if (artikler.length) A().sletArtiklerPermanent(artikler.map((a) => a.id)); });
+      ui().toast('Papirkurven er tømt');
+    } catch (e) { ui().fejlDialog(e); }
+  }
+
+  function side() {
+    const kilder = slettedeKilder(); const artikler = A().artiklerIPapirkurv();
+    const frist = Number(store.hentKV('Indstillinger', 'papirkurv_slettefrist_dage') || 30);
+    const raekke = ({ ikon, titel, sub, href, gendan, slet }) => h('div', { class: 'lrow', style: { alignItems: 'center' } },
+      h('div', { class: 'ic-rund', 'aria-hidden': 'true' }, ic(ikon)),
+      h('div', { class: 'who' }, href ? h('a', { class: 'name', href, style: { color: 'inherit', whiteSpace: 'normal', overflowWrap: 'anywhere' } }, titel) : h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, titel), h('div', { class: 'sub', style: { whiteSpace: 'normal' } }, sub)),
+      h('div', { class: 'knaprk', style: { gap: '4px', flexWrap: 'nowrap' } },
+        h('button', { class: 'btn ghost sm', onclick: () => { try { gendan(); } catch (e) { ui().fejlDialog(e); } } }, 'Gendan'),
+        h('button', { class: 'icon-btn', 'aria-label': `Slet ${titel} permanent`, title: 'Slet permanent', onclick: async () => { try { if (await slet()) ui().toast('Slettet permanent'); } catch (e) { ui().fejlDialog(e); } } }, ic('trash'))));
+    const sek = (titel, liste, tom, toem) => h('section', { class: 'sek', 'aria-label': titel },
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } }, h('h2', null, `${titel} (${liste.length})`), liste.length > 1 && h('button', { class: 'btn ghost sm', onclick: toem }, ic('trash'), `Slet alle ${titel.toLowerCase()}`)),
+      liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, liste) : h('div', { class: 'card tom' }, tom));
+    const kildeRk = kilder.map((k) => raekke({ ikon: k.kildeart === 'funktion' ? 'building' : 'user', titel: M.visningsnavn(k), href: `#/kilder/${encodeURIComponent(k.id)}`,
+      sub: [k.engangskilde === 'ja' && 'Engangskilde', `slettet ${U.fmtDato(String(k.slettet).slice(0, 10))}`].filter(Boolean).join(' · '),
+      gendan: () => { K().gendan([k.id]); ui().toast(`${M.visningsnavn(k)} er gendannet`); }, slet: () => sletKilder([k.id], 'Slet kilden permanent?') }));
+    const artRk = artikler.map((a) => raekke({ ikon: 'file', titel: a.titel || a.url || 'Uden titel',
+      sub: [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), `slettet ${U.fmtDato(String(a.slettet).slice(0, 10))}`].filter(Boolean).join(' · '),
+      gendan: () => { A().gendanArtikel(a.id); ui().toast('Artiklen er gendannet'); }, slet: () => sletArtikler([a.id], 'Slet artiklen permanent?') }));
+    const visK = fane === 'alle' || fane === 'kilder'; const visA = fane === 'alle' || fane === 'artikler';
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Papirkurv'), h('p', { class: 'lead' }, `Slettede kilder og artikler. Du kan gendanne dem eller slette dem permanent med det samme. Kilder slettes automatisk efter ${frist} dage.`)),
+        (kilder.length || artikler.length) > 0 && h('div', { class: 'knaprk' }, h('button', { class: 'btn sm fare', onclick: () => toemAlt(kilder, artikler) }, ic('trash'), 'Tøm papirkurven'))),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis', style: { marginBottom: '4px', flexWrap: 'wrap' } },
+        [['alle', `Alle (${kilder.length + artikler.length})`], ['kilder', `Kilder (${kilder.length})`], ['artikler', `Artikler (${artikler.length})`]].map(([v, t]) => h('button', { class: fane === v ? 'on' : '', 'aria-pressed': String(fane === v), onclick: () => { fane = v; ui().render(); } }, t))),
+      visK && sek('Kilder', kildeRk, 'Ingen kilder i papirkurven.', async () => { try { if (await sletKilder(kilder.map((k) => k.id), 'Slet alle kilder i papirkurven?')) ui().toast('Kilderne er slettet permanent'); } catch (e) { ui().fejlDialog(e); } }),
+      visA && sek('Artikler', artRk, 'Ingen artikler i papirkurven.', async () => { try { if (await sletArtikler(artikler.map((a) => a.id), 'Slet alle artikler i papirkurven?')) ui().toast('Artiklerne er slettet permanent'); } catch (e) { ui().fejlDialog(e); } }),
+      h('p', { class: 'hint', style: { marginTop: '14px' } }, ic('shield'), ' Der tages altid en backup, før noget slettes permanent. Slettefristen ændres under Indstillinger.'));
+  }
+  return { side, antal };
 })();
 </script>
 </body>

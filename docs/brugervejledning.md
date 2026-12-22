@@ -49,7 +49,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Fortryd en import af artikler.** Tryk på *Fortryd* i beskeden lige efter importen, eller find importen under *Tidligere artikelimporter* i vinduet *Importér artikler*.
 
-**Papirkurv for artikler.** Slettede artikler ligger under **Papirkurv** i Artikelbanken. Her kan de gendannes eller slettes permanent.
+**Papirkurv.** Slettede kilder og artikler ligger under **Papirkurv** i menuen. Her kan de gendannes eller slettes permanent, enkeltvis eller alle på én gang.
 
 **Liste til e-mail.** Filtrér Artikelbanken, tryk på **Liste til e-mail**, og kopiér listen. Dato og rubrik står på én linje og linket på den næste.
 

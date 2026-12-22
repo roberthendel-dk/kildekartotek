@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.44.0 – 23. december 2026
+
+### Fælles papirkurv i menuen
+- **Papirkurv** ligger nu i venstremenuen under System, og på mobil under *Mere*. Tallet viser, hvor meget der ligger i den. Siden viser både slettede kilder og slettede artikler, og du kan vælge *Alle*, *Kilder* eller *Artikler*.
+- Hver kilde og artikel kan gendannes eller slettes permanent. **Tøm papirkurven** sletter alt med det samme, og *Slet alle kilder* og *Slet alle artikler* tømmer én del ad gangen. Der tages altid en backup først.
+- Valget *Papirkurv* i kildelisten og knappen *Papirkurv* i Artikelbanken fører nu til den fælles side.
+
 ## 1.43.0 – 23. december 2026
 
 ### Fortryd en artikelimport
