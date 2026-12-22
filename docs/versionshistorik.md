@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.42.0 – 22. december 2026
+
+### Tonen er fjernet – historietypen er nok
+- Tonen (positiv, neutral, negativ) er fjernet fra artiklens side, fra *Redigér*, fra masseredigering, fra filteret og fra statistikken. Kortet på artiklens side hedder nu bare **Historietype**.
+- Filteret i Artikelbanken hedder **Alle historietyper** og har fået valget *Uden historietype*, så du kan finde de artikler, der mangler en type.
+- Masseredigeringen har fået knappen **Historietype**, som tilføjer en type til alle markerede artikler.
+- Toner, du allerede har sat, bliver liggende i kolonnen `tone` i Excel-filen. De bliver bare ikke vist længere.
+
 ## 1.41.0 – 22. december 2026
 
 ### Relaterede artikler

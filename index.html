@@ -1156,7 +1156,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.41.0';
+KK.VERSION = '1.42.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7574,7 +7574,6 @@ KK.arbejdeUI = (() => {
       h('div', { class: 'row' }, felt('Medie', medieInp), felt('Publiceret', datoInp)),
       medNote && felt('Note', inp(o, 'note', { placeholder: 'Fx Opfølgning, Første artikel' })),
       medDetaljer && felt('Stofområde', h('select', { class: 'select', 'aria-label': 'Stofområde', onchange: (e) => { o.stofomraade_id = e.target.value; } }, [h('option', { value: '' }, 'Intet'), ...store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((s) => h('option', { value: s.id, selected: o.stofomraade_id === s.id }, s.navn))])),
-      medDetaljer && h('div', { class: 'row' }, felt('Tone', sel(o, 'tone', [['', 'Ikke angivet'], ...A.TONER]))),
       medDetaljer && h('div', { class: 'field' }, h('span', { class: 'label', id: 'ht-lbl' }, 'Historietyper'), h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-labelledby': 'ht-lbl' }, A.HISTORIETYPER.map(([v, t]) => { const b = h('button', { type: 'button', class: 'chip' + (A.historietypeListe(o.historietype).includes(v) ? ' active' : ''), 'aria-pressed': String(A.historietypeListe(o.historietype).includes(v)),
           onclick: () => { const ht = A.historietypeListe(o.historietype); const paa = ht.includes(v); o.historietype = (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';'); b.classList.toggle('active', !paa); b.setAttribute('aria-pressed', String(!paa)); } }, t); return b; }))),
       medDetaljer && h('div', { class: 'row' }, felt('Sted', inp(o, 'sted', { placeholder: 'Fx Fensmark, Karrebæksminde' })), felt('Kommune', inp(o, 'kommune', { list: 'dl-art-kommuner', placeholder: 'Fx Næstved' }))),
@@ -9838,16 +9837,9 @@ KK.fase6UI = (() => {
       h('div', { class: 'tk-forklaring', 'aria-hidden': 'true' }, toner.map(([v, n]) => h('span', null, h('span', { class: `tk-prik tk-${v}` }), n))),
       rk.length ? h('div', { role: 'list' }, rk.slice(0, maks).map(raekke), rk.length > maks && h('details', null, h('summary', { class: 'small muted' }, `${rk.length - maks} flere`), rk.slice(maks).map(raekke))) : h('div', { class: 'tom' }, 'Ingen data.'));
   }
-  /** Tone- og historietypekort til artikler, samlinger og statistiksiden. Vises kun, når mindst én artikel har en tone eller historietype. */
-  function toneKort(s, { medGeografi = true } = {}) {
-    if (!s.harTone && !s.historietyper?.length) return [];
-    return [
-      s.harTone && bjaelker('Artiklernes tone', s.tone, { enhed: 'artikler', ental: 'artikel' }),
-      s.historietyper.length > 0 && bjaelker('Historietyper', s.historietyper, { enhed: 'artikler', ental: 'artikel' }),
-      s.harTone && toneKryds('Tone fordelt på kildetype', s.toneKildetyper),
-      s.harTone && toneKryds('Tone fordelt på køn', s.toneKoen),
-      s.harTone && medGeografi && toneKryds('Tone fordelt på geografi', s.toneGeografi, { enhed: 'artikler', ental: 'artikel' }),
-    ].filter(Boolean);
+  /** Historietypekort til artikler, samlinger og statistiksiden. */
+  function toneKort(s) { // tonen er fjernet fra brugerfladen (1.42); kun historietyperne vises
+    return s.historietyper?.length ? [bjaelker('Historietyper', s.historietyper, { enhed: 'artikler', ental: 'artikel' })] : [];
   }
   function sideStatistik() {
     const s = ST.beregn(filt);
@@ -10106,7 +10098,7 @@ KK.artikelUI = (() => {
           h('input', { class: 'input', type: 'date', value: filt.tilEgen, 'aria-label': 'Til dato', onchange: (e) => { filt.tilEgen = e.target.value; ui().render(); } })),
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
         stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
-        vaelg('vinkel', [['', 'Alle toner og typer'], ...A.TONER.map(([v, t]) => [`tone:${v}`, `Tone: ${t}`]), ['tone:', 'Tone: ikke angivet'], ...A.HISTORIETYPER.map(([v, t]) => [`type:${v}`, t])], 'Tone og historietype'),
+        vaelg('vinkel', [['', 'Alle historietyper'], ...A.HISTORIETYPER.map(([v, t]) => [`type:${v}`, t]), ['type:', 'Uden historietype']], 'Historietype'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
         geoKnap(),
         h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér')),
@@ -10245,7 +10237,7 @@ KK.artikelUI = (() => {
       !alleValgt && liste.length > 0 && h('button', { class: 'btn ghost sm', onclick: () => { for (const a of liste) markeret.add(a.id); ui().render(); } }, `Vælg alle ${liste.length}`),
       knap('Ret felter …', () => retArtiklerDialog(ider)),
       stof.length > 0 && knap('Stofområde', (e) => ui().flydendeMenu(e.currentTarget, [...stof.map((s) => ({ tekst: s.navn, handling: () => kør(() => A.masseRetArtikler(ider, { stofomraade_id: s.id }), (r) => `Stofområdet ${s.navn} er sat på ${tal(r, 'artikel', 'artikler')}`) })), { tekst: 'Intet stofområde', handling: () => kør(() => A.masseRetArtikler(ider, { stofomraade_id: '' }), (r) => `Stofområdet er fjernet fra ${tal(r, 'artikel', 'artikler')}`) }]), true),
-      knap('Tone', (e) => ui().flydendeMenu(e.currentTarget, [...A.TONER.map(([v, t]) => ({ tekst: t, handling: () => kør(() => A.masseRetArtikler(ider, { tone: v }), (r) => `Tonen ${t.toLowerCase()} er sat på ${tal(r, 'artikel', 'artikler')}`) })), { tekst: 'Ikke angivet', handling: () => kør(() => A.masseRetArtikler(ider, { tone: '' }), (r) => `Tonen er fjernet fra ${tal(r, 'artikel', 'artikler')}`) }]), true),
+      knap('Historietype', (e) => ui().flydendeMenu(e.currentTarget, A.HISTORIETYPER.map(([v, t]) => ({ tekst: t, handling: () => kør(() => A.masseRetArtikler(ider, { historietype: v }), (r) => `${t} er tilføjet til ${tal(r, 'artikel', 'artikler')}`) }))), true),
       knap('Emneord', async () => { const o = { navn: '' }; const v = await ui().dialog({ titel: `Tilføj emneord til ${tal(n, 'artikel', 'artikler')}`, indhold: h('div', null, kui().felt('Emneord', h('span', null, kui().inp(o, 'navn', { list: 'dl-am-emne', label: 'Emneord', placeholder: 'Fx skolelukning' }), h('datalist', { id: 'dl-am-emne' }, store.raekker('Emneord').filter((x) => !x.sammenflettet_til_id).map((x) => h('option', { value: x.navn }))))), h('div', { class: 'hint' }, 'Flere ad gangen: adskil med komma.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] }); if (v && o.navn.trim()) kør(() => A.tilfoejArtikelEmneord(ider, o.navn), (r) => `${tal(r, 'emneord er', 'emneord er')} tilføjet`); }),
       knap('Læg i samling', (e) => ui().flydendeMenu(e.currentTarget, [...A.samlinger().map((x) => ({ tekst: x.samling.navn, handling: () => kør(() => A.foejTilSamling(x.samling.id, ider), (r) => `${tal(r, 'artikel', 'artikler')} er lagt i "${x.samling.navn}"`) })), { tekst: 'Ny samling …', handling: async () => { const s = await samlingDialog(); if (s) kør(() => A.foejTilSamling(s.id, ider), (r) => `${tal(r, 'artikel', 'artikler')} er lagt i "${s.navn}"`); } }]), true),
       h('button', { class: 'btn ghost sm fare', disabled: !n || null, onclick: async () => { if (await ui().bekraeft(`Læg ${tal(n, 'artikel', 'artikler')} i papirkurven?`, 'Kildernes registrerede anvendelser bevares. Artiklerne kan gendannes fra deres egen side.', { ja: 'Læg i papirkurven', fare: true })) kør(() => { for (const id of ider) A.sletArtikel(id); markeret.clear(); return n; }, `${tal(n, 'artikel', 'artikler')} er lagt i papirkurven`); } }, 'Papirkurv'),
@@ -10257,13 +10249,12 @@ KK.artikelUI = (() => {
     const gv = A.geoValgmuligheder();
     const steder = [...new Set([...gv.kommuner, ...gv.lande].flatMap((o) => o.steder.map((s) => s.navn)).concat(gv.steder.map((s) => s.navn)))].sort((a, b) => a.localeCompare(b, 'da'));
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
-    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', tone: '', historietype: A.HISTORIETYPER[0][0] };
+    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', historietype: A.HISTORIETYPER[0][0] };
     const FELTER = [
       ['sted', 'Sted', () => h('span', null, kui().inp(o, 'sted', { list: 'dl-am-sted', label: 'Sted', placeholder: 'Fx Fensmark' }), h('datalist', { id: 'dl-am-sted' }, steder.map((x) => h('option', { value: x }))))],
       ['kommune', 'Kommune', () => h('span', null, kui().inp(o, 'kommune', { list: 'dl-am-kom', label: 'Kommune', placeholder: 'Fx Næstved' }), h('datalist', { id: 'dl-am-kom' }, KK.skema.KOMMUNER.map((x) => h('option', { value: x }))))],
       ['land', 'Land', () => h('span', null, kui().inp(o, 'land', { list: 'dl-am-land', label: 'Land', placeholder: 'Tom = Danmark' }), h('datalist', { id: 'dl-am-land' }, [...new Set([...gv.lande.map((l) => l.navn), 'Sverige', 'Norge', 'Tyskland', 'Polen'])].map((x) => h('option', { value: x }))))],
       ['stofomraade_id', 'Stofområde', () => kui().sel(o, 'stofomraade_id', [['', 'Intet stofområde'], ...stof.map((s) => [s.id, s.navn])], { label: 'Stofområde' })],
-      ['tone', 'Tone', () => kui().sel(o, 'tone', [['', 'Ikke angivet'], ...A.TONER], { label: 'Tone' })],
       ['historietype', 'Tilføj historietype', () => kui().sel(o, 'historietype', A.HISTORIETYPER, { label: 'Tilføj historietype' })],
       ['medie', 'Medie', () => h('span', null, kui().inp(o, 'medie', { list: 'dl-am-medie', label: 'Medie' }), h('datalist', { id: 'dl-am-medie' }, A.brugteMedier().map((x) => h('option', { value: x }))))],
     ];
@@ -10479,7 +10470,7 @@ KK.artikelUI = (() => {
     return h('div', { class: `funk-raekke${markeret.has(a.id) ? ' sel' : ''}` },
       markerTilstand && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: markeret.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) markeret.add(a.id); else markeret.delete(a.id); ui().render(); } })),
       h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
-        h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype) || (a.tone && A.toneNavn(a.tone))].filter(Boolean).join(' · ') || '—')),
+        h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [a.medie, a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype)].filter(Boolean).join(' · ') || '—')),
         h('div', { class: 'meta muted small tnum' }, tal(nK, 'kilde', 'kilder'), nC > 0 && h('div', null, tal(nC, 'case', 'cases')))),
       godtLink(a.url) ? h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }));
   }
@@ -10674,10 +10665,9 @@ KK.artikelUI = (() => {
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
-          kui().kortSek('Tone og historietype', h('div', { class: 'vinkel-sek' },
-            h('div', { class: 'seg', role: 'group', 'aria-label': 'Tone' }, A.TONER.map(([v, t]) => h('button', { type: 'button', class: a.tone === v ? 'on' : '', 'aria-pressed': String(a.tone === v), title: a.tone === v ? 'Klik igen for at fjerne' : '', onclick: () => { store.aendr('Artikler', id, { tone: a.tone === v ? '' : v }); ui().toast(a.tone === v ? 'Tonen er fjernet' : `Tonen er sat til ${t.toLowerCase()}`); } }, t))),
+          kui().kortSek('Historietype', h('div', { class: 'vinkel-sek' },
             h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Historietype' }, A.HISTORIETYPER.map(([v, t]) => { const ht = A.historietypeListe(a.historietype); const paa = ht.includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { store.aendr('Artikler', id, { historietype: (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';') }); ui().toast(paa ? `${t} er fjernet` : `${t} er tilføjet`); } }, t); })),
-            h('div', { class: 'hint' }, 'Ét klik gemmer. Klik igen for at fjerne. En artikel kan godt have flere historietyper, fx både kritisk og heltehistorie. Tone og historietype indgår i statistikken og kan bruges som filter i Artikelbanken.'))),
+            h('div', { class: 'hint' }, 'Ét klik gemmer. Klik igen for at fjerne. En artikel kan godt have flere historietyper, fx både kritisk og heltehistorie. Historietyperne indgår i statistikken og kan bruges som filter i Artikelbanken.'))),
           (() => { const o = { noter: a.noter || '' }; const rediger = !a.noter || beskrivRet === id;
             const gem = () => { const v = String(o.noter || '').trim(); beskrivRet = ''; if (v === (a.noter || '')) { ui().render(); return; } store.aendr('Artikler', id, { noter: v }); ui().toast(v ? 'Beskrivelsen er gemt' : 'Beskrivelsen er fjernet'); };
             return kui().kortSek('Kort beskrivelse', rediger
