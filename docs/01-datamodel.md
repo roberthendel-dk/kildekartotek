@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.36.0 · skemaversion 19
+Kildekartotek 1.41.0 · skemaversion 20
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -522,3 +522,17 @@ Dokumenter og hjemmesider, som en artikel bygger på, fx en dagsorden, en rappor
 | `note` | Fx punkt eller side |
 
 Dokumenter flyttes med, når artikler sammenflettes, og slettes sammen med artiklen.
+
+
+## Artikelrelationer (skemaversion 20)
+
+Relaterede artikler, fx tidligere artikler om samme sag eller en opfølgning. En relation gælder begge veje og gemmes kun én gang.
+
+| Kolonne | Indhold |
+|---|---|
+| `id` | `arl_…` |
+| `artikel_id` | Den ene artikel |
+| `relateret_id` | Den anden artikel |
+| `note` | Reserveret til en kort note |
+
+Ved sammenfletning flyttes relationerne til den artikel, der beholdes. Dubletter og relationer mellem de to sammenflettede artikler fjernes. Når en artikel slettes, slettes dens relationer også.

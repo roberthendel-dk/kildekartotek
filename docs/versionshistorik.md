@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.41.0 – 22. december 2026
+
+### Relaterede artikler
+- Artiklens side har fået kortet **Relaterede artikler**. Med **+** vælger du artikler fra Artikelbanken, fx tidligere artikler om samme sag eller en opfølgning. Du kan også indsætte et link. Findes artiklen ikke i forvejen, oprettes den ud fra linket.
+- Relationen gælder begge veje, så artiklerne kan ses fra hinanden. Krydset fjerner relationen, men ikke artiklen.
+- Relationerne gemmes i det nye ark *Artikelrelationer* (skemaversion 20). Ældre filer får arket automatisk første gang, de åbnes.
+
 ## 1.40.1 – 22. december 2026
 
 - I **Liste til e-mail** vælger du nu, hvilke artikler listen skal handle om: dem, du har på skærmen, de markerede artikler eller en bestemt samling eller begivenhed. Bagefter kan du sætte og fjerne flueben ved de enkelte artikler. *Vælg alle* og *Fravælg alle* gør det hurtigt.

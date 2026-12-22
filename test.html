@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 18, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 19, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2278,6 +2278,22 @@ document.getElementById('app').addEventListener('load', async () => {
     const f = KK.artikelUI.emailListeTekst;
     eq(f(liste, { dato: 'ja', medie: 'nej', url: 'ja', luft: 'ja', orden: 'nyest' }), '04.03.2026 – Nyest\nhttps://a.dk/2\n\n03.02.2026 – Uden link\n\n02.01.2026 – Ældst\nhttps://a.dk/1');
     eq(f(liste, { dato: 'nej', medie: 'ja', url: 'nej', luft: 'nej', orden: 'aeldst' }), 'Sjællandske – Ældst\nUden link\nSjællandske – Nyest');
+  });
+
+  test('Relaterede artikler: begge veje, uden dubletter, følger med ved sammenfletning og sletning', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b, c, d] = store.raekker('Artikler');
+    eq(A.relaterArtikler(a.id, [b.id, c.id, a.id]), 2, 'Selvrelation springes over');
+    eq(A.relaterArtikler(b.id, [a.id]), 0, 'Ingen dublet den anden vej');
+    ok(A.relateredeArtikler(b.id).some((x) => x.artikel.id === a.id), 'Synlig fra begge sider');
+    A.fjernArtikelrelation(c.id, a.id);
+    eq(A.relateredeArtikler(a.id).map((x) => x.artikel.id), [b.id]);
+    A.relaterArtikler(d.id, [b.id]);
+    A.fletArtikler(a.id, b.id); // b lægges ind i a
+    eq(A.relateredeArtikler(a.id).map((x) => x.artikel.id), [d.id], 'Relationen fra b følger med, og relationen a–b forsvinder');
+    A.sletArtikel(d.id);
+    eq(A.relateredeArtikler(a.id).length, 0, 'Relationer slettes med artiklen');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
