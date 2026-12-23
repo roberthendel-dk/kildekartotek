@@ -2460,6 +2460,11 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.foejTilSamling(s.id, [ny.id]), 0, 'Ingen dublet');
     A.fjernFraSamling(s.id, ny.id);
     ok(!A.caseArtikler(c.id).some((x) => x.artikel.id === ny.id), 'Fjernet fra casen igen');
+    // En samling med artikler, der bagefter knyttes til casen: artiklerne kommer med i casen
+    const s2 = A.gemSamling({ navn: 'Før casen', type: 'emne' }); const x = arts.find((a) => !A.caseArtikler(c.id).some((y) => y.artikel.id === a.id));
+    A.foejTilSamling(s2.id, [x.id]); A.gemSamling({ ...s2, case_id: c.id }, s2.id);
+    ok(A.caseArtikler(c.id).some((y) => y.artikel.id === x.id), 'Eksisterende samlingsartikler lægges i casen');
+    eq(KK.arbejde.objektNavn('artikel', x.id), x.titel, 'Artikler har navn i vælgeren');
     let fejl = ''; try { A.gemSamling({ navn: 'X', case_id: 'cas_findesikke' }); } catch (e) { fejl = e.message; } ok(/Casen/.test(fejl), 'Ukendt case afvises');
   });
 

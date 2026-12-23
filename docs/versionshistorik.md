@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.49.1 – 23. december 2026
+
+### Rettelser
+- **Vælg registreret artikel** (fx fra *Link til artikel* på en case) viste tomme rækker med et bygningsikon i stedet for artiklernes titler. Nu vises titel, medie og dato med et artikelikon.
+- Søgningen i samme vindue viste højst 30 artikler og fandt ikke altid alle. Den bruger nu samme søgning som Artikelbanken og viser alle træffere. Uden søgning vises alle artikler, nyeste først.
+- Knyttes en artikelsamling, der allerede har artikler, til en case, kommer artiklerne nu også med i casen.
+
 ## 1.49.0 – 23. december 2026
 
 ### Artikelsamling knyttet til en case

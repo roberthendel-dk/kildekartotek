@@ -1163,7 +1163,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.49.0';
+KK.VERSION = '1.49.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6193,6 +6193,7 @@ KK.arbejde = (() => {
     if (type === 'kilde') { const k = store.hent('Kilder', id); return k ? M.visningsnavn(k) : '(slettet kilde)'; }
     if (type === 'case') return store.hent('Cases', id)?.arbejdstitel || '(slettet case)';
     if (type === 'organisation') return store.hent('Organisationer', id)?.navn || '(slettet organisation)';
+    if (type === 'artikel') { const a = store.hent('Artikler', id); return a ? a.titel || a.url || '(uden titel)' : '(slettet artikel)'; }
     return '';
   }
   /** Kalenderfil (ICS) med opfølgningerne. */
@@ -6709,7 +6710,12 @@ KK.arbejde = (() => {
     if (fra && til && til < fra) [fra, til] = [til, fra];
     const caseId = String(d.case_id || '').trim(); if (caseId) krav(store.hent('Cases', caseId), 'Casen findes ikke længere.');
     const v = { navn, type, beskrivelse: String(d.beskrivelse || '').trim(), status: d.status === 'afsluttet' ? 'afsluttet' : 'aktiv', fra_dato: fra, til_dato: til || fra, sted: type === 'begivenhed' ? String(d.sted || '').trim() : '', ...(d.case_id !== undefined ? { case_id: caseId } : {}) };
-    return id ? store.aendr('Artikelsamlinger', id, v) : store.opret('Artikelsamlinger', v);
+    return store.batch(() => {
+      const r = id ? store.aendr('Artikelsamlinger', id, v) : store.opret('Artikelsamlinger', v);
+      // Knyttes samlingen til en case, kommer de artikler, der allerede ligger i samlingen, også med i casen
+      if (caseId) { const iCase = new Set(caseArtikler(caseId).map((x) => x.artikel.id)); for (const l of store.raekker('Samlingsartikler').filter((x) => x.samling_id === r.id)) if (!iCase.has(l.artikel_id) && store.hent('Artikler', l.artikel_id)) { store.opret('Caseartikler', { case_id: caseId, artikel_id: l.artikel_id, note: '' }); iCase.add(l.artikel_id); } }
+      return r;
+    });
   }
   const findEllerOpretSamling = (navn, type = 'emne') => findSamling(navn) || gemSamling({ navn, type });
   /** Samlingens artikler, nyeste først: [{ artikel, link }]. Artikler i papirkurven tæller ikke. */
@@ -7467,15 +7473,16 @@ KK.arbejdeUI = (() => {
     let valgt = null; let res = [];
     const TYP = { kilde: 'Kilde', case: 'Case', organisation: 'Organisation', artikel: 'Artikel' };
     const navn = (r) => (r.type === 'kilde' ? kildeNavn(r.id) : A.objektNavn(r.type, r.id));
-    const under = (r) => (r.type === 'kilde' ? [store.hent('Kilder', r.id)?.engangskilde === 'ja' && 'Engangskilde', kui().undertekst(store.hent('Kilder', r.id))].filter(Boolean).join(' · ') : r.type === 'case' ? store.hent('Cases', r.id)?.case_nr : katNavn('organisationstype', store.hent('Organisationer', r.id)?.organisationstype));
+    const under = (r) => (r.type === 'kilde' ? [store.hent('Kilder', r.id)?.engangskilde === 'ja' && 'Engangskilde', kui().undertekst(store.hent('Kilder', r.id))].filter(Boolean).join(' · ') : r.type === 'case' ? store.hent('Cases', r.id)?.case_nr : r.type === 'artikel' ? (() => { const a = store.hent('Artikler', r.id); return a ? [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato)].filter(Boolean).join(' · ') : ''; })() : katNavn('organisationstype', store.hent('Organisationer', r.id)?.organisationstype));
     const liste = h('div', { class: 'vaelger-liste card', role: 'listbox', 'aria-label': 'Resultater' });
     const input = h('input', { class: 'input', type: 'search', id: 'vaelger-soeg', placeholder: typer.length === 1 && typer[0] === 'artikel' ? 'Søg efter titel, medie eller link …' : typer.length === 1 && typer[0] === 'organisation' ? 'Søg efter organisation …' : 'Skriv navn, titel, organisation …', 'aria-label': 'Søg', autocomplete: 'off', oninput: () => tegn(), onkeydown: (e) => { if (e.key === 'Enter' && res[0]) { e.preventDefault(); valgt = valgt || res[0]; vaelg(); } } });
     const vaelg = () => input.closest('.dlg')?.querySelector('.dlg-f .primary')?.click();
     const tegn = () => {
       const q = input.value.trim();
-      res = (q ? SG.soeg(q, { typer, graense: 60 }) : typer.includes('kilde') ? (A.senestAnvendte(8).map((x) => ({ type: 'kilde', id: x.kilde.id }))) : typer.length === 1 && typer[0] === 'artikel' ? store.raekker('Artikler').sort((a, b) => String(b.publiceringsdato).localeCompare(String(a.publiceringsdato))).map((a) => ({ type: 'artikel', id: a.id })) : typer.length === 1 && typer[0] === 'organisation' ? store.raekker('Organisationer').filter((o) => o.status !== 'arkiveret').sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((o) => ({ type: 'organisation', id: o.id })) : []).filter((r) => !udeluk.includes(r.id)).slice(0, q ? 30 : 200);
+      const kunArtikler = typer.length === 1 && typer[0] === 'artikel';
+      res = (q && kunArtikler ? A.artikelOversigt({ tekst: q }).map((a) => ({ type: 'artikel', id: a.id })) : q ? SG.soeg(q, { typer, graense: 60 }) : typer.includes('kilde') ? (A.senestAnvendte(8).map((x) => ({ type: 'kilde', id: x.kilde.id }))) : typer.length === 1 && typer[0] === 'artikel' ? store.raekker('Artikler').sort((a, b) => String(b.publiceringsdato).localeCompare(String(a.publiceringsdato))).map((a) => ({ type: 'artikel', id: a.id })) : typer.length === 1 && typer[0] === 'organisation' ? store.raekker('Organisationer').filter((o) => o.status !== 'arkiveret').sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((o) => ({ type: 'organisation', id: o.id })) : []).filter((r) => !udeluk.includes(r.id)).slice(0, kunArtikler ? 500 : q ? 30 : 200);
       U.fyld(liste, res.length ? res.map((r) => h('button', { type: 'button', role: 'option', class: 'vaelger-r' + (valgt && valgt.id === r.id ? ' on' : ''), 'aria-selected': String(!!valgt && valgt.id === r.id), onclick: () => { valgt = r; tegn(); }, ondblclick: () => { valgt = r; vaelg(); } },
-        r.type === 'kilde' ? ui().avatar(store.hent('Kilder', r.id), 's') : h('div', { class: 'ic-rund' }, ic(r.type === 'case' ? 'briefcase' : 'building')),
+        r.type === 'kilde' ? ui().avatar(store.hent('Kilder', r.id), 's') : h('div', { class: 'ic-rund' }, ic(r.type === 'case' ? 'briefcase' : r.type === 'artikel' ? 'file' : 'building')),
         h('div', { class: 'who' }, h('div', { class: 'name' }, navn(r)), h('div', { class: 'sub' }, [typer.length > 1 && TYP[r.type], under(r)].filter(Boolean).join(' · ')))))
         : h('div', { class: 'tom' }, q ? 'Ingen resultater.' : 'Begynd at skrive for at søge.'));
     };
