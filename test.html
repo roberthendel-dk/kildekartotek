@@ -2464,6 +2464,9 @@ document.getElementById('app').addEventListener('load', async () => {
     const s2 = A.gemSamling({ navn: 'Før casen', type: 'emne' }); const x = arts.find((a) => !A.caseArtikler(c.id).some((y) => y.artikel.id === a.id));
     A.foejTilSamling(s2.id, [x.id]); A.gemSamling({ ...s2, case_id: c.id }, s2.id);
     ok(A.caseArtikler(c.id).some((y) => y.artikel.id === x.id), 'Eksisterende samlingsartikler lægges i casen');
+    // Også selvom samlingens egne links ikke er kopieret til casen (fx knyttet før 1.49.1)
+    const y = arts.find((a) => !A.caseArtikler(c.id).some((z) => z.artikel.id === a.id));
+    if (y) { store.opret('Samlingsartikler', { samling_id: s2.id, artikel_id: y.id, note: '' }); ok(A.caseArtikler(c.id).some((z) => z.artikel.id === y.id), 'Casen viser alle samlingens artikler'); eq(A.samlingArtikler(s2.id).length, A.caseArtikler(c.id).length, 'Samme antal i case og samling'); }
     eq(KK.arbejde.objektNavn('artikel', x.id), x.titel, 'Artikler har navn i vælgeren');
     let fejl = ''; try { A.gemSamling({ navn: 'X', case_id: 'cas_findesikke' }); } catch (e) { fejl = e.message; } ok(/Casen/.test(fejl), 'Ukendt case afvises');
   });

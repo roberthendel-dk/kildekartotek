@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.49.2 – 23. december 2026
+
+### Rettelser og forbedringer i casebanken
+- **Alle samlingens artikler vises nu i casen.** Var en artikelsamling knyttet til en case, viste casen kun sine egne artikler og ikke dem, der lå direkte i samlingen. Nu viser casens kort *Publiceret* alle artiklerne, så case og samling har samme antal. Krydset ved en artikel fra samlingen fjerner den fra samlingen.
+- **Skift kilderolle med ét klik.** Hver kilde i casen har fået en rolleknap (fx *Ekspert* eller *Vælg rolle*). Den åbner en menu med de almindelige roller: Case, Pårørende, Ekspert, Partskilde, Myndighed, Øjenvidne og Kontaktperson. *Anden rolle eller note …* åbner det fulde vindue. Rollen står på knappen i stedet for i teksten under navnet.
+- Kilder med en lang titel skubbede knapperne ud af kortet. Det er rettet.
+
 ## 1.49.1 – 23. december 2026
 
 ### Rettelser

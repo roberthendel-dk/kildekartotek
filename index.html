@@ -647,6 +647,11 @@ button.chip.active { cursor: pointer; font: inherit; font-size: 12.5px; border: 
   .palette { top: 10px; max-height: calc(100dvh - 20px); }
   .p-foot { display: none; }
 }
+.lrow-wrap .lrow { min-width: 0; }
+.lrow-wrap > button { flex-shrink: 0; }
+.rolle-chip { cursor: pointer; font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; max-width: 150px; }
+.rolle-chip.active { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+.rolle-chip svg { width: 14px; height: 14px; flex-shrink: 0; }
 
 /* ── Fase 4: journalistisk arbejde ── */
 .stak-s { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
@@ -1163,7 +1168,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.49.1';
+KK.VERSION = '1.49.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6440,6 +6445,9 @@ KK.arbejde = (() => {
       if (!m.has(a.id)) m.set(a.id, { artikel: a, link: null, kilder: [] });
       const k = store.hent('Kilder', r.kilde_id); if (k && !k.slettet && !m.get(a.id).kilder.includes(k)) m.get(a.id).kilder.push(k);
     }
+    // Artikler i en artikelsamling, der er knyttet til casen, hører også til casen
+    for (const s of store.raekker('Artikelsamlinger').filter((x) => !x.slettet && x.case_id === caseId))
+      for (const r of store.raekker('Samlingsartikler').filter((x) => x.samling_id === s.id)) { const a = store.hent('Artikler', r.artikel_id); if (a && !a.slettet && !m.has(a.id)) m.set(a.id, { artikel: a, link: null, kilder: [], samling: s }); }
     return [...m.values()].sort(efterDato);
   }
   /** Knytter en publiceret artikel til en case. Findes artiklen (samme link), genbruges den. */
@@ -6724,7 +6732,7 @@ KK.arbejde = (() => {
     for (const r of store.raekker('Samlingsartikler').filter((x) => x.samling_id === samlingId)) { const a = store.hent('Artikler', r.artikel_id); if (a && !a.slettet) m.set(a.id, { artikel: a, link: r, fraCase: false }); }
     // Er samlingen knyttet til en case, er casens artikler automatisk med
     const s = store.hent('Artikelsamlinger', samlingId);
-    if (s?.case_id && store.hent('Cases', s.case_id)) for (const x of caseArtikler(s.case_id)) if (!m.has(x.artikel.id)) m.set(x.artikel.id, { artikel: x.artikel, link: null, fraCase: true, viaKilde: !x.link });
+    if (s?.case_id && store.hent('Cases', s.case_id)) for (const x of caseArtikler(s.case_id)) if (!m.has(x.artikel.id)) m.set(x.artikel.id, { artikel: x.artikel, link: null, fraCase: true, viaKilde: !x.link && !x.samling });
     return [...m.values()]
       .sort((a, b) => String(b.artikel.publiceringsdato || '').localeCompare(String(a.artikel.publiceringsdato || '')) || String(a.artikel.titel).localeCompare(String(b.artikel.titel), 'da'));
   }
@@ -7659,8 +7667,11 @@ KK.arbejdeUI = (() => {
           kui().kortSek('Emneord', h('div', { class: 'chips', style: { padding: '0 14px 14px' } }, f.emneord.length ? f.emneord.map((e) => h('span', { class: 'chip' }, e)) : h('span', { class: 'muted small' }, 'Ingen emneord.'))),
           opf.length > 0 && kui().kortSek('Åbne opfølgninger', h('div', null, opf.map((o) => opfRaekke(o, { visVedr: false }))))),
         h('div', { class: 'stak' },
-          kui().kortSek(`Kilder (${ck.length})`, ck.length ? h('div', null, ck.map(([r, k]) => h('div', { class: 'lrow-wrap' }, kildeRaekke(k, [r.rolle, kui().undertekst(k)].filter(Boolean).join(' · ')),
-            h('button', { class: 'btn ghost sm', onclick: async () => { const o = { rolle: r.rolle || '', note: r.note || '' }; const v = await ui().dialog({ titel: `Rolle i casen: ${M.visningsnavn(k)}`, indhold: h('div', null, felt('Rolle', inp(o, 'rolle', { list: 'dl-caseroller', id: 'ck-rolle' })), caseRolleListe(), felt('Note', inp(o, 'note'))), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] }); if (v) store.aendr('Casekilder', r.id, { rolle: o.rolle.trim(), note: o.note.trim() }); } }, 'Rolle'),
+          kui().kortSek(`Kilder (${ck.length})`, ck.length ? h('div', null, ck.map(([r, k]) => h('div', { class: 'lrow-wrap' }, kildeRaekke(k, kui().undertekst(k)),
+            h('button', { class: 'chip rolle-chip' + (r.rolle ? ' active' : ''), 'aria-haspopup': 'menu', title: 'Skift rolle i casen', 'aria-label': `Rolle i casen for ${M.visningsnavn(k)}: ${r.rolle || 'ingen'}`, onclick: (e) => {
+              const andet = async () => { const o = { rolle: r.rolle || '', note: r.note || '' }; const v = await ui().dialog({ titel: `Rolle i casen: ${M.visningsnavn(k)}`, indhold: h('div', null, felt('Rolle', inp(o, 'rolle', { list: 'dl-caseroller', id: 'ck-rolle' })), caseRolleListe(), felt('Note', inp(o, 'note'))), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Gem', primaer: true, vaerdi: true }] }); if (v) { store.aendr('Casekilder', r.id, { rolle: o.rolle.trim(), note: o.note.trim() }); ui().toast('Rollen er gemt'); } };
+              ui().flydendeMenu(e.currentTarget, [...CASEROLLER.map((t) => ({ tekst: (r.rolle === t ? '✓ ' : '') + t, handling: () => { store.aendr('Casekilder', r.id, { rolle: t }); ui().toast(`Rollen er sat til ${t}`); } })), r.rolle && { tekst: 'Ingen rolle', handling: () => { store.aendr('Casekilder', r.id, { rolle: '' }); ui().toast('Rollen er fjernet'); } }, { tekst: 'Anden rolle eller note …', handling: andet }].filter(Boolean));
+            } }, r.rolle || 'Vælg rolle', ic('chevd')),
             h('button', { class: 'icon-btn', title: 'Fjern fra casen', 'aria-label': `Fjern ${M.visningsnavn(k)} fra casen`, onclick: () => { store.slet('Casekilder', r.id); ui().toast('Kilden er fjernet fra casen'); } }, ic('x')))))
             : h('div', { class: 'tom' }, 'Ingen kilder knyttet til casen.'), h('button', { class: 'btn ghost sm', onclick: tilfoejKilde }, ic('plus'), 'Tilføj kilde')),
           kh.length > 0 && kui().kortSek('Kontakter i casen', h('div', null, kh.slice(0, 20).map((r) => h('div', { class: 'use' }, h('div', { class: 'd tnum' }, U.fmtDato(r.dato)), h('div', null, h('div', { class: 't' }, kildeNavn(r.kilde_id), r.emne && `: ${r.emne}`), r.resultat && h('div', { class: 'muted small' }, r.resultat)))))),
@@ -7874,14 +7885,16 @@ KK.arbejdeUI = (() => {
     const l = A.caseArtikler(caseId);
     const knap = h('button', { class: 'btn ghost sm', onclick: () => linkArtikelCase(caseId) }, ic('plus'), 'Link til artikel');
     const samlInfo = A.caseSamlinger(caseId).length > 0 && h('div', { class: 'hint', style: { padding: '8px 16px 12px' } }, ic('folder'), ' Med i artikelsamlingen ', A.caseSamlinger(caseId).map((s, i) => [i ? ', ' : '', h('a', { href: `#/artikler/${encodeURIComponent(s.id)}` }, s.navn)]), '. Artikler, du linker her, kommer automatisk med i samlingen.');
-    return kui().kortSek(`Publiceret (${l.length})`, l.length ? h('div', null, samlInfo, l.map(({ artikel: a, link, kilder }) => artikelRaekke(a, {
+    return kui().kortSek(`Publiceret (${l.length})`, l.length ? h('div', null, samlInfo, l.map(({ artikel: a, link, kilder, samling }) => artikelRaekke(a, {
       under: [link?.note, kilder.length > 0 && `Kilder: ${kilder.map((k) => M.visningsnavn(k)).join(', ')}`],
       handlinger: [h('button', { class: 'icon-btn', title: 'Ret artikel', 'aria-label': `Ret ${a.titel}`, onclick: () => retArtikel(a.id) }, ic('pencil')),
         link ? h('button', { class: 'icon-btn', title: 'Fjern fra casen', 'aria-label': `Fjern ${a.titel} fra casen`, onclick: () => { store.slet('Caseartikler', link.id); ui().toast('Artiklen er fjernet fra casen. Den findes stadig i artikelregistret.'); } }, ic('x'))
+          : samling ? h('button', { class: 'icon-btn', title: `Fjern fra samlingen ${samling.navn}`, 'aria-label': `Fjern ${a.titel} fra samlingen ${samling.navn}`, onclick: () => { A.fjernFraSamling(samling.id, a.id); ui().toast('Artiklen er fjernet fra samlingen og casen'); } }, ic('x'))
           : h('span', { class: 'mini', title: 'Knyttet via en kildes anvendelse i casen' }, 'Via kilde')],
     }))) : h('div', null, samlInfo, h('div', { class: 'tom' }, 'Ingen publicerede artikler endnu.')), knap);
   }
-  const caseRolleListe = () => h('datalist', { id: 'dl-caseroller' }, ['Case', 'Pårørende', 'Ekspert', 'Partskilde', 'Myndighed', 'Øjenvidne', 'Kontaktperson'].map((x) => h('option', { value: x })));
+  const CASEROLLER = ['Case', 'Pårørende', 'Ekspert', 'Partskilde', 'Myndighed', 'Øjenvidne', 'Kontaktperson'];
+  const caseRolleListe = () => h('datalist', { id: 'dl-caseroller' }, [...new Set([...CASEROLLER, ...store.raekker('Casekilder').map((r) => r.rolle).filter(Boolean)])].map((x) => h('option', { value: x })));
   function caseEditor(f, { efterGem } = {}) {
     const p = kui().panel({ titel: f.id ? 'Redigér case' : 'Ny case', bred: true });
     const start = JSON.stringify(f);
