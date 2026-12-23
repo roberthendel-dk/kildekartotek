@@ -2426,6 +2426,23 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.artikelEkstraStof(a.id), [st[1].id], 'Fjernede stofområder forsvinder');
   });
 
+  test('Kendte steder kobles til deres kommune', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    A.gemArtikel(a.id, { ...a, sted: 'Haslev', kommune: 'Faxe', land: '', ekstra: [] });
+    eq(A.kendtKommune('haslev'), 'Faxe');
+    // Uden kommune: udfyldes ved gem – både primært og sekundært
+    A.gemArtikel(b.id, { ...b, sted: 'Haslev', kommune: '', land: '', ekstra: [{ sted: 'Haslev', kommune: '' }, { sted: 'Ukendtby', kommune: '' }] });
+    eq(store.hent('Artikler', b.id).kommune, 'Faxe', 'Primær kommune udfyldt');
+    A.gemArtikel(b.id, { ...store.hent('Artikler', b.id), sted: 'Fensmark', kommune: 'Næstved', ekstra: [{ sted: 'Haslev', kommune: '' }] });
+    eq(store.hent('Artikler', b.id).ekstra_steder, 'Haslev|Faxe', 'Sekundært sted får kommune');
+    // Gamle data uden kommune vises under den kendte kommune i filteret
+    store.aendr('Artikler', b.id, { ekstra_steder: 'Haslev' });
+    ok(!A.geoValgmuligheder().steder.some((s) => s.navn === 'Haslev'), 'Ikke under "Steder uden kommune"');
+    ok(A.passerGeo(store.hent('Artikler', b.id), 'k:Faxe'), 'Filter på kommunen finder den');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

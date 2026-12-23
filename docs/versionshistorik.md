@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.48.1 – 23. december 2026
+
+- Steder uden kommune kobles nu automatisk til den kommune, de er kendt under fra andre artikler eller kilder. Står Haslev allerede et sted sammen med Faxe, får Haslev automatisk Faxe som kommune, når du gemmer en artikel, og i geografifilteret står den under Faxe og ikke under *Steder uden kommune*. Et sted med samme navn som en kommune hører til den kommune. Steder, der i kartoteket står under flere forskellige kommuner, kobles kun, hvis den ene klart dominerer.
+
 ## 1.48.0 – 23. december 2026
 
 ### Andre steder og kommuner hører nu sammen

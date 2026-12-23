@@ -1163,7 +1163,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.48.0';
+KK.VERSION = '1.48.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -6334,6 +6334,7 @@ KK.arbejde = (() => {
     if (d.sted !== undefined) ud.sted = String(d.sted || '').trim();
     if (d.kommune !== undefined) { const k = String(d.kommune || '').trim().replace(/\s+kommune$/i, ''); ud.kommune = KK.skema.KOMMUNER.find((x) => U.normaliser(x) === U.normaliser(k)) || k; }
     if (d.land !== undefined) { const l = String(d.land || '').trim(); ud.land = DK.test(l) ? '' : l; }
+    if (d.kommune !== undefined && !ud.kommune && !(ud.land ?? '') && String(d.sted || '').trim()) ud.kommune = kendtKommune(d.sted); // kendt sted → kommune
     // Andre steder og kommuner: d.ekstra = [{ sted, kommune }] (fra redigeringen) – gemmes som "Sted|Kommune; …" og "Kommune; …"
     const komNavn = (k) => { const r = String(k || '').trim().replace(/\s+kommune$/i, ''); return r ? (KK.skema.KOMMUNER.find((x) => U.normaliser(x) === U.normaliser(r)) || r) : ''; };
     let ekstra = null;
@@ -6343,7 +6344,7 @@ KK.arbejde = (() => {
       const pS = U.normaliser(ud.sted ?? d.sted ?? ''); const pK = U.normaliser(ud.kommune ?? d.kommune ?? '');
       const set = new Set(); const steder = []; const kommuner = [];
       for (const e of ekstra) {
-        const st = String(e.sted || '').trim(); const ko = komNavn(e.kommune);
+        const st = String(e.sted || '').trim(); const ko = komNavn(e.kommune) || kendtKommune(st);
         if (!st && !ko) continue;
         if (st ? U.normaliser(st) === pS && (!ko || U.normaliser(ko) === pK) : U.normaliser(ko) === pK) continue; // det primære gentages ikke
         const n = `${U.normaliser(st)}|${U.normaliser(ko)}`; if (set.has(n)) continue; set.add(n);
@@ -6377,6 +6378,20 @@ KK.arbejde = (() => {
     return { kommuner: s(kom), lande: s(lande) };
   }
   /** Valgmuligheder til geografifilteret: kommuner og lande med deres steder. */
+  /** Kendte steder → kommune, ud fra artikler og kilder, hvor stedet står sammen med en kommune. Kun entydige (eller klart dominerende) steder tages med. */
+  let stedIdx = null; store.paa(() => { stedIdx = null; });
+  function stedKommuneIndeks() {
+    if (stedIdx) return stedIdx;
+    const t = new Map(); const add = (sted, kom) => { const s = U.normaliser(sted); const k = String(kom || '').trim(); if (!s || !k || s === U.normaliser(k)) return; if (!t.has(s)) t.set(s, new Map()); const m = t.get(s); m.set(k, (m.get(k) || 0) + 1); };
+    for (const a of store.raekker('Artikler')) { if (!erUdland(a)) add(a.sted, a.kommune); for (const e of geoPar(a.ekstra_steder)) add(e.sted, e.kommune); }
+    for (const k of store.raekker('Kilder')) add(k.by, k.kommune);
+    stedIdx = new Map();
+    for (const [s, m] of t) { const l = [...m].sort((x, y) => y[1] - x[1]); const sum = l.reduce((n, x) => n + x[1], 0); if (l.length === 1 || l[0][1] / sum >= 0.75) stedIdx.set(s, l[0][0]); }
+    for (const k of KK.skema.KOMMUNER) stedIdx.set(U.normaliser(k), k); // et sted med samme navn som en kommune hører til den
+    return stedIdx;
+  }
+  /** Kommunen for et sted, hvis den kendes. */
+  const kendtKommune = (sted) => (sted ? stedKommuneIndeks().get(U.normaliser(sted)) || '' : '');
   function geoValgmuligheder() {
     const kom = new Map(); const lande = new Map(); const udenKommune = new Map();
     const tilfoej = (m, navn, sted) => { const n = U.normaliser(navn); if (!m.has(n)) m.set(n, { navn, steder: new Map(), antal: 0 }); const e = m.get(n); e.antal++; if (sted) { const s = U.normaliser(sted); const x = e.steder.get(s) || { navn: sted, antal: 0 }; x.antal++; e.steder.set(s, x); } };
@@ -6384,9 +6399,11 @@ KK.arbejde = (() => {
       const sted = String(a.sted || '').trim();
       if (erUdland(a)) tilfoej(lande, a.land, sted);
       else if (a.kommune) tilfoej(kom, a.kommune, sted);
+      else if (kendtKommune(sted)) tilfoej(kom, kendtKommune(sted), sted);
       else if (sted) { const s = U.normaliser(sted); const x = udenKommune.get(s) || { navn: sted, antal: 0 }; x.antal++; udenKommune.set(s, x); }
       const set = new Set(erUdland(a) ? [] : [U.normaliser(a.kommune)]);
-      for (const e of ekstraGeo(a)) {
+      for (const e0 of ekstraGeo(a)) {
+        const e = e0.kommune ? e0 : { ...e0, kommune: kendtKommune(e0.sted) };
         if (e.kommune) { if (!set.has(U.normaliser(e.kommune))) { tilfoej(kom, e.kommune, e.sted); set.add(U.normaliser(e.kommune)); } else if (e.sted) { tilfoej(kom, e.kommune, e.sted); kom.get(U.normaliser(e.kommune)).antal--; } } // kommunen tælles kun én gang pr. artikel
         else if (e.sted) { const s = U.normaliser(e.sted); const x = udenKommune.get(s) || { navn: e.sted, antal: 0 }; x.antal++; udenKommune.set(s, x); }
       }
@@ -6400,9 +6417,10 @@ KK.arbejde = (() => {
     const n = U.normaliser;
     if (v === 'udland') return erUdland(a);
     if (v === 'danmark') return !erUdland(a);
-    if (v.startsWith('k:')) return (!erUdland(a) && n(a.kommune) === n(v.slice(2))) || ekstraKommuner(a).some((k) => n(k) === n(v.slice(2)));
+    const kom = (sted, k) => k || kendtKommune(sted);
+    if (v.startsWith('k:')) return (!erUdland(a) && n(kom(a.sted, a.kommune)) === n(v.slice(2))) || ekstraGeo(a).some((e) => n(kom(e.sted, e.kommune)) === n(v.slice(2)));
     if (v.startsWith('l:')) return erUdland(a) && n(a.land) === n(v.slice(2));
-    if (v.startsWith('s:')) { const [sted, omr = ''] = v.slice(2).split('|'); if (ekstraGeo(a).some((e) => e.sted && n(e.sted) === n(sted) && (!omr || n(e.kommune) === n(omr)))) return true; if (n(a.sted) !== n(sted)) return false; return !omr || n(erUdland(a) ? a.land : a.kommune) === n(omr); }
+    if (v.startsWith('s:')) { const [sted, omr = ''] = v.slice(2).split('|'); if (ekstraGeo(a).some((e) => e.sted && n(e.sted) === n(sted) && (!omr || n(kom(e.sted, e.kommune)) === n(omr)))) return true; if (n(a.sted) !== n(sted)) return false; return !omr || n(erUdland(a) ? a.land : kom(a.sted, a.kommune)) === n(omr); }
     return true;
   }
   const geoListe = (g) => (Array.isArray(g) ? g : g ? [g] : []).filter(Boolean);
@@ -7368,7 +7386,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
