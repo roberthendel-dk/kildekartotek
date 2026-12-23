@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 22, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 23, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2469,6 +2469,80 @@ document.getElementById('app').addEventListener('load', async () => {
     if (y) { store.opret('Samlingsartikler', { samling_id: s2.id, artikel_id: y.id, note: '' }); ok(A.caseArtikler(c.id).some((z) => z.artikel.id === y.id), 'Casen viser alle samlingens artikler'); eq(A.samlingArtikler(s2.id).length, A.caseArtikler(c.id).length, 'Samme antal i case og samling'); }
     eq(KK.arbejde.objektNavn('artikel', x.id), x.titel, 'Artikler har navn i vælgeren');
     let fejl = ''; try { A.gemSamling({ navn: 'X', case_id: 'cas_findesikke' }); } catch (e) { fejl = e.message; } ok(/Casen/.test(fejl), 'Ukendt case afvises');
+  });
+
+  test('Årshjul: planlagte artikler tæller ikke i statistikken, før de er udgivet', () => {
+    demoKartotek();
+    const A = KK.arbejde; const ST = KK.statistik;
+    const foer = A.artikelOversigt({ kunUdgivne: true }).length; ok(foer > 0, 'Demodata har artikler');
+    ok(store.raekker('Artikler').every((a) => A.erUdgivet(a)), 'Eksisterende artikler er udgivne');
+    const alleFoer = A.artikelOversigt({ kunUdgivne: true }).map((a) => a.id);
+    const statFoer = ST.artikler(alleFoer);
+    const beregnFoer = ST.beregn({ periode: 'alle', grundlag: 'anvendte' });
+    const kilde = store.raekker('Kilder').find((k) => k.engangskilde !== 'ja' && k.kildeart !== 'funktion' && !store.raekker('Kildeanvendelse').some((r) => r.kilde_id === k.id));
+    ok(kilde, 'Fandt en ubrugt kilde');
+    const p = A.gemPlanlagtArtikel({ titel: 'Festdagene: hvem står bag?', artikelstatus: 'planlagt', planlagt_dato: '2027-07-24' });
+    ok(!A.erUdgivet(p) && p.artikelstatus === 'planlagt' && !p.publiceringsdato, 'Planlagt uden udgivelsesdato');
+    A.linkArtikelTilKilde(kilde.id, { artikel_id: p.id });
+    eq(A.artikelOversigt({ kunUdgivne: true }).length, foer, 'Artikelbanken viser ikke den planlagte');
+    ok(A.artikelOversigt({}).some((a) => a.id === p.id), 'Vælgere og søgning finder den stadig');
+    eq(ST.artikler([...alleFoer, p.id]).artikler, statFoer.artikler, 'Artikelstatistik uændret');
+    eq(ST.artikler([p.id], { medPlanlagte: true }).artikler, 1, 'Artiklens egen side kan vise den');
+    const beregnMed = ST.beregn({ periode: 'alle', grundlag: 'anvendte' });
+    eq(beregnMed.tal, beregnFoer.tal, 'Kildebrug uændret, mens artiklen er planlagt');
+    // Udgiv: nu tæller den, og kildens medvirken får udgivelsesdatoen
+    A.udgivArtikel(p.id, { publiceringsdato: '2026-12-20', url: 'https://eks.example/fest' });
+    const u = store.hent('Artikler', p.id);
+    ok(A.erUdgivet(u) && u.publiceringsdato === '2026-12-20' && u.url === 'https://eks.example/fest', 'Udgivet med dato og link');
+    eq(A.artikelOversigt({ kunUdgivne: true }).length, foer + 1, 'Nu i Artikelbanken');
+    eq(store.raekker('Kildeanvendelse').find((r) => r.artikel_id === p.id).dato, '2026-12-20', 'Medvirken har udgivelsesdatoen');
+    ok(ST.beregn({ periode: 'alle', grundlag: 'anvendte' }).tal !== undefined, 'Statistik kan beregnes');
+    let fejl = ''; try { A.gemPlanlagtArtikel({ titel: 'X' }, p.id); } catch (e) { fejl = e.message; } ok(/udgivet/.test(fejl), 'En udgivet artikel kan ikke planlægges om');
+    fejl = ''; try { A.gemPlanlagtArtikel({ titel: '' }); } catch (e) { fejl = e.message; } ok(/titel/.test(fejl), 'Titel kræves');
+  });
+
+  test('Årshjul: årlige begivenheder og artiklernes år', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const s = A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2024-07-26', til_dato: '2024-07-28', sted: 'Haslev', gentagelse: 'aarlig' });
+    eq(s.gentagelse, 'aarlig');
+    eq(A.forekomst(s, 2023), null, 'Ikke før første gang');
+    eq(A.forekomst(s, 2027), { fra: '2027-07-26', til: '2027-07-28' });
+    const engang = A.gemSamling({ navn: 'Kommunalvalg 2025', type: 'begivenhed', fra_dato: '2025-11-18' });
+    eq(A.forekomst(engang, 2025), { fra: '2025-11-18', til: '2025-11-18' }); eq(A.forekomst(engang, 2026), null);
+    const skud = A.gemSamling({ navn: 'Skuddag', type: 'begivenhed', fra_dato: '2024-02-29', gentagelse: 'aarlig' });
+    eq(A.forekomst(skud, 2025).fra, '2025-02-28', '29. februar bliver til 28. i ikke-skudår');
+    const nytaar = A.gemSamling({ navn: 'Nytårsløb', type: 'begivenhed', fra_dato: '2024-12-31', til_dato: '2025-01-01', gentagelse: 'aarlig' });
+    eq(A.forekomst(nytaar, 2026), { fra: '2026-12-31', til: '2027-01-01' }, 'Hen over nytår');
+    // Artikler: udgivne fra 2025, planlagt i 2027, og en idé uden dato
+    const art = store.raekker('Artikler')[0]; store.aendr('Artikler', art.id, { publiceringsdato: '2025-07-27' }); A.foejTilSamling(s.id, [art.id]);
+    const plan = A.gemPlanlagtArtikel({ titel: 'Festdagene 2027', planlagt_dato: '2027-07-20', begivenhed_id: s.id });
+    const ide = A.gemPlanlagtArtikel({ titel: 'Idé uden dato', artikelstatus: 'ide' });
+    const fri = A.gemPlanlagtArtikel({ titel: 'Fri artikel', planlagt_dato: '2027-03-05' });
+    const h27 = A.aarshjul(2027); const p27 = h27.punkter.find((p) => p.samling?.id === s.id);
+    ok(p27 && p27.dato === '2027-07-26', 'Begivenheden står i 2027');
+    eq(p27.artikler.map((a) => a.id), [plan.id], 'Kun 2027-artiklen under 2027-udgaven');
+    ok(h27.punkter.some((p) => p.type === 'artikel' && p.artikel.id === fri.id), 'Fri planlagt artikel står på sin dato');
+    ok(!h27.punkter.some((p) => p.type === 'artikel' && p.artikel.id === plan.id), 'Artikel på en begivenhed står ikke dobbelt');
+    ok(h27.udenDato.some((a) => a.id === ide.id), 'Idéen står under Uden dato');
+    eq(A.aarshjul(2025).punkter.find((p) => p.samling?.id === s.id).artikler.map((a) => a.id), [art.id], 'Udgiven artikel under 2025-udgaven');
+    let fejl = ''; try { A.gemSamling({ navn: 'Uden dato', type: 'begivenhed', gentagelse: 'aarlig' }); } catch (e) { fejl = e.message; } ok(/fra-dato/.test(fejl), 'Årlig kræver fra-dato');
+    // En ret uden gentagelse-felt bevarer gentagelsen
+    A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2024-07-26', til_dato: '2024-07-28', sted: 'Haslev' }, s.id);
+    eq(store.hent('Artikelsamlinger', s.id).gentagelse, 'aarlig', 'Gentagelse bevares');
+  });
+
+  test('Årshjul: planlagte artikler og gentagelse overlever gem og genindlæsning af Excel-filen', async () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const s = A.gemSamling({ navn: 'Byfest', type: 'begivenhed', fra_dato: '2025-06-01', gentagelse: 'aarlig' });
+    const p = A.gemPlanlagtArtikel({ titel: 'Byfest æøå', artikelstatus: 'ide', planlagt_dato: '2027-06-01', begivenhed_id: s.id, noter: 'Linje 1\nLinje 2' });
+    const { bytes } = await sync.serialiser(); const d = await dbFra(bytes);
+    const a2 = d.ark.Artikler.raekker.find((x) => x.id === p.id); const s2 = d.ark.Artikelsamlinger.raekker.find((x) => x.id === s.id);
+    eq([a2.artikelstatus, a2.planlagt_dato, a2.titel, a2.noter, a2.publiceringsdato || ''], ['ide', '2027-06-01', 'Byfest æøå', 'Linje 1\nLinje 2', '']);
+    eq(s2.gentagelse, 'aarlig');
+    const rap = validering.kontroller(d); ok(!rap.blokerer, 'Ingen blokerende fejl');
+    ok(!/artikelstatus|planlagt_dato|gentagelse/.test(JSON.stringify(rap)), 'Ingen bemærkninger om de nye kolonner');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

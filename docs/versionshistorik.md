@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.50.0 – 23. december 2026
+
+### Årshjul
+- Ny side **Årshjul** under *Mit arbejde*. Den viser året måned for måned med dine begivenheder og artikler: både dem, der er udgivet, og dem, du planlægger. Skift år med pilene. I indeværende år vises de kommende måneder; slå *Vis også tidligere måneder* til for resten.
+- **Planlæg artikel**: en arbejdstitel, status (*Idé* eller *Planlagt*), en planlagt dato, en begivenhed og noter. Idéer uden dato står under *Uden dato*. Kilder kan kobles på med det samme fra artiklens side.
+- **Markér som udgivet** (fra Årshjulet eller artiklens side) sætter udgivelsesdato, link og medie. Artiklen flytter så til Artikelbanken.
+- **Planlagte artikler tæller ikke med i statistikken**, før de er udgivet: hverken i artikelstatistikken, i kildebrug eller i menuens antal i Artikelbanken. Ved udgivelse får kildernes medvirken udgivelsesdatoen.
+- Begivenheder kan **gentages hvert år** (*Gentages* i *Ret begivenhed*). De står så i årshjulet hvert år fra fra-datoen, og hver udgave viser artiklerne fra sit eget år. 29. februar bliver til 28. februar i år uden skuddag, og begivenheder hen over nytår følger med.
+- Skemaversion 24: kolonnerne `artikelstatus` og `planlagt_dato` i *Artikler* og `gentagelse` i *Artikelsamlinger*. Ældre filer opgraderes automatisk med backup først. Alle eksisterende artikler er udgivne og uændrede.
+
 ## 1.49.2 – 23. december 2026
 
 ### Rettelser og forbedringer i casebanken

@@ -915,6 +915,25 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 }
 @media (forced-colors: active) { .hb-fyld, .sd-soejle { background: CanvasText; } }
 
+/* ── Årshjul (1.50) ── */
+.aarshjul-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+.aarshjul-nav h2 { margin: 0; font-size: 22px; min-width: 64px; text-align: center; }
+.aarshjul-p { align-items: flex-start; gap: 12px; }
+.aarshjul-p > .who { flex: 1; min-width: 0; }
+.aarshjul-dato { flex: none; width: 46px; text-align: center; border: 1px solid var(--line, #e2e5ea); border-radius: 10px; padding: 4px 0; line-height: 1.1; }
+.aarshjul-dato b { display: block; font-size: 17px; }
+.aarshjul-dato span { font-size: 11.5px; color: var(--muted, #6b7588); }
+.aarshjul-arter { display: grid; gap: 4px; margin-top: 6px; }
+.aarshjul-art { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.aarshjul-titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; }
+.aarshjul-status { flex: none; }
+.aarshjul-art.planlagt .aarshjul-titel { font-style: italic; }
+@media (max-width: 640px) {
+  .aarshjul-p { flex-wrap: wrap; }
+  .aarshjul-p > .knaprk { flex-basis: 100%; justify-content: flex-end; }
+  .aarshjul-art { flex-wrap: wrap; row-gap: 2px; }
+  .aarshjul-titel { white-space: normal; flex: 1 1 100%; order: -1; }
+}
 /* ── Funktioner (myndigheder uden en person) ── */
 .av.funktion { border-radius: 10px; background: var(--surface-3); color: var(--text-2); }
 .av.funktion svg { width: 55%; height: 55%; }
@@ -1168,7 +1187,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.49.2';
+KK.VERSION = '1.50.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1359,7 +1378,7 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 23;
+  const SKEMAVERSION = 24;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
@@ -1379,11 +1398,11 @@ KK.skema = (() => {
     def('Stoftilknytninger', 'stt_', 'objekt_type objekt_id stofomraade_id'),
     def('Kontakthistorik', 'kh_', 'kilde_id case_id anvendelse_id dato tidspunkt kontaktform emne referat resultat journalist_id opfoelgning_dato aftale_anonymitet aftale_citat aftale_baggrund aftale_note'),
     def('Kildeanvendelse', 'anv_', 'kilde_id artikel_id case_id dato historie_emne arbejdstitel vinkel kilderolle_id bidrag interviewform journalist_id medie artikel_url publiceringsdato status aftale_anonymitet aftale_citat aftale_baggrund aftale_note noter paa_vegne'),
-    def('Artikler', 'art_', 'titel url medie publiceringsdato journalist_id stofomraade_id noter sted kommune land tone historietype ekstra_kommuner ekstra_steder'),
+    def('Artikler', 'art_', 'titel url medie publiceringsdato journalist_id stofomraade_id noter sted kommune land tone historietype ekstra_kommuner ekstra_steder artikelstatus planlagt_dato'),
     def('Cases', 'cas_', 'case_nr arbejdstitel beskrivelse problemstilling personlige_erfaringer vinkler geografi kommune oprindelse aktualitet journalist_id tidligere_publiceringer naeste_opfoelgning seneste_kontakt status foelsom synlighed', { afledt: ['seneste_kontakt'] }),
     def('Casekilder', 'cak_', 'case_id kilde_id rolle note'),
     def('Caseartikler', 'caa_', 'case_id artikel_id note'),
-    def('Artikelsamlinger', 'asm_', 'navn type beskrivelse status fra_dato til_dato sted case_id'),
+    def('Artikelsamlinger', 'asm_', 'navn type beskrivelse status fra_dato til_dato sted case_id gentagelse'),
     def('Samlingsartikler', 'asa_', 'samling_id artikel_id note'),
     def('Dokumentkilder', 'dok_', 'artikel_id type titel url dato organisation_id note'),
     def('Artikelrelationer', 'arl_', 'artikel_id relateret_id note'),
@@ -1457,10 +1476,11 @@ KK.skema = (() => {
     'Importhistorik.status': ['gennemfoert', 'fortrudt', 'delvist_fortrudt'],
     'Ændringslog.handling': ['opret', 'ret', 'slet', 'gendan', 'slet_permanent', 'flet', 'import', 'fortryd_import', 'migrering', 'validering'],
     'Synonymer.type': ['synonym', 'forkortelse'],
+    'Artikler.artikelstatus': ['ide', 'planlagt'], 'Artikelsamlinger.gentagelse': ['aarlig'],
   };
   function tilladte(arkNavn, kol) { return ENUM[`${arkNavn}.${kol}`] || ENUM[`*.${kol}`] || null; }
   // Datoer (ufuldstændige tilladt) og tidsstempler
-  const DATO_KOL = /^(dato|startdato|slutdato|deadline|publiceringsdato|naeste_opfoelgning|opfoelgning_dato|gyldig_til|afsluttet_dato|udsat_fra|verificeret_dato|seneste_kontakt|seneste_anvendelse)$/;
+  const DATO_KOL = /^(dato|startdato|slutdato|deadline|publiceringsdato|naeste_opfoelgning|opfoelgning_dato|gyldig_til|afsluttet_dato|udsat_fra|verificeret_dato|seneste_kontakt|seneste_anvendelse|planlagt_dato)$/;
   function erDatoKol(arkNavn, kol) { return DATO_KOL.test(kol); }
   function erTidsstempelKol(arkNavn, kol) {
     if (['oprettet', 'aendret', 'slettet', 'fortrudt_tidspunkt'].includes(kol)) return true;
@@ -2297,6 +2317,11 @@ KK.migrering = (() => {
       fra: 22, beskrivelse: 'Artikelsamling knyttet til en case (version 1.49)',
       nyeKolonner: { Artikelsamlinger: ['case_id'] },
       koer() { /* Kolonnen tilføjes tom. */ },
+    },
+    {
+      fra: 23, beskrivelse: 'Årshjul: planlagte artikler og tilbagevendende begivenheder (version 1.50)',
+      nyeKolonner: { Artikler: ['artikelstatus', 'planlagt_dato'], Artikelsamlinger: ['gentagelse'] },
+      koer() { /* Kolonnerne tilføjes tomme. Tom status = udgivet, så alle eksisterende artikler er uændrede. */ },
     },
   ];
   /** Fjerner bemærkninger om kolonner, som en kommende migrering selv tilføjer. */
@@ -3185,13 +3210,13 @@ KK.ui = (() => {
 
   /* ── Navigation ── */
   const MENU = [
-    ['Kartotek', [['dashboard', 'Overblik', 'overblik'], ['users', 'Alle kilder', 'kilder', () => store.raekker('Kilder').filter((k) => k.status !== 'arkiveret' && k.engangskilde !== 'ja').length], ['building', 'Organisationer', 'organisationer', () => store.raekker('Organisationer').length], ['briefcase', 'Casebank', 'cases', () => store.raekker('Cases').filter((c) => c.status !== 'arkiveret').length], ['file', 'Artikelbank', 'artikler', () => store.raekker('Artikler').length], ['network', 'Netværk', 'netvaerk']]],
-    ['Mit arbejde', [['star', 'Favoritter', 'favoritter', () => store.raekker('Favoritter').filter((f) => f.bruger_id === store.brugerId).length], ['folder', 'Samlinger', 'samlinger', () => store.raekker('Samlinger').length],
+    ['Kartotek', [['dashboard', 'Overblik', 'overblik'], ['users', 'Alle kilder', 'kilder', () => store.raekker('Kilder').filter((k) => k.status !== 'arkiveret' && k.engangskilde !== 'ja').length], ['building', 'Organisationer', 'organisationer', () => store.raekker('Organisationer').length], ['briefcase', 'Casebank', 'cases', () => store.raekker('Cases').filter((c) => c.status !== 'arkiveret').length], ['file', 'Artikelbank', 'artikler', () => store.raekker('Artikler').filter((a) => KK.arbejde.erUdgivet(a)).length], ['network', 'Netværk', 'netvaerk']]],
+    ['Mit arbejde', [['calendar', 'Årshjul', 'aarshjul', () => store.raekker('Artikler').filter((a) => !a.slettet && a.artikelstatus === 'planlagt').length || null], ['star', 'Favoritter', 'favoritter', () => store.raekker('Favoritter').filter((f) => f.bruger_id === store.brugerId).length], ['folder', 'Samlinger', 'samlinger', () => store.raekker('Samlinger').length],
       ['calcheck', 'Opfølgninger', 'opfoelgninger', () => store.raekker('Opfølgninger').filter((o) => o.status !== 'afsluttet' && o.dato <= U.datoISO()).length || null],
       ['inbox', 'Indbakke', 'indbakke', () => store.raekker('Indbakke').filter((x) => x.status === 'ny').length || null], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik']]],
     ['System', [['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['trash', 'Papirkurv', 'papirkurv', () => KK.papirkurvUI.antal() || null], ['sliders', 'Indstillinger', 'indstillinger']]],
   ];
-  const TITLER = { papirkurv: 'Papirkurv', overblik: 'Overblik', kilder: 'Kilder', organisationer: 'Organisationer', cases: 'Casebank', artikler: 'Artikelbank', netvaerk: 'Netværk', opfoelgninger: 'Opfølgninger', indbakke: 'Indbakke', historik: 'Historik', statistik: 'Statistik', import: 'Import', eksport: 'Eksport', dubletter: 'Dubletter', favoritter: 'Favoritter', samlinger: 'Samlinger', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
+  const TITLER = { aarshjul: 'Årshjul', papirkurv: 'Papirkurv', overblik: 'Overblik', kilder: 'Kilder', organisationer: 'Organisationer', cases: 'Casebank', artikler: 'Artikelbank', netvaerk: 'Netværk', opfoelgninger: 'Opfølgninger', indbakke: 'Indbakke', historik: 'Historik', statistik: 'Statistik', import: 'Import', eksport: 'Eksport', dubletter: 'Dubletter', favoritter: 'Favoritter', samlinger: 'Samlinger', vedligeholdelse: 'Vedligeholdelse', indstillinger: 'Indstillinger', mere: 'Mere' };
   function gaaTil(side, id = null) { const ny = id ? `#/${side}/${encodeURIComponent(id)}` : `#/${side}`; if (location.hash !== ny) location.hash = ny; else { laesRute(); render(); } }
   function laesRute() {
     const dele = location.hash.replace(/^#\/?/, '').split('/');
@@ -3251,7 +3276,7 @@ KK.ui = (() => {
     renderSidebar(); renderTopbar(); renderBundmenu();
     const ind = $('#indhold');
     const AU = KK.arbejdeUI;
-    const side = { overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, papirkurv: () => KK.papirkurvUI.side(), indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
+    const side = { aarshjul: () => KK.aarshjulUI.side(rute), overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, papirkurv: () => KK.papirkurvUI.side(), indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
     ind.replaceChildren(side());
     document.title = `${TITLER[rute.side]} – Kildekartotek`;
     document.querySelectorAll('[data-rul]').forEach((el) => { if (rul[el.dataset.rul] != null) el.scrollTop = rul[el.dataset.rul]; });
@@ -6717,7 +6742,8 @@ KK.arbejde = (() => {
     let fra = type === 'begivenhed' ? dato(d.fra_dato) : ''; let til = type === 'begivenhed' ? dato(d.til_dato) : '';
     if (fra && til && til < fra) [fra, til] = [til, fra];
     const caseId = String(d.case_id || '').trim(); if (caseId) krav(store.hent('Cases', caseId), 'Casen findes ikke længere.');
-    const v = { navn, type, beskrivelse: String(d.beskrivelse || '').trim(), status: d.status === 'afsluttet' ? 'afsluttet' : 'aktiv', fra_dato: fra, til_dato: til || fra, sted: type === 'begivenhed' ? String(d.sted || '').trim() : '', ...(d.case_id !== undefined ? { case_id: caseId } : {}) };
+    const v = { navn, type, beskrivelse: String(d.beskrivelse || '').trim(), status: d.status === 'afsluttet' ? 'afsluttet' : 'aktiv', fra_dato: fra, til_dato: til || fra, sted: type === 'begivenhed' ? String(d.sted || '').trim() : '', ...(d.case_id !== undefined ? { case_id: caseId } : {}), ...(d.gentagelse !== undefined ? { gentagelse: type === 'begivenhed' && d.gentagelse === 'aarlig' ? 'aarlig' : '' } : {}) };
+    if (v.gentagelse === 'aarlig') krav(fra, 'En begivenhed, der gentages hvert år, skal have en fra-dato.');
     return store.batch(() => {
       const r = id ? store.aendr('Artikelsamlinger', id, v) : store.opret('Artikelsamlinger', v);
       // Knyttes samlingen til en case, kommer de artikler, der allerede ligger i samlingen, også med i casen
@@ -7125,6 +7151,7 @@ KK.arbejde = (() => {
     const eIdx = q || f.emneord ? artikelEmneIndeks() : null;
     const iSaml = f.samling ? new Set(samlingArtikler(f.samling).map((x) => x.artikel.id)) : null;
     return store.raekker('Artikler').filter((a) => {
+      if (f.kunUdgivne && !erUdgivet(a)) return false;
       if (iSaml && !iSaml.has(a.id)) return false;
       if (f.emneord && !artikelEmneord(a.id, eIdx).some((e) => e.id === f.emneord)) return false;
       if (f.medie && !medieListe(a).some((m) => U.normaliser(m) === U.normaliser(f.medie))) return false;
@@ -7430,7 +7457,70 @@ KK.arbejde = (() => {
     return [...seneste.values()].sort((a, b) => String(b.dato).localeCompare(String(a.dato))).map((r) => ({ kilde: store.hent('Kilder', r.kilde_id), anvendelse: r })).filter((x) => x.kilde && !x.kilde.slettet).slice(0, n);
   }
 
+  /* ── Årshjul (1.50): planlagte artikler og tilbagevendende begivenheder ── */
+  const ARTIKELSTATUS = [['ide', 'Idé'], ['planlagt', 'Planlagt'], ['', 'Udgivet']];
+  /** Tom status = udgivet. Alle artikler fra før 1.50 er derfor udgivne. */
+  const erUdgivet = (a) => !!a && !a.artikelstatus;
+  const artikelstatusNavn = (a) => (ARTIKELSTATUS.find(([v]) => v === (a?.artikelstatus || '')) || ARTIKELSTATUS[2])[1];
+  /** Datoen, artiklen hører til i årshjulet: udgivelsesdatoen eller den planlagte dato. */
+  const artikelDato = (a) => (erUdgivet(a) ? a.publiceringsdato : a.planlagt_dato) || '';
+  function gemPlanlagtArtikel(d, id = null) {
+    const titel = String(d.titel || '').trim(); krav(titel, 'Skriv artiklens arbejdstitel.');
+    const status = d.artikelstatus === 'ide' ? 'ide' : 'planlagt';
+    const dato = String(d.planlagt_dato || '').trim(); krav(!dato || /^\d{4}-\d{2}-\d{2}$/.test(dato), `Datoen "${dato}" kan ikke læses.`);
+    const beg = String(d.begivenhed_id || '').trim(); if (beg) krav(store.hent('Artikelsamlinger', beg), 'Begivenheden findes ikke længere.');
+    if (id) { const a = store.hent('Artikler', id); krav(a && !erUdgivet(a), 'Artiklen er allerede udgivet.'); }
+    return store.batch(() => {
+      const v = { titel, artikelstatus: status, planlagt_dato: dato, noter: String(d.noter ?? '').trim() };
+      const a = id ? store.aendr('Artikler', id, v) : store.opret('Artikler', { ...v, url: '', medie: '', publiceringsdato: '', journalist_id: store.brugerId });
+      if (beg) foejTilSamling(beg, [a.id]);
+      return store.hent('Artikler', a.id);
+    });
+  }
+  /** Markerer en planlagt artikel som udgivet. Kildernes medvirken får udgivelsesdatoen, så statistikken passer. */
+  function udgivArtikel(id, d = {}) {
+    const a = store.hent('Artikler', id); krav(a && !a.slettet, 'Artiklen findes ikke længere.');
+    const dato = String(d.publiceringsdato || '').trim() || (a.planlagt_dato && a.planlagt_dato <= U.datoISO() ? a.planlagt_dato : U.datoISO());
+    krav(/^\d{4}-\d{2}-\d{2}$/.test(dato), `Datoen "${dato}" kan ikke læses.`);
+    const url = d.url ? rensUrl(String(d.url).trim()) : a.url;
+    return store.batch(() => {
+      store.aendr('Artikler', id, { artikelstatus: '', publiceringsdato: dato, url: url || '', ...(d.medie !== undefined && String(d.medie).trim() ? { medie: String(d.medie).trim() } : {}) });
+      for (const r of store.raekker('Kildeanvendelse')) if (r.artikel_id === id && r.status === 'publiceret') store.aendr('Kildeanvendelse', r.id, { dato, publiceringsdato: dato });
+      return store.hent('Artikler', id);
+    });
+  }
+  /** En begivenheds forekomst i et år: { fra, til } eller null. Årlige begivenheder flyttes til året med samme dato. */
+  function forekomst(s, aar) {
+    if (!s || s.type !== 'begivenhed' || !/^\d{4}-\d{2}-\d{2}$/.test(s.fra_dato || '')) return null;
+    const y0 = Number(s.fra_dato.slice(0, 4)); aar = Number(aar);
+    if (s.gentagelse !== 'aarlig') return y0 === aar ? { fra: s.fra_dato, til: s.til_dato || s.fra_dato } : null;
+    if (aar < y0) return null;
+    const flyt = (iso) => { const m = iso.slice(5, 7), dag = iso.slice(8, 10); const sidste = new Date(Date.UTC(aar, Number(m), 0)).getUTCDate(); return `${aar}-${m}-${String(Math.min(Number(dag), sidste)).padStart(2, '0')}`; };
+    const til = s.til_dato && s.til_dato >= s.fra_dato ? s.til_dato : s.fra_dato;
+    const spring = Number(til.slice(0, 4)) - y0; // begivenhed hen over nytår
+    const tilFlyttet = spring ? `${aar + spring}${flyt(til).slice(4)}` : flyt(til);
+    return { fra: flyt(s.fra_dato), til: tilFlyttet };
+  }
+  /** Alt, der hører til et år i årshjulet: begivenheder med deres artikler og planlagte artikler uden begivenhed. */
+  function aarshjul(aar) {
+    aar = Number(aar); const y = String(aar);
+    const begs = store.raekker('Artikelsamlinger').filter((s) => levendeSamling(s) && s.type === 'begivenhed');
+    const brugt = new Set(); const punkter = [];
+    for (const s of begs) {
+      const f = forekomst(s, aar); if (!f) continue;
+      const arts = samlingArtikler(s.id).map((x) => x.artikel).filter((a) => s.gentagelse !== 'aarlig' || String(artikelDato(a)).slice(0, 4) === y || (!artikelDato(a) && !erUdgivet(a)));
+      for (const a of arts) brugt.add(a.id);
+      punkter.push({ type: 'begivenhed', dato: f.fra, til: f.til, samling: s, artikler: arts.sort((a, b) => String(artikelDato(a)).localeCompare(String(artikelDato(b)))) });
+    }
+    const planlagte = store.raekker('Artikler').filter((a) => !a.slettet && !erUdgivet(a) && !brugt.has(a.id));
+    for (const a of planlagte) if (String(a.planlagt_dato).slice(0, 4) === y) punkter.push({ type: 'artikel', dato: a.planlagt_dato, artikel: a });
+    punkter.sort((a, b) => a.dato.localeCompare(b.dato) || (a.type === b.type ? 0 : a.type === 'begivenhed' ? -1 : 1));
+    const udenDato = planlagte.filter((a) => !a.planlagt_dato).sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'da'));
+    return { aar, punkter, udenDato };
+  }
+
   return {
+    ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
     registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
@@ -7878,7 +7968,7 @@ KK.arbejdeUI = (() => {
     const ok = /^https?:\/\/[^\s]+$/i.test(a.url || '');
     return h('div', { class: 'art-r' }, h('a', { class: 'ic-rund', href: `#/artikler/${encodeURIComponent(a.id)}`, title: 'Åbn i artikelbanken', 'aria-label': `Åbn ${a.titel || 'artiklen'} i artikelbanken` }, ic('file')),
       h('div', { class: 'who' }, ok ? h('a', { class: 'name', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, a.titel || a.url, h('span', { class: 'vh' }, ' (åbner i nyt vindue)')) : h('div', { class: 'name' }, a.titel || '(uden titel)'),
-        h('div', { class: 'sub' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), ...under].filter(Boolean).join(' · ') || (ok ? a.url.replace(/^https?:\/\//, '') : ''))),
+        h('div', { class: 'sub' }, [!A.erUdgivet(a) && `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ''}`, A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), ...under].filter(Boolean).join(' · ') || (ok ? a.url.replace(/^https?:\/\//, '') : ''))),
       ...handlinger);
   }
   function publiceretSek(caseId) {
@@ -9934,8 +10024,8 @@ KK.statistik = (() => {
   const FLERTALORDEN = () => [K.FLERTAL, K.OPPOSITION, K.PARTI_UKENDT, K.FLERTAL_UKENDT];
   /** Politikere fordelt på flertal og opposition (ud fra kommunens/regionens konstituering). */
   const flertalFordeling = (pols) => fordel(pols, (k) => [K.flertalStatus(k.id)]).sort((a, b) => FLERTALORDEN().indexOf(a.navn) - FLERTALORDEN().indexOf(b.navn));
-  function artikler(artikelIder) {
-    const ider = new Set(artikelIder);
+  function artikler(artikelIder, { medPlanlagte = false } = {}) {
+    const ider = new Set(medPlanlagte ? artikelIder : artikelIder.filter((id) => KK.arbejde.erUdgivet(store.hent('Artikler', id))));
     const medvirken = medvirkendeI(ider);
     const set = new Set(medvirken.map((k) => `${k.__artikel}|${k.id}`));
     const medKilder = new Set([...set].map((n) => n.split('|')[0]));
@@ -9957,6 +10047,8 @@ KK.statistik = (() => {
       hyppigst: [...medvirken.reduce((m, k) => m.set(k.id, { kilde: k, antal: (m.get(k.id)?.antal || 0) + 1 }), new Map()).values()].sort((a, b) => b.antal - a.antal).slice(0, 10),
     };
   }
+  /** Medvirken i en artikel, der kun er planlagt, tæller ikke som brug af kilden, før artiklen er udgivet. */
+  const kunPlanlagt = (r) => r.status === 'publiceret' && !!r.artikel_id && !!store.hent('Artikler', r.artikel_id) && !KK.arbejde.erUdgivet(store.hent('Artikler', r.artikel_id));
   function beregn(f = {}) {
     const { fra, til } = periode(f);
     const iPer = (d) => d && d >= fra && d <= til;
@@ -9966,7 +10058,7 @@ KK.statistik = (() => {
     const kilder = store.raekker('Kilder').filter((k) => k.status !== 'arkiveret' && k.engangskilde !== 'ja' && iStof(k.id));
     const kildeSaet = new Set(kilder.map((k) => k.id));
     const kh = store.raekker('Kontakthistorik').filter((r) => iPer(r.dato) && jour(r) && iStof(r.kilde_id));
-    const anv = store.raekker('Kildeanvendelse').filter((r) => iPer(r.dato) && jour(r) && iStof(r.kilde_id));
+    const anv = store.raekker('Kildeanvendelse').filter((r) => iPer(r.dato) && jour(r) && iStof(r.kilde_id) && !kunPlanlagt(r));
     const brugt = anv.filter((r) => AKTIV_ANV.includes(r.status));
     const kontaktede = new Set([...kh.filter((r) => r.kontaktform !== 'ubesvaret').map((r) => r.kilde_id), ...brugt.map((r) => r.kilde_id)]);
     const interviewede = new Set([...kh.filter((r) => r.kontaktform === 'interview').map((r) => r.kilde_id), ...anv.filter((r) => r.status === 'interviewet' || r.status === 'publiceret').map((r) => r.kilde_id)]);
@@ -9990,7 +10082,7 @@ KK.statistik = (() => {
     const iArt = medvirkendeI(new Set(artIder), iStof);
     const grundlag = f.grundlag === 'artikler' ? iArt : (f.grundlag === 'anvendte' ? [...new Set(brugt.map((r) => r.kilde_id))].map((id) => store.hent('Kilder', id)).filter((k) => k && !k.slettet) : kilder).filter((k) => k.kildeart !== 'funktion');
     const hyppig = new Map(); for (const r of brugt) hyppig.set(r.kilde_id, (hyppig.get(r.kilde_id) || 0) + 1);
-    const altidBrug = new Map(); for (const r of store.raekker('Kildeanvendelse')) if (AKTIV_ANV.includes(r.status)) altidBrug.set(r.kilde_id, (altidBrug.get(r.kilde_id) || 0) + 1);
+    const altidBrug = new Map(); for (const r of store.raekker('Kildeanvendelse')) if (AKTIV_ANV.includes(r.status) && !kunPlanlagt(r)) altidBrug.set(r.kilde_id, (altidBrug.get(r.kilde_id) || 0) + 1);
     const aarSiden = U.dageFra(-365);
     const cases = store.raekker('Cases').filter((c) => c.status !== 'arkiveret');
     const casesBrugt = new Set([...kh.map((r) => r.case_id), ...anv.map((r) => r.case_id)].filter(Boolean));
@@ -10356,7 +10448,7 @@ KK.artikelUI = (() => {
     if (visning === 'samlinger') return samlingOversigt();
     if (visning === 'begivenheder') return begivenhedOversigt();
     if (visning === 'papirkurv') return artikelPapirkurv();
-    const liste = A.artikelOversigt({ ...filt, ...interval() });
+    const liste = A.artikelOversigt({ ...filt, ...interval(), kunUdgivne: true });
     for (const id of [...markeret]) if (!store.hent('Artikler', id) || store.hent('Artikler', id).slettet) markeret.delete(id);
     const s = KK.statistik.artikler(liste.map((a) => a.id));
     const ds = A.dokumentStatistik(liste);
@@ -10677,13 +10769,13 @@ KK.artikelUI = (() => {
         : h('div', { class: 'card tom' }, 'Ingen begivenheder endnu. Opret fx "Haslev Festdage", og læg artiklerne fra alle årene i den. De bliver sorteret efter år.'));
   }
   async function samlingDialog(s = null, foreslaaetType = '') {
-    const d = { navn: s?.navn || '', type: s?.type || foreslaaetType || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '', case_id: s?.case_id || '' };
+    const d = { navn: s?.navn || '', type: s?.type || foreslaaetType || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '', case_id: s?.case_id || '', gentagelse: s?.gentagelse || '' };
     const fejl = h('div', { role: 'alert' }); let r = null;
     const cases = store.raekker('Cases').filter((c) => c.status !== 'arkiveret' || c.id === d.case_id).sort((a, b) => String(a.arbejdstitel || '').localeCompare(String(b.arbejdstitel || ''), 'da'));
     const begFelter = h('div', { hidden: d.type !== 'begivenhed' },
       h('div', { class: 'row' }, kui().felt('Fra dato', kui().inp(d, 'fra_dato', { type: 'date' })), kui().felt('Til dato', kui().inp(d, 'til_dato', { type: 'date' }))),
-      kui().felt('Sted', kui().inp(d, 'sted', { placeholder: 'Fx Haslev' })),
-      h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Datoerne bruges, når du tilføjer artikler: Så vises artiklerne fra begivenhedens periode først. Gentages begivenheden hvert år, kan du samle alle årene i én begivenhed. Artiklerne sorteres efter år.'));
+      h('div', { class: 'row' }, kui().felt('Sted', kui().inp(d, 'sted', { placeholder: 'Fx Haslev' })), kui().felt('Gentages', kui().sel(d, 'gentagelse', [['', 'Nej, kun én gang'], ['aarlig', 'Hvert år, samme dato']], { id: 'saml-gentagelse' }))),
+      h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Gentages begivenheden hvert år, står den i årshjulet hvert år fra fra-datoen. Datoerne bruges, når du tilføjer artikler: Så vises artiklerne fra begivenhedens periode først. Gentages begivenheden hvert år, kan du samle alle årene i én begivenhed. Artiklerne sorteres efter år.'));
     const typeSel = kui().sel(d, 'type', A.SAMLINGSTYPER); typeSel.addEventListener('change', () => { begFelter.hidden = d.type !== 'begivenhed'; });
     await ui().dialog({ titel: s ? (s.type === 'begivenhed' ? 'Ret begivenhed' : 'Ret artikelsamling') : (foreslaaetType === 'begivenhed' ? 'Ny begivenhed' : 'Ny artikelsamling'), indhold: h('div', null, fejl,
       kui().felt('Navn', kui().inp(d, 'navn', { id: 'saml-navn', placeholder: 'Fx Skolestruktur, Sagen om havnebadet eller Haslev Festdage 2026' })),
@@ -10911,7 +11003,10 @@ KK.artikelUI = (() => {
     const a = store.hent('Artikler', id);
     if (!a || a.slettet) return h('div', { class: 'side' }, h('div', { class: 'crumb', style: { padding: 0, margin: '0 0 10px' } }, h('a', { href: '#/artikler' }, ic('chevl'), 'Artikelbank')), h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, a?.slettet ? 'Artiklen ligger i papirkurven.' : 'Artiklen findes ikke.'), a?.slettet && h('button', { class: 'btn sm', onclick: () => { store.gendan('Artikler', id); ui().toast('Artiklen er gendannet'); } }, 'Gendan')));
     const kilder = A.artikelKilder(id); const cases = A.artikelCases(id);
-    const s = KK.statistik.artikler([id]);
+    const s = KK.statistik.artikler([id], { medPlanlagte: true });
+    const planBanner = !A.erUdgivet(a) && h('div', { class: 'banner', style: { marginBottom: '14px' } }, ic('calendar'),
+      h('div', { class: 't' }, h('strong', null, `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ', uden dato'}`), ' – artiklen er ikke udgivet endnu og tæller ikke med i statistikken.'),
+      h('div', { class: 'knaprk' }, h('button', { class: 'btn ghost sm', onclick: () => KK.aarshjulUI.planDialog(a) }, ic('pencil'), 'Ret planlægning'), h('button', { class: 'btn primary sm', onclick: () => KK.aarshjulUI.udgivDialog(a) }, ic('check'), 'Markér som udgivet')));
     const stof = A.artikelStofomraader(a).map((x) => store.hent('Stofområder', x)?.navn).filter(Boolean).join(', ');
     const jour = a.journalist_id && store.hent('Brugere', a.journalist_id);
     const tilfoejKilde = async () => {
@@ -10989,6 +11084,7 @@ KK.artikelUI = (() => {
       h('div', { class: 'side-top' }, h('div', null, h('h1', { style: { overflowWrap: 'anywhere' } }, a.titel || a.url || '(uden titel)'), h('p', { class: 'lead' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, a.tone && `${A.toneNavn(a.tone)} tone`, A.historietypeNavn(a.historietype)].filter(Boolean).join(' · ') || 'Ingen detaljer')),
         h('div', { class: 'knaprk' }, godtLink(a.url) && h('a', { class: 'btn sm', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, ic('link'), 'Åbn artiklen'), h('button', { class: 'btn sm', onclick: ret }, ic('pencil'), 'Redigér'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
+      planBanner,
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
           kui().kortSek('Historietype', h('div', { class: 'vinkel-sek' },
@@ -11312,6 +11408,100 @@ KK.telefonbog = (() => {
 
   return { kort, udgiv, opsaet, spaer, profil, indstilling, opsat, nyAdgangskode, afledNoegle, krypter, hmacHex, _status: () => status };
 })();
+/* ── KK.aarshjulUI: årshjul med begivenheder og planlagte artikler (1.50) ── */
+KK.aarshjulUI = (() => {
+  const U = KK.util; const h = U.h; const ic = KK.ikon; const store = KK.store; const A = KK.arbejde;
+  const ui = () => KK.ui; const kui = () => KK.kildeUI;
+  const MDR = ['Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'December'];
+  let aar = Number(U.datoISO().slice(0, 4));
+  let kunKommende = true;
+  const href = (id) => `#/artikler/${encodeURIComponent(id)}`;
+  const tal = (n, en, flere) => `${n.toLocaleString('da-DK')} ${n === 1 ? en : flere}`;
+  const begivenheder = () => store.raekker('Artikelsamlinger').filter((s) => !s.slettet && s.type === 'begivenhed').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+  const fejlBoks = (fejl, e) => U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message)));
+
+  /** Opret eller ret en planlagt artikel. */
+  async function planDialog(a = null, forvalg = {}) {
+    const linket = a ? A.artikelSamlinger(a.id).find((s) => s.type === 'begivenhed') : null;
+    const d = { titel: a?.titel || '', artikelstatus: a?.artikelstatus || forvalg.artikelstatus || 'planlagt', planlagt_dato: a?.planlagt_dato || forvalg.planlagt_dato || '', begivenhed_id: linket?.id || forvalg.begivenhed_id || '', noter: a?.noter || '' };
+    const fejl = h('div', { role: 'alert' }); let r = null;
+    const begs = begivenheder();
+    await ui().dialog({ titel: a ? 'Ret planlagt artikel' : 'Planlæg artikel', indhold: h('div', null, fejl,
+      kui().felt('Arbejdstitel', kui().inp(d, 'titel', { id: 'plan-titel', placeholder: 'Fx Festdagene: hvem står bag?' })),
+      h('div', { class: 'row' }, kui().felt('Status', kui().sel(d, 'artikelstatus', [['ide', 'Idé'], ['planlagt', 'Planlagt']], { id: 'plan-status' })), kui().felt('Planlagt dato', kui().inp(d, 'planlagt_dato', { type: 'date', id: 'plan-dato' }))),
+      kui().felt('Begivenhed', kui().sel(d, 'begivenhed_id', [['', 'Ingen begivenhed'], ...begs.map((s) => [s.id, s.navn])], { id: 'plan-beg' })),
+      a && linket && h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Artiklen fjernes ikke fra en begivenhed her. Det gør du på artiklens side under samlinger.'),
+      kui().felt('Noter', kui().inp(d, 'noter', { tag: 'textarea', rows: 3, placeholder: 'Vinkel, aftaler, hvem der skal med …' })),
+      h('div', { class: 'hint' }, 'Artiklen ligger i Årshjulet, indtil den er udgivet. Kilder kan kobles på med det samme fra artiklens side. Den tæller først med i statistikken, når du markerer den som udgivet.')),
+    knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: a ? 'Gem' : 'Planlæg', primaer: true, vaerdi: true, foer: () => { try { r = A.gemPlanlagtArtikel(d, a?.id || null); return true; } catch (e) { fejlBoks(fejl, e); return false; } } }] });
+    if (r) { ui().toast(a ? 'Planlægningen er gemt' : `"${r.titel}" er planlagt`); ui().render(); }
+    return r;
+  }
+  /** Markér en planlagt artikel som udgivet. */
+  async function udgivDialog(a) {
+    const d = { publiceringsdato: a.planlagt_dato && a.planlagt_dato <= U.datoISO() ? a.planlagt_dato : U.datoISO(), url: a.url || '', medie: a.medie || '' };
+    const fejl = h('div', { role: 'alert' }); let r = null;
+    await ui().dialog({ titel: 'Markér som udgivet', indhold: h('div', null, fejl,
+      h('p', null, a.titel),
+      h('div', { class: 'row' }, kui().felt('Udgivet', kui().inp(d, 'publiceringsdato', { type: 'date', id: 'udg-dato' })), kui().felt('Medie', kui().inp(d, 'medie', { placeholder: 'Valgfrit' }))),
+      kui().felt('Link til artiklen', kui().inp(d, 'url', { id: 'udg-url', placeholder: 'https://… (valgfrit)' })),
+      h('div', { class: 'hint' }, 'Artiklen flytter til Artikelbanken og tæller nu med i statistikken, også for de kilder, der medvirker.')),
+    knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Markér som udgivet', primaer: true, vaerdi: true, foer: () => { try { r = A.udgivArtikel(a.id, d); return true; } catch (e) { fejlBoks(fejl, e); return false; } } }] });
+    if (r) { ui().toast('Artiklen er markeret som udgivet'); ui().render(); }
+    return r;
+  }
+  function artikelLinje(a) {
+    const udgivet = A.erUdgivet(a);
+    return h('div', { class: 'aarshjul-art' + (udgivet ? '' : ' planlagt') },
+      h('span', { class: 'mini aarshjul-status' }, A.artikelstatusNavn(a)),
+      h('a', { href: href(a.id), class: 'aarshjul-titel' }, a.titel || '(uden titel)'),
+      h('span', { class: 'muted small tnum' }, udgivet ? U.fmtDato(a.publiceringsdato) : (a.planlagt_dato ? U.fmtDato(a.planlagt_dato) : 'uden dato')),
+      !udgivet && h('button', { class: 'btn ghost sm', onclick: () => udgivDialog(a), title: 'Markér som udgivet' }, ic('check'), h('span', { class: 'vh' }, `Markér ${a.titel} som udgivet`)));
+  }
+  function punktKort(p) {
+    if (p.type === 'artikel') return h('div', { class: 'funk-raekke saml-r aarshjul-p' },
+      h('div', { class: 'aarshjul-dato tnum' }, h('b', null, Number(p.dato.slice(8, 10))), h('span', null, MDR[Number(p.dato.slice(5, 7)) - 1].slice(0, 3).toLowerCase())),
+      h('div', { class: 'who' }, artikelLinje(p.artikel), p.artikel.noter && h('div', { class: 'sub' }, p.artikel.noter)),
+      h('button', { class: 'icon-btn', 'aria-label': `Ret ${p.artikel.titel}`, title: 'Ret planlægning', onclick: () => planDialog(p.artikel) }, ic('pencil')));
+    const s = p.samling;
+    return h('div', { class: 'funk-raekke saml-r aarshjul-p' },
+      h('div', { class: 'aarshjul-dato tnum' }, h('b', null, Number(p.dato.slice(8, 10))), h('span', null, MDR[Number(p.dato.slice(5, 7)) - 1].slice(0, 3).toLowerCase())),
+      h('div', { class: 'who' },
+        h('a', { class: 'name', href: href(s.id) }, s.navn, s.gentagelse === 'aarlig' && h('span', { class: 'mini', style: { marginLeft: '8px', fontWeight: 500 } }, 'Hvert år')),
+        h('div', { class: 'sub' }, ['Begivenhed', p.til && p.til !== p.dato ? `${U.fmtDato(p.dato)} – ${U.fmtDato(p.til)}` : '', s.sted].filter(Boolean).join(' · ')),
+        p.artikler.length ? h('div', { class: 'aarshjul-arter' }, p.artikler.map(artikelLinje)) : h('div', { class: 'sub muted' }, 'Ingen artikler endnu')),
+      h('div', { class: 'knaprk' },
+        h('button', { class: 'btn ghost sm', onclick: () => planDialog(null, { begivenhed_id: s.id, planlagt_dato: p.dato }) }, ic('plus'), 'Planlæg artikel'),
+        h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret begivenheden', onclick: () => KK.artikelUI.samlingDialog(s).then((x) => { if (x) ui().render(); }) }, ic('pencil'))));
+  }
+  function side() {
+    const data = A.aarshjul(aar);
+    const idag = U.datoISO(); const iAar = aar === Number(idag.slice(0, 4));
+    const vis = data.punkter.filter((p) => !(kunKommende && iAar) || (p.til || p.dato) >= idag.slice(0, 7) + '-01');
+    const prMdr = MDR.map((navn, i) => ({ navn, i, punkter: vis.filter((p) => Number(p.dato.slice(5, 7)) === i + 1) })).filter((m) => m.punkter.length);
+    const antalPlan = data.punkter.reduce((n, p) => n + (p.type === 'artikel' ? 1 : p.artikler.filter((a) => !A.erUdgivet(a)).length), 0);
+    const nyBeg = async () => { const s = await KK.artikelUI.samlingDialog(null, 'begivenhed'); if (s) ui().render(); };
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Årshjul'), h('p', { class: 'lead' }, 'Begivenheder og artikler gennem året – både dem, der er udgivet, og dem, du planlægger.')),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
+      h('div', { class: 'aarshjul-nav' },
+        h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
+        h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
+        h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; ui().render(); } }, ic('chevr')),
+        !iAar && h('button', { class: 'btn ghost sm', onclick: () => { aar = Number(idag.slice(0, 4)); ui().render(); } }, 'I år'),
+        iAar && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
+        h('span', { class: 'muted small', style: { marginLeft: 'auto' } }, [tal(data.punkter.filter((p) => p.type === 'begivenhed').length, 'begivenhed', 'begivenheder'), tal(antalPlan, 'planlagt artikel', 'planlagte artikler')].join(' · '))),
+      prMdr.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, prMdr.map((m) => h('section', { class: 'saml-mdr', 'aria-label': `${m.navn} ${aar}` },
+        h('h3', { class: 'saml-mdr-t' }, m.navn, h('span', { style: { fontWeight: 400 } }, ` · ${m.punkter.length}`)), m.punkter.map(punktKort))))
+        : h('div', { class: 'card tom' }, data.punkter.length ? 'Intet resten af året. Slå "Vis også tidligere måneder" til for at se resten.' : `Intet i ${aar} endnu. Opret en begivenhed, eller planlæg en artikel.`),
+      data.udenDato.length > 0 && h('div', { class: 'card', style: { marginTop: '14px' } }, h('section', { class: 'saml-mdr', 'aria-label': 'Ideer og artikler uden dato' },
+        h('h3', { class: 'saml-mdr-t' }, 'Uden dato', h('span', { style: { fontWeight: 400 } }, ` · ${data.udenDato.length}`)),
+        data.udenDato.map((a) => h('div', { class: 'funk-raekke saml-r aarshjul-p' }, h('div', { class: 'who' }, artikelLinje(a), a.noter && h('div', { class: 'sub' }, a.noter)),
+          h('button', { class: 'icon-btn', 'aria-label': `Ret ${a.titel}`, title: 'Ret planlægning', onclick: () => planDialog(a) }, ic('pencil')))))));
+  }
+  return { side, planDialog, udgivDialog };
+})();
+
 /* ── KK.papirkurvUI: fælles papirkurv for kilder og artikler (1.44) ── */
 KK.papirkurvUI = (() => {
   const U = KK.util; const h = U.h; const store = KK.store; const M = KK.model;

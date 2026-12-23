@@ -164,6 +164,14 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 | **Samlinger** | Egne grupper af kilder. Dynamiske samlinger bygger på en gemt søgning. |
 | **Historik** | Senest viste kilder og de seneste ændringer. |
 
+## Årshjul
+
+*Mit arbejde → Årshjul* viser året måned for måned: dine begivenheder og de artikler, der hører til dem, samt planlagte artikler.
+
+- **Planlæg artikel**: skriv en arbejdstitel og vælg *Idé* eller *Planlagt*, en dato og evt. en begivenhed. Kilder kobler du på fra artiklens side, som ved udgivne artikler.
+- **Markér som udgivet** (fluebenet eller knappen på artiklens side): angiv dato og link. Artiklen står derefter i Artikelbanken og tæller med i statistikken. Indtil da tæller den ikke med.
+- **Gentagne begivenheder**: vælg *Gentages: Hvert år* under *Ret begivenhed*, fx for festivaler. Begivenheden står så i årshjulet hvert år.
+
 ## Statistik
 **Statistik** viser, hvor mange kilder du har, hvor mange du har brugt, og hvor bredt: fordeling på roller, typer, geografi, stofområder og organisationer – for hele kartoteket eller kun de anvendte. Kontaktede, interviewede og publicerede kilder vises hver for sig. Nederst: de hyppigst anvendte, de sjældent anvendte og dem, du ikke har kontaktet i over et år.
 

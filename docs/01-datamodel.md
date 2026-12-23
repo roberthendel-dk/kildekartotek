@@ -551,3 +551,10 @@ Sekundære kommuner og steder ud over den primære `kommune` og det primære `st
 ## Artikelsamlinger: case_id (skemaversion 23)
 
 Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede plus casens artikler (Caseartikler og kildeanvendelser i casen). Nye artikler, der lægges i en samling med case, gemmes som Caseartikler.
+
+## Årshjul (skemaversion 24)
+
+- `Artikler.artikelstatus`: tom = udgivet (alle artikler fra før 1.50), `ide` eller `planlagt`. Planlagte artikler har tom `publiceringsdato` og tæller ikke med i statistikken eller i Artikelbanken, før de er udgivet.
+- `Artikler.planlagt_dato`: den planlagte dato (ÅÅÅÅ-MM-DD) eller tom. Bevares efter udgivelse.
+- `Artikelsamlinger.gentagelse`: tom = én gang, `aarlig` = hvert år på samme dato fra `fra_dato`. Kræver `fra_dato`. En årlig begivenheds artikler hører til den udgave, der svarer til artiklens år (udgivelsesdato eller planlagt dato).
+- Ved udgivelse sættes `publiceringsdato`, og kildeanvendelser med status `publiceret` på artiklen får samme `dato` og `publiceringsdato`.
