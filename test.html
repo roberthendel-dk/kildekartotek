@@ -2380,6 +2380,25 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.hent('Artikler', b.id).medie, 'Sjællandske; Nordvestnyt; Folketidende', 'Komma i dialogen bliver til flere medier');
   });
 
+  test('Egne historietyper: opret, brug, omdøb og slet – og Positiv fortælling findes', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    ok(A.historietyper().some(([v, t]) => v === 'positiv' && t === 'Positiv fortælling'), 'Positiv fortælling');
+    eq(A.historietyper().at(-1)[0], 'andet', 'Andet står sidst');
+    const v = A.opretHistorietype('Lokalt initiativ');
+    eq(A.opretHistorietype('lokalt initiativ'), v, 'Samme navn giver samme type');
+    const a = store.raekker('Artikler')[0];
+    A.masseRetArtikler([a.id], { historietype: v });
+    eq(A.historietypeNavn(store.hent('Artikler', a.id).historietype).includes('Lokalt initiativ'), true);
+    ok(A.artikelOversigt({ vinkel: `type:${v}` }).some((x) => x.id === a.id), 'Filter');
+    A.omdoebHistorietype(v, 'Borgerinitiativ');
+    ok(A.historietypeNavn(store.hent('Artikler', a.id).historietype).includes('Borgerinitiativ'), 'Omdøbt');
+    let fejl = ''; try { A.omdoebHistorietype('helte', 'X'); } catch (e) { fejl = e.message; } ok(/egne/.test(fejl), 'Faste typer kan ikke omdøbes');
+    eq(A.sletHistorietype(v), 1, 'Fjernet fra én artikel');
+    ok(!A.historietypeListe(store.hent('Artikler', a.id).historietype).includes(v), 'Væk fra artiklen');
+    ok(!A.historietyper().some(([k]) => k === v), 'Væk fra listen');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

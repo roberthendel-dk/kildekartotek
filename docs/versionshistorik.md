@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.46.0 – 23. december 2026
+
+### Egne historietyper og "Positiv fortælling"
+- **Positiv fortælling** er tilføjet som fast historietype.
+- Du kan oprette dine egne historietyper. På artiklens side opretter knappen **+ Egen type** en ny type og sætter den på artiklen med det samme. Under *Indstillinger → Historietyper* kan du oprette, omdøbe og slette dine egne typer og se, hvor mange artikler der bruger dem.
+- Dine egne typer fungerer som de faste: i filteret, i masseredigering, under *Redigér* og i statistikken. Slettes en egen type, fjernes den fra artiklerne, men artiklerne bevares.
+- Egne typer gemmes i Excel-filen i arket *Indstillinger* (nøglen `egne_historietyper`), så skemaet er uændret.
+
 ## 1.45.0 – 23. december 2026
 
 ### Flere medier på samme artikel

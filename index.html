@@ -1157,7 +1157,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.45.0';
+KK.VERSION = '1.46.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3327,6 +3327,7 @@ KK.ui = (() => {
       KK.telefonbog.indstilling(),
       KK.kildeUI.indstillingKopiformater(),
       KK.soegUI.indstillingEmneord(),
+      KK.soegUI.indstillingHistorietyper(),
       h('div', { class: 'sek' }, h('h2', null, 'Papirkurv'), h('div', { class: 'card' },
         h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, 'Slettefrist'), h('span', null, 'Kilder i papirkurven slettes permanent efter dette antal dage. Der tages en backup først.')),
           h('div', { class: 'k' }, vaelg('papirkurv_slettefrist_dage', [7, 14, 30, 60, 90, 365], 'dage'))),
@@ -6108,6 +6109,18 @@ KK.soegUI = (() => {
   }
 
   /* ── Emneord, stofområder og synonymer under Indstillinger ── */
+  /** Indstillinger: dine egne historietyper til artikler. */
+  function indstillingHistorietyper() {
+    const A = KK.arbejde; const egne = A.egneHistorietyper(); const brug = A.historietypeBrug();
+    const ny = async () => { const n = await spoergNavn('Ny historietype'); if (!n) return; try { A.opretHistorietype(n); ui().toast(`${n} er tilføjet som historietype`); } catch (e) { ui().fejlDialog(e); } };
+    return h('div', { class: 'sek' }, h('h2', null, 'Historietyper'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, `De faste typer er ${A.historietyper().filter(([v]) => !v.startsWith('egen_')).map(([, t]) => t).join(', ')}. Her kan du tilføje dine egne.`),
+      h('div', { class: 'card' },
+        egne.map(([v, t]) => h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, t), h('span', null, `Bruges i ${(brug.get(v) || 0).toLocaleString('da-DK')} ${(brug.get(v) || 0) === 1 ? 'artikel' : 'artikler'}`)),
+          h('div', { class: 'k' },
+            h('button', { class: 'btn ghost sm', onclick: async () => { const n = await spoergNavn('Omdøb historietype', t); if (!n) return; try { A.omdoebHistorietype(v, n); ui().toast('Historietypen er omdøbt'); } catch (e) { ui().fejlDialog(e); } } }, 'Omdøb'),
+            h('button', { class: 'btn ghost sm', onclick: async () => { const b = brug.get(v) || 0; if (b && !(await ui().bekraeft('Slet historietypen?', `"${t}" fjernes fra ${b} ${b === 1 ? 'artikel' : 'artikler'}. Artiklerne bevares.`, { ja: 'Slet', fare: true }))) return; try { A.sletHistorietype(v); ui().toast('Historietypen er slettet'); } catch (e) { ui().fejlDialog(e); } } }, 'Slet')))),
+        h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('span', null, egne.length ? 'Tilføj endnu en type.' : 'Du har ingen egne historietyper endnu.')), h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: ny }, ic('plus'), 'Ny historietype')))));
+  }
   function indstillingEmneord() {
     const brug = SG.emneordBrug();
     const emner = store.raekker('Emneord').filter((e) => !e.sammenflettet_til_id).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
@@ -6134,7 +6147,7 @@ KK.soegUI = (() => {
             h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: () => { if (!ny.udtryk.trim() || !ny.synonymer.trim()) return; store.opret('Synonymer', { udtryk: ny.udtryk.trim(), synonymer: ny.synonymer.trim(), type: 'synonym' }); ui().toast('Synonymet er tilføjet'); } }, ic('plus'), 'Tilføj'))))));
   }
 
-  return { palet, fremhaev, grundLinje, visCase, visOrganisation, visArtikel, filterPanel, filterEtiketter, gemteMenu, samlingMenu, samlingerSide, lignende, indstillingEmneord };
+  return { palet, fremhaev, grundLinje, visCase, visOrganisation, visArtikel, filterPanel, filterEtiketter, gemteMenu, samlingMenu, samlingerSide, lignende, indstillingEmneord, spoergNavn, indstillingHistorietyper };
 })();
 
 /* ── KK.arbejde: kontaktlog, anvendelse, cases, organisationer, relationer, opfølgninger, indbakke (fase 4) ── */
@@ -6857,17 +6870,47 @@ KK.arbejde = (() => {
   /** Artikler filtreret på tekst, medie, periode og stofområde – nyeste først. */
   /* ── Tone og historietype ── */
   const TONER = [['positiv', 'Positiv'], ['neutral', 'Neutral'], ['negativ', 'Negativ']];
-  const HISTORIETYPER = [['helte', 'Heltehistorie'], ['konstruktiv', 'Konstruktiv / løsning'], ['kritisk', 'Kritisk / afslørende'], ['konflikt', 'Konflikt'], ['ulykke', 'Ulykke / tragedie'], ['kriminalitet', 'Kriminalitet'], ['112', '112 / politi og beredskab'], ['service', 'Service / forbruger'], ['portraet', 'Portræt'], ['nyhed', 'Nyhed / orientering'], ['andet', 'Andet']];
+  const FASTE_HISTORIETYPER = [['positiv', 'Positiv fortælling'], ['helte', 'Heltehistorie'], ['konstruktiv', 'Konstruktiv / løsning'], ['kritisk', 'Kritisk / afslørende'], ['konflikt', 'Konflikt'], ['ulykke', 'Ulykke / tragedie'], ['kriminalitet', 'Kriminalitet'], ['112', '112 / politi og beredskab'], ['service', 'Service / forbruger'], ['portraet', 'Portræt'], ['nyhed', 'Nyhed / orientering'], ['andet', 'Andet']];
+  /** Egne historietyper gemmes i Indstillinger som [[nøgle, navn], …]. */
+  const EGNE_HT = 'egne_historietyper';
+  function egneHistorietyper() { try { const l = JSON.parse(store.hentKV('Indstillinger', EGNE_HT) || '[]'); return Array.isArray(l) ? l.filter((x) => Array.isArray(x) && x[0] && x[1]) : []; } catch { return []; } }
+  const gemEgne = (l) => store.saetKV('Indstillinger', EGNE_HT, JSON.stringify(l), 'Egne historietyper til artikler');
+  /** Alle historietyper: de faste først, derefter dine egne – "Andet" altid sidst. */
+  const historietyper = () => { const f = FASTE_HISTORIETYPER.filter(([v]) => v !== 'andet'); return [...f, ...egneHistorietyper(), ['andet', 'Andet']]; };
+  function opretHistorietype(navn) {
+    const n = String(navn || '').trim(); krav(n, 'Skriv et navn.'); krav(n.length <= 60, 'Navnet er for langt.');
+    const fin = historietyper().find(([, t]) => U.normaliser(t) === U.normaliser(n)); if (fin) return fin[0];
+    const base = 'egen_' + (U.normaliser(n).replace(/[^a-z0-9æøå]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'type'); let v = base; let i = 2;
+    while (historietyper().some(([k]) => k === v)) v = `${base}_${i++}`;
+    gemEgne([...egneHistorietyper(), [v, n]]); return v;
+  }
+  function omdoebHistorietype(v, navn) {
+    const n = String(navn || '').trim(); krav(n, 'Skriv et navn.');
+    krav(egneHistorietyper().some(([k]) => k === v), 'Kun dine egne historietyper kan omdøbes.');
+    krav(!historietyper().some(([k, t]) => k !== v && U.normaliser(t) === U.normaliser(n)), 'Der findes allerede en historietype med det navn.');
+    gemEgne(egneHistorietyper().map(([k, t]) => (k === v ? [k, n] : [k, t])));
+  }
+  /** Sletter en egen historietype og fjerner den fra de artikler, der har den. Returnerer antal berørte artikler. */
+  function sletHistorietype(v) {
+    krav(egneHistorietyper().some(([k]) => k === v), 'Kun dine egne historietyper kan slettes.');
+    let n = 0;
+    store.batch(() => {
+      for (const a of store.raekker('Artikler')) { const l = historietypeListe(a.historietype); if (l.includes(v)) { store.aendr('Artikler', a.id, { historietype: l.filter((x) => x !== v).join(';') }); n++; } }
+      gemEgne(egneHistorietyper().filter(([k]) => k !== v));
+    });
+    return n;
+  }
+  const historietypeBrug = () => { const m = new Map(); for (const a of store.raekker('Artikler')) for (const t of historietypeListe(a.historietype)) m.set(t, (m.get(t) || 0) + 1); return m; };
   const TONE_UKENDT = 'Tone ikke angivet';
   const toneNavn = (t) => (TONER.find(([v]) => v === t) || [])[1] || '';
   /** En artikel kan have flere historietyper – gemt adskilt af semikolon, fx "kritisk;helte". */
   const historietypeListe = (x) => [...new Set(String(x || '').split(/[;,]/).map((s) => s.trim()).filter(Boolean))];
-  const historietypeNavn = (t) => historietypeListe(t).map((v) => (HISTORIETYPER.find(([k]) => k === v) || [])[1] || '').filter(Boolean).join(' + ');
+  const historietypeNavn = (t) => historietypeListe(t).map((v) => (historietyper().find(([k]) => k === v) || [])[1] || '').filter(Boolean).join(' + ');
   /** Tone og historietype fra et formular-/importobjekt – kun kendte værdier. Udelader felter, der ikke er med. */
   function toneData(d) {
     const ud = {};
     if (d.tone !== undefined) { const t = String(d.tone || '').trim().toLowerCase(); krav(!t || TONER.some(([v]) => v === t), `Ukendt tone "${d.tone}".`); ud.tone = t; }
-    if (d.historietype !== undefined) { const ts = historietypeListe(d.historietype); for (const t of ts) krav(HISTORIETYPER.some(([v]) => v === t), 'Ukendt historietype.'); ud.historietype = ts.join(';'); }
+    if (d.historietype !== undefined) { const ts = historietypeListe(d.historietype); for (const t of ts) krav(historietyper().some(([v]) => v === t), 'Ukendt historietype.'); ud.historietype = ts.join(';'); }
     return ud;
   }
   /* ── Stofområder: tilføj, omdøb, sortér, skjul og slet ── */
@@ -7266,7 +7309,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, HISTORIETYPER, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -7660,7 +7703,7 @@ KK.arbejdeUI = (() => {
       h('div', { class: 'row' }, felt('Medie', medieInp), felt('Publiceret', datoInp)),
       medNote && felt('Note', inp(o, 'note', { placeholder: 'Fx Opfølgning, Første artikel' })),
       medDetaljer && felt('Stofområde', h('select', { class: 'select', 'aria-label': 'Stofområde', onchange: (e) => { o.stofomraade_id = e.target.value; } }, [h('option', { value: '' }, 'Intet'), ...store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da')).map((s) => h('option', { value: s.id, selected: o.stofomraade_id === s.id }, s.navn))])),
-      medDetaljer && h('div', { class: 'field' }, h('span', { class: 'label', id: 'ht-lbl' }, 'Historietyper'), h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-labelledby': 'ht-lbl' }, A.HISTORIETYPER.map(([v, t]) => { const b = h('button', { type: 'button', class: 'chip' + (A.historietypeListe(o.historietype).includes(v) ? ' active' : ''), 'aria-pressed': String(A.historietypeListe(o.historietype).includes(v)),
+      medDetaljer && h('div', { class: 'field' }, h('span', { class: 'label', id: 'ht-lbl' }, 'Historietyper'), h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-labelledby': 'ht-lbl' }, A.historietyper().map(([v, t]) => { const b = h('button', { type: 'button', class: 'chip' + (A.historietypeListe(o.historietype).includes(v) ? ' active' : ''), 'aria-pressed': String(A.historietypeListe(o.historietype).includes(v)),
           onclick: () => { const ht = A.historietypeListe(o.historietype); const paa = ht.includes(v); o.historietype = (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';'); b.classList.toggle('active', !paa); b.setAttribute('aria-pressed', String(!paa)); } }, t); return b; }))),
       medDetaljer && h('div', { class: 'row' }, felt('Sted', inp(o, 'sted', { placeholder: 'Fx Fensmark, Karrebæksminde' })), felt('Kommune', inp(o, 'kommune', { list: 'dl-art-kommuner', placeholder: 'Fx Næstved' }))),
       medDetaljer && felt('Land', inp(o, 'land', { placeholder: 'Udfyld kun, hvis historien foregår i udlandet', list: 'dl-art-lande' })),
@@ -10195,7 +10238,7 @@ KK.artikelUI = (() => {
           h('input', { class: 'input', type: 'date', value: filt.tilEgen, 'aria-label': 'Til dato', onchange: (e) => { filt.tilEgen = e.target.value; ui().render(); } })),
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
         stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
-        vaelg('vinkel', [['', 'Alle historietyper'], ...A.HISTORIETYPER.map(([v, t]) => [`type:${v}`, t]), ['type:', 'Uden historietype']], 'Historietype'),
+        vaelg('vinkel', [['', 'Alle historietyper'], ...A.historietyper().map(([v, t]) => [`type:${v}`, t]), ['type:', 'Uden historietype']], 'Historietype'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
         geoKnap(),
         h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér')),
@@ -10371,7 +10414,7 @@ KK.artikelUI = (() => {
       !alleValgt && liste.length > 0 && h('button', { class: 'btn ghost sm', onclick: () => { for (const a of liste) markeret.add(a.id); ui().render(); } }, `Vælg alle ${liste.length}`),
       knap('Ret felter …', () => retArtiklerDialog(ider)),
       stof.length > 0 && knap('Stofområde', (e) => ui().flydendeMenu(e.currentTarget, [...stof.map((s) => ({ tekst: s.navn, handling: () => kør(() => A.masseRetArtikler(ider, { stofomraade_id: s.id }), (r) => `Stofområdet ${s.navn} er sat på ${tal(r, 'artikel', 'artikler')}`) })), { tekst: 'Intet stofområde', handling: () => kør(() => A.masseRetArtikler(ider, { stofomraade_id: '' }), (r) => `Stofområdet er fjernet fra ${tal(r, 'artikel', 'artikler')}`) }]), true),
-      knap('Historietype', (e) => ui().flydendeMenu(e.currentTarget, A.HISTORIETYPER.map(([v, t]) => ({ tekst: t, handling: () => kør(() => A.masseRetArtikler(ider, { historietype: v }), (r) => `${t} er tilføjet til ${tal(r, 'artikel', 'artikler')}`) }))), true),
+      knap('Historietype', (e) => ui().flydendeMenu(e.currentTarget, A.historietyper().map(([v, t]) => ({ tekst: t, handling: () => kør(() => A.masseRetArtikler(ider, { historietype: v }), (r) => `${t} er tilføjet til ${tal(r, 'artikel', 'artikler')}`) }))), true),
       knap('Emneord', async () => { const o = { navn: '' }; const v = await ui().dialog({ titel: `Tilføj emneord til ${tal(n, 'artikel', 'artikler')}`, indhold: h('div', null, kui().felt('Emneord', h('span', null, kui().inp(o, 'navn', { list: 'dl-am-emne', label: 'Emneord', placeholder: 'Fx skolelukning' }), h('datalist', { id: 'dl-am-emne' }, store.raekker('Emneord').filter((x) => !x.sammenflettet_til_id).map((x) => h('option', { value: x.navn }))))), h('div', { class: 'hint' }, 'Flere ad gangen: adskil med komma.')), knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Tilføj', primaer: true, vaerdi: true }] }); if (v && o.navn.trim()) kør(() => A.tilfoejArtikelEmneord(ider, o.navn), (r) => `${tal(r, 'emneord er', 'emneord er')} tilføjet`); }),
       knap('Læg i samling', (e) => ui().flydendeMenu(e.currentTarget, [...A.samlinger().map((x) => ({ tekst: x.samling.navn, handling: () => kør(() => A.foejTilSamling(x.samling.id, ider), (r) => `${tal(r, 'artikel', 'artikler')} er lagt i "${x.samling.navn}"`) })), { tekst: 'Ny samling …', handling: async () => { const s = await samlingDialog(); if (s) kør(() => A.foejTilSamling(s.id, ider), (r) => `${tal(r, 'artikel', 'artikler')} er lagt i "${s.navn}"`); } }]), true),
       h('button', { class: 'btn ghost sm fare', disabled: !n || null, onclick: async () => { if (await ui().bekraeft(`Læg ${tal(n, 'artikel', 'artikler')} i papirkurven?`, 'Kildernes registrerede anvendelser bevares. Artiklerne kan gendannes fra deres egen side.', { ja: 'Læg i papirkurven', fare: true })) kør(() => { for (const id of ider) A.sletArtikel(id); markeret.clear(); return n; }, `${tal(n, 'artikel', 'artikler')} er lagt i papirkurven`); } }, 'Papirkurv'),
@@ -10383,13 +10426,13 @@ KK.artikelUI = (() => {
     const gv = A.geoValgmuligheder();
     const steder = [...new Set([...gv.kommuner, ...gv.lande].flatMap((o) => o.steder.map((s) => s.navn)).concat(gv.steder.map((s) => s.navn)))].sort((a, b) => a.localeCompare(b, 'da'));
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
-    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', historietype: A.HISTORIETYPER[0][0] };
+    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', historietype: A.historietyper()[0][0] };
     const FELTER = [
       ['sted', 'Sted', () => h('span', null, kui().inp(o, 'sted', { list: 'dl-am-sted', label: 'Sted', placeholder: 'Fx Fensmark' }), h('datalist', { id: 'dl-am-sted' }, steder.map((x) => h('option', { value: x }))))],
       ['kommune', 'Kommune', () => h('span', null, kui().inp(o, 'kommune', { list: 'dl-am-kom', label: 'Kommune', placeholder: 'Fx Næstved' }), h('datalist', { id: 'dl-am-kom' }, KK.skema.KOMMUNER.map((x) => h('option', { value: x }))))],
       ['land', 'Land', () => h('span', null, kui().inp(o, 'land', { list: 'dl-am-land', label: 'Land', placeholder: 'Tom = Danmark' }), h('datalist', { id: 'dl-am-land' }, [...new Set([...gv.lande.map((l) => l.navn), 'Sverige', 'Norge', 'Tyskland', 'Polen'])].map((x) => h('option', { value: x }))))],
       ['stofomraade_id', 'Stofområde', () => kui().sel(o, 'stofomraade_id', [['', 'Intet stofområde'], ...stof.map((s) => [s.id, s.navn])], { label: 'Stofområde' })],
-      ['historietype', 'Tilføj historietype', () => kui().sel(o, 'historietype', A.HISTORIETYPER, { label: 'Tilføj historietype' })],
+      ['historietype', 'Tilføj historietype', () => kui().sel(o, 'historietype', A.historietyper(), { label: 'Tilføj historietype' })],
       ['medie', 'Tilføj medie', () => h('span', null, kui().inp(o, 'medie', { list: 'dl-am-medie', label: 'Tilføj medie' }), h('datalist', { id: 'dl-am-medie' }, A.brugteMedier().map((x) => h('option', { value: x }))))],
     ];
     const til = new Set(); const fejl = h('div', { role: 'alert' });
@@ -10801,7 +10844,7 @@ KK.artikelUI = (() => {
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
           kui().kortSek('Historietype', h('div', { class: 'vinkel-sek' },
-            h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Historietype' }, A.HISTORIETYPER.map(([v, t]) => { const ht = A.historietypeListe(a.historietype); const paa = ht.includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { store.aendr('Artikler', id, { historietype: (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';') }); ui().toast(paa ? `${t} er fjernet` : `${t} er tilføjet`); } }, t); })),
+            h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Historietype' }, A.historietyper().map(([v, t]) => { const ht = A.historietypeListe(a.historietype); const paa = ht.includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { store.aendr('Artikler', id, { historietype: (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';') }); ui().toast(paa ? `${t} er fjernet` : `${t} er tilføjet`); } }, t); }), h('button', { type: 'button', class: 'chip', title: 'Opret din egen historietype', onclick: async () => { const n = await KK.soegUI.spoergNavn('Ny historietype'); if (!n) return; try { const v = A.opretHistorietype(n); const ht = A.historietypeListe(a.historietype); if (!ht.includes(v)) store.aendr('Artikler', id, { historietype: [...ht, v].join(';') }); ui().toast(`${n} er oprettet og tilføjet`); } catch (e) { ui().fejlDialog(e); } } }, ic('plus'), 'Egen type')),
             h('div', { class: 'hint' }, 'Ét klik gemmer. Klik igen for at fjerne. En artikel kan godt have flere historietyper, fx både kritisk og heltehistorie. Historietyperne indgår i statistikken og kan bruges som filter i Artikelbanken.'))),
           (() => { const o = { noter: a.noter || '' }; const rediger = !a.noter || beskrivRet === id;
             const gem = () => { const v = String(o.noter || '').trim(); beskrivRet = ''; if (v === (a.noter || '')) { ui().render(); return; } store.aendr('Artikler', id, { noter: v }); ui().toast(v ? 'Beskrivelsen er gemt' : 'Beskrivelsen er fjernet'); };
