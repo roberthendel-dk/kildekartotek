@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.49.0 – 23. december 2026
+
+### Artikelsamling knyttet til en case
+- Når du opretter eller retter en artikelsamling, kan du vælge **Knyt til case**. Så er casens artikler automatisk med i samlingen, og artikler, du lægger i samlingen, kommer også med i casen. Artiklerne skal altså kun tilføjes ét sted.
+- Samlingens side viser, hvilken case den er knyttet til, og casens kort *Publiceret* viser, hvilken samling casen er med i.
+- Fjerner du en artikel fra en samling, der er knyttet til en case, fjernes den også fra casen. Artikler, der kun er med, fordi en kilde i casen er registreret i dem, er mærket *Via casens kilde* og kan ikke fjernes fra samlingen.
+- Samlingsfilteret i Artikelbanken og artiklens kort *Samlinger* tager casens artikler med.
+- Koblingen gemmes i den nye kolonne `case_id` i arket *Artikelsamlinger* (skemaversion 23). Ældre filer får kolonnen automatisk første gang, de åbnes.
+
 ## 1.48.1 – 23. december 2026
 
 - Steder uden kommune kobles nu automatisk til den kommune, de er kendt under fra andre artikler eller kilder. Står Haslev allerede et sted sammen med Faxe, får Haslev automatisk Faxe som kommune, når du gemmer en artikel, og i geografifilteret står den under Faxe og ikke under *Steder uden kommune*. Et sted med samme navn som en kommune hører til den kommune. Steder, der i kartoteket står under flere forskellige kommuner, kobles kun, hvis den ene klart dominerer.

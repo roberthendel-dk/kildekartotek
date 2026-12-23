@@ -1163,7 +1163,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.48.1';
+KK.VERSION = '1.49.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -1354,7 +1354,7 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 22;
+  const SKEMAVERSION = 23;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
@@ -1378,7 +1378,7 @@ KK.skema = (() => {
     def('Cases', 'cas_', 'case_nr arbejdstitel beskrivelse problemstilling personlige_erfaringer vinkler geografi kommune oprindelse aktualitet journalist_id tidligere_publiceringer naeste_opfoelgning seneste_kontakt status foelsom synlighed', { afledt: ['seneste_kontakt'] }),
     def('Casekilder', 'cak_', 'case_id kilde_id rolle note'),
     def('Caseartikler', 'caa_', 'case_id artikel_id note'),
-    def('Artikelsamlinger', 'asm_', 'navn type beskrivelse status fra_dato til_dato sted'),
+    def('Artikelsamlinger', 'asm_', 'navn type beskrivelse status fra_dato til_dato sted case_id'),
     def('Samlingsartikler', 'asa_', 'samling_id artikel_id note'),
     def('Dokumentkilder', 'dok_', 'artikel_id type titel url dato organisation_id note'),
     def('Artikelrelationer', 'arl_', 'artikel_id relateret_id note'),
@@ -2287,6 +2287,11 @@ KK.migrering = (() => {
       fra: 21, beskrivelse: 'Flere kommuner og steder på artikler (version 1.47)',
       nyeKolonner: { Artikler: ['ekstra_kommuner', 'ekstra_steder'] },
       koer() { /* Kolonnerne tilføjes tomme. */ },
+    },
+    {
+      fra: 22, beskrivelse: 'Artikelsamling knyttet til en case (version 1.49)',
+      nyeKolonner: { Artikelsamlinger: ['case_id'] },
+      koer() { /* Kolonnen tilføjes tom. */ },
     },
   ];
   /** Fjerner bemærkninger om kolonner, som en kommende migrering selv tilføjer. */
@@ -6702,17 +6707,30 @@ KK.arbejde = (() => {
     const dato = (x) => { const s = String(x || '').trim(); if (!s) return ''; const iso = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : fortolkDato(s); krav(iso, `Datoen "${s}" kan ikke læses.`); return iso; };
     let fra = type === 'begivenhed' ? dato(d.fra_dato) : ''; let til = type === 'begivenhed' ? dato(d.til_dato) : '';
     if (fra && til && til < fra) [fra, til] = [til, fra];
-    const v = { navn, type, beskrivelse: String(d.beskrivelse || '').trim(), status: d.status === 'afsluttet' ? 'afsluttet' : 'aktiv', fra_dato: fra, til_dato: til || fra, sted: type === 'begivenhed' ? String(d.sted || '').trim() : '' };
+    const caseId = String(d.case_id || '').trim(); if (caseId) krav(store.hent('Cases', caseId), 'Casen findes ikke længere.');
+    const v = { navn, type, beskrivelse: String(d.beskrivelse || '').trim(), status: d.status === 'afsluttet' ? 'afsluttet' : 'aktiv', fra_dato: fra, til_dato: til || fra, sted: type === 'begivenhed' ? String(d.sted || '').trim() : '', ...(d.case_id !== undefined ? { case_id: caseId } : {}) };
     return id ? store.aendr('Artikelsamlinger', id, v) : store.opret('Artikelsamlinger', v);
   }
   const findEllerOpretSamling = (navn, type = 'emne') => findSamling(navn) || gemSamling({ navn, type });
   /** Samlingens artikler, nyeste først: [{ artikel, link }]. Artikler i papirkurven tæller ikke. */
   function samlingArtikler(samlingId) {
-    return store.raekker('Samlingsartikler').filter((r) => r.samling_id === samlingId).map((r) => ({ artikel: store.hent('Artikler', r.artikel_id), link: r })).filter((x) => x.artikel && !x.artikel.slettet)
+    const m = new Map();
+    for (const r of store.raekker('Samlingsartikler').filter((x) => x.samling_id === samlingId)) { const a = store.hent('Artikler', r.artikel_id); if (a && !a.slettet) m.set(a.id, { artikel: a, link: r, fraCase: false }); }
+    // Er samlingen knyttet til en case, er casens artikler automatisk med
+    const s = store.hent('Artikelsamlinger', samlingId);
+    if (s?.case_id && store.hent('Cases', s.case_id)) for (const x of caseArtikler(s.case_id)) if (!m.has(x.artikel.id)) m.set(x.artikel.id, { artikel: x.artikel, link: null, fraCase: true, viaKilde: !x.link });
+    return [...m.values()]
       .sort((a, b) => String(b.artikel.publiceringsdato || '').localeCompare(String(a.artikel.publiceringsdato || '')) || String(a.artikel.titel).localeCompare(String(b.artikel.titel), 'da'));
   }
   /** Samlinger, en artikel ligger i. */
-  const artikelSamlinger = (artikelId) => store.raekker('Samlingsartikler').filter((r) => r.artikel_id === artikelId).map((r) => store.hent('Artikelsamlinger', r.samling_id)).filter(levendeSamling).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+  const artikelSamlinger = (artikelId) => {
+    const ider = new Set(store.raekker('Samlingsartikler').filter((r) => r.artikel_id === artikelId).map((r) => r.samling_id));
+    const cases = new Set([...store.raekker('Caseartikler').filter((r) => r.artikel_id === artikelId).map((r) => r.case_id), ...store.raekker('Kildeanvendelse').filter((r) => r.artikel_id === artikelId && r.case_id).map((r) => r.case_id)]);
+    if (cases.size) for (const s of store.raekker('Artikelsamlinger')) if (s.case_id && cases.has(s.case_id)) ider.add(s.id);
+    return [...ider].map((id) => store.hent('Artikelsamlinger', id)).filter(levendeSamling).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
+  };
+  /** Artikelsamlinger, der er knyttet til en case. */
+  const caseSamlinger = (caseId) => store.raekker('Artikelsamlinger').filter((s) => levendeSamling(s) && s.case_id === caseId);
   /** Begivenheder fordelt på år: [{ aar, poster: [{ samling, antal, fra, til }] }], nyeste år først. En tilbagevendende begivenhed står under hvert år, den har artikler (eller dato) i. */
   function begivenhederPrAar() {
     const pr = new Map(); const put = (aar, x) => { if (!pr.has(aar)) pr.set(aar, []); pr.get(aar).push(x); };
@@ -6739,10 +6757,24 @@ KK.arbejde = (() => {
     krav(levendeSamling(store.hent('Artikelsamlinger', samlingId)), 'Samlingen findes ikke længere.');
     const har = new Set(store.raekker('Samlingsartikler').filter((r) => r.samling_id === samlingId).map((r) => r.artikel_id));
     let n = 0;
-    store.batch(() => { for (const id of new Set(artikelIds)) { if (har.has(id) || !store.hent('Artikler', id)) continue; store.opret('Samlingsartikler', { samling_id: samlingId, artikel_id: id, note: String(note || '').trim() }); har.add(id); n++; } });
+    const s = store.hent('Artikelsamlinger', samlingId); const caseId = s.case_id && store.hent('Cases', s.case_id) ? s.case_id : '';
+    // Knyttet til en case: artiklen lægges i casen, så den kun skal tilføjes ét sted
+    const iCase = caseId ? new Set(caseArtikler(caseId).map((x) => x.artikel.id)) : null;
+    store.batch(() => { for (const id of new Set(artikelIds)) {
+      if (!store.hent('Artikler', id)) continue;
+      if (caseId) { if (har.has(id) || iCase.has(id)) continue; store.opret('Caseartikler', { case_id: caseId, artikel_id: id, note: String(note || '').trim() }); iCase.add(id); n++; continue; }
+      if (har.has(id)) continue; store.opret('Samlingsartikler', { samling_id: samlingId, artikel_id: id, note: String(note || '').trim() }); har.add(id); n++;
+    } });
     return n;
   }
-  function fjernFraSamling(samlingId, artikelId) { store.batch(() => { for (const r of store.raekker('Samlingsartikler').filter((x) => x.samling_id === samlingId && x.artikel_id === artikelId)) store.slet('Samlingsartikler', r.id); }); }
+  /** Fjerner en artikel fra samlingen – og fra casen, hvis samlingen er knyttet til en case. Artikler, der kun er med via casens kilder, kan ikke fjernes her. */
+  function fjernFraSamling(samlingId, artikelId) {
+    const s = store.hent('Artikelsamlinger', samlingId);
+    store.batch(() => {
+      for (const r of store.raekker('Samlingsartikler').filter((x) => x.samling_id === samlingId && x.artikel_id === artikelId)) store.slet('Samlingsartikler', r.id);
+      if (s?.case_id) for (const r of store.raekker('Caseartikler').filter((x) => x.case_id === s.case_id && x.artikel_id === artikelId)) store.slet('Caseartikler', r.id);
+    });
+  }
   /** Samlingen lægges i papirkurven. Artiklerne og deres links bevares, så samlingen kan gendannes som den var. */
   const sletSamling = (id) => store.slet('Artikelsamlinger', id);
   /** De kilder, der medvirker oftest i samlingens artikler: [{ kilde, antal }]. */
@@ -7077,7 +7109,7 @@ KK.arbejde = (() => {
   function artikelOversigt(f = {}) {
     const q = U.normaliser(f.tekst || '');
     const eIdx = q || f.emneord ? artikelEmneIndeks() : null;
-    const iSaml = f.samling ? new Set(store.raekker('Samlingsartikler').filter((r) => r.samling_id === f.samling).map((r) => r.artikel_id)) : null;
+    const iSaml = f.samling ? new Set(samlingArtikler(f.samling).map((x) => x.artikel.id)) : null;
     return store.raekker('Artikler').filter((a) => {
       if (iSaml && !iSaml.has(a.id)) return false;
       if (f.emneord && !artikelEmneord(a.id, eIdx).some((e) => e.id === f.emneord)) return false;
@@ -7386,7 +7418,7 @@ KK.arbejde = (() => {
 
   return {
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -7834,12 +7866,13 @@ KK.arbejdeUI = (() => {
   function publiceretSek(caseId) {
     const l = A.caseArtikler(caseId);
     const knap = h('button', { class: 'btn ghost sm', onclick: () => linkArtikelCase(caseId) }, ic('plus'), 'Link til artikel');
-    return kui().kortSek(`Publiceret (${l.length})`, l.length ? h('div', null, l.map(({ artikel: a, link, kilder }) => artikelRaekke(a, {
+    const samlInfo = A.caseSamlinger(caseId).length > 0 && h('div', { class: 'hint', style: { padding: '8px 16px 12px' } }, ic('folder'), ' Med i artikelsamlingen ', A.caseSamlinger(caseId).map((s, i) => [i ? ', ' : '', h('a', { href: `#/artikler/${encodeURIComponent(s.id)}` }, s.navn)]), '. Artikler, du linker her, kommer automatisk med i samlingen.');
+    return kui().kortSek(`Publiceret (${l.length})`, l.length ? h('div', null, samlInfo, l.map(({ artikel: a, link, kilder }) => artikelRaekke(a, {
       under: [link?.note, kilder.length > 0 && `Kilder: ${kilder.map((k) => M.visningsnavn(k)).join(', ')}`],
       handlinger: [h('button', { class: 'icon-btn', title: 'Ret artikel', 'aria-label': `Ret ${a.titel}`, onclick: () => retArtikel(a.id) }, ic('pencil')),
         link ? h('button', { class: 'icon-btn', title: 'Fjern fra casen', 'aria-label': `Fjern ${a.titel} fra casen`, onclick: () => { store.slet('Caseartikler', link.id); ui().toast('Artiklen er fjernet fra casen. Den findes stadig i artikelregistret.'); } }, ic('x'))
           : h('span', { class: 'mini', title: 'Knyttet via en kildes anvendelse i casen' }, 'Via kilde')],
-    }))) : h('div', { class: 'tom' }, 'Ingen publicerede artikler endnu.'), knap);
+    }))) : h('div', null, samlInfo, h('div', { class: 'tom' }, 'Ingen publicerede artikler endnu.')), knap);
   }
   const caseRolleListe = () => h('datalist', { id: 'dl-caseroller' }, ['Case', 'Pårørende', 'Ekspert', 'Partskilde', 'Myndighed', 'Øjenvidne', 'Kontaktperson'].map((x) => h('option', { value: x })));
   function caseEditor(f, { efterGem } = {}) {
@@ -10624,8 +10657,9 @@ KK.artikelUI = (() => {
         : h('div', { class: 'card tom' }, 'Ingen begivenheder endnu. Opret fx "Haslev Festdage", og læg artiklerne fra alle årene i den. De bliver sorteret efter år.'));
   }
   async function samlingDialog(s = null, foreslaaetType = '') {
-    const d = { navn: s?.navn || '', type: s?.type || foreslaaetType || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '' };
+    const d = { navn: s?.navn || '', type: s?.type || foreslaaetType || 'emne', beskrivelse: s?.beskrivelse || '', status: s?.status || 'aktiv', fra_dato: s?.fra_dato || '', til_dato: s?.til_dato || '', sted: s?.sted || '', case_id: s?.case_id || '' };
     const fejl = h('div', { role: 'alert' }); let r = null;
+    const cases = store.raekker('Cases').filter((c) => c.status !== 'arkiveret' || c.id === d.case_id).sort((a, b) => String(a.arbejdstitel || '').localeCompare(String(b.arbejdstitel || ''), 'da'));
     const begFelter = h('div', { hidden: d.type !== 'begivenhed' },
       h('div', { class: 'row' }, kui().felt('Fra dato', kui().inp(d, 'fra_dato', { type: 'date' })), kui().felt('Til dato', kui().inp(d, 'til_dato', { type: 'date' }))),
       kui().felt('Sted', kui().inp(d, 'sted', { placeholder: 'Fx Haslev' })),
@@ -10635,6 +10669,8 @@ KK.artikelUI = (() => {
       kui().felt('Navn', kui().inp(d, 'navn', { id: 'saml-navn', placeholder: 'Fx Skolestruktur, Sagen om havnebadet eller Haslev Festdage 2026' })),
       h('div', { class: 'row' }, kui().felt('Type', typeSel), s && kui().felt('Status', kui().sel(d, 'status', [['aktiv', 'Aktiv'], ['afsluttet', 'Afsluttet']]))),
       begFelter,
+      cases.length > 0 && kui().felt('Knyt til case', kui().sel(d, 'case_id', [['', 'Ingen case'], ...cases.map((c) => [c.id, [c.case_nr, c.arbejdstitel || 'Uden titel'].filter(Boolean).join(' · ')])], { id: 'saml-case' })),
+      cases.length > 0 && h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Knyttes samlingen til en case, er casens artikler automatisk med i samlingen, og artikler, du lægger i samlingen, kommer også med i casen. Så skal de kun tilføjes ét sted.'),
       kui().felt('Beskrivelse', kui().inp(d, 'beskrivelse', { tag: 'textarea', rows: 3, placeholder: 'Valgfrit' }))),
     knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: s ? 'Gem' : (d.type === 'begivenhed' ? 'Opret begivenhed' : 'Opret samling'), primaer: true, vaerdi: true, foer: () => { try { r = A.gemSamling(d, s?.id || null); return true; } catch (e) { U.fyld(fejl, h('div', { class: 'banner fejl' }, ic('alert'), h('div', { class: 't' }, e.message))); return false; } } }] });
     if (r) ui().toast(s ? 'Samlingen er gemt' : `Samlingen "${r.navn}" er oprettet`);
@@ -10695,7 +10731,8 @@ KK.artikelUI = (() => {
     const grupper = erBeg ? aarGrupper(arts) : maanedsGrupper(arts);
     if (erBeg && samlingAar) { const y = samlingAar; samlingAar = ''; setTimeout(() => document.getElementById(`saml-aar-${y}`)?.scrollIntoView({ block: 'start' }), 60); }
     return h('div', { class: 'side' }, tilbage,
-      h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.type === 'begivenhed' && [periodeTekst(s.fra_dato, s.til_dato), s.sted].filter(Boolean).join(', '), s.status === 'afsluttet' && 'Afsluttet', s.type !== 'begivenhed' && periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse)),
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, s.navn), h('p', { class: 'lead' }, [A.samlingstype(s.type), s.type === 'begivenhed' && [periodeTekst(s.fra_dato, s.til_dato), s.sted].filter(Boolean).join(', '), s.status === 'afsluttet' && 'Afsluttet', s.type !== 'begivenhed' && periodeTekst(datoer[0], datoer[datoer.length - 1])].filter(Boolean).join(' · ')), s.beskrivelse && h('p', { class: 'muted', style: { margin: '4px 0 0', whiteSpace: 'pre-wrap' } }, s.beskrivelse),
+        (() => { const c = s.case_id && store.hent('Cases', s.case_id); return c && h('p', { class: 'small', style: { margin: '6px 0 0' } }, ic('briefcase'), ' Knyttet til casen ', h('a', { href: `#/cases/${encodeURIComponent(c.id)}` }, c.arbejdstitel || c.case_nr || 'Uden titel'), '. Casens artikler er automatisk med.'); })()),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj artikler'), h('button', { class: 'btn sm', onclick: () => samlingDialog(s) }, ic('pencil'), 'Redigér'),
           h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Vis i artikellisten', handling: () => { filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: id, fraEgen: '', tilEgen: '', emneord: '', vinkel: '' }; visning = 'artikler'; ui().gaaTil('artikler'); } }, { tekst: 'Læg i papirkurven …', handling: slet, fare: true }]) }, ic('more')))),
       arts.length > 0 && h('div', { class: 'art-noegletal' },
@@ -10706,10 +10743,11 @@ KK.artikelUI = (() => {
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
           kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', id: erBeg && m ? `saml-aar-${m}` : null, 'aria-label': mdNavn(m) || 'Uden dato' }, h('div', { class: 'h4 saml-mdr-t' }, (mdNavn(m) || 'Uden dato') + (erBeg ? ` · ${tal(xs.length, 'artikel', 'artikler')}` : '')),
-            xs.map(({ artikel: a }) => h('div', { class: 'funk-raekke' },
+            xs.map(({ artikel: a, fraCase, viaKilde }) => h('div', { class: 'funk-raekke' },
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
                 h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
-              h('button', { class: 'icon-btn', title: 'Fjern fra samlingen', 'aria-label': `Fjern ${a.titel || 'artiklen'} fra samlingen`, onclick: () => { A.fjernFraSamling(id, a.id); ui().toast('Artiklen er fjernet fra samlingen'); } }, ic('x')))))))
+              viaKilde ? h('span', { class: 'mini', title: 'Med via en kildes anvendelse i casen. Fjern den fra kildens registrering i casen.' }, 'Via casens kilde')
+                : h('button', { class: 'icon-btn', title: fraCase ? 'Fjern fra samlingen og casen' : 'Fjern fra samlingen', 'aria-label': `Fjern ${a.titel || 'artiklen'} fra samlingen`, onclick: () => { A.fjernFraSamling(id, a.id); ui().toast(fraCase ? 'Artiklen er fjernet fra samlingen og casen' : 'Artiklen er fjernet fra samlingen'); } }, ic('x')))))))
             : h('div', { class: 'tom' }, 'Ingen artikler i samlingen endnu.'),
           h('button', { class: 'btn ghost sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj'))),
         h('div', { class: 'stak' },

@@ -59,6 +59,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Flere medier.** Har en artikel været i flere søstermedier, så tilføj dem i kortet *Medier* på artiklens side.
 
+**Samling og case.** Vælg *Knyt til case* på en artikelsamling. Så hører artiklerne til begge steder, og du skal kun tilføje dem én gang.
+
 **Relaterede artikler.** Tryk på **+** i kortet *Relaterede artikler* på artiklens side, og vælg artikler fra Artikelbanken eller indsæt et link.
 
 **Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den.

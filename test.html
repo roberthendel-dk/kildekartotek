@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 21, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 22, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2441,6 +2441,26 @@ document.getElementById('app').addEventListener('load', async () => {
     store.aendr('Artikler', b.id, { ekstra_steder: 'Haslev' });
     ok(!A.geoValgmuligheder().steder.some((s) => s.navn === 'Haslev'), 'Ikke under "Steder uden kommune"');
     ok(A.passerGeo(store.hent('Artikler', b.id), 'k:Faxe'), 'Filter på kommunen finder den');
+  });
+
+  test('Artikelsamling knyttet til en case: artikler tilføjes kun ét sted', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const c = store.raekker('Cases')[0];
+    const arts = store.raekker('Artikler');
+    const foerCase = A.caseArtikler(c.id).map((x) => x.artikel.id);
+    const s = A.gemSamling({ navn: 'Casens artikler', type: 'sag', case_id: c.id });
+    eq(A.samlingArtikler(s.id).map((x) => x.artikel.id).sort(), foerCase.sort(), 'Casens artikler er med i samlingen');
+    const ny = arts.find((a) => !foerCase.includes(a.id));
+    eq(A.foejTilSamling(s.id, [ny.id]), 1);
+    ok(A.caseArtikler(c.id).some((x) => x.artikel.id === ny.id), 'Artiklen er lagt i casen');
+    ok(A.samlingArtikler(s.id).some((x) => x.artikel.id === ny.id), 'og vises i samlingen');
+    ok(A.artikelSamlinger(ny.id).some((x) => x.id === s.id), 'Artiklens side kender samlingen');
+    ok(A.artikelOversigt({ samling: s.id }).some((x) => x.id === ny.id), 'Samlingsfilteret finder den');
+    eq(A.foejTilSamling(s.id, [ny.id]), 0, 'Ingen dublet');
+    A.fjernFraSamling(s.id, ny.id);
+    ok(!A.caseArtikler(c.id).some((x) => x.artikel.id === ny.id), 'Fjernet fra casen igen');
+    let fejl = ''; try { A.gemSamling({ navn: 'X', case_id: 'cas_findesikke' }); } catch (e) { fejl = e.message; } ok(/Casen/.test(fejl), 'Ukendt case afvises');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

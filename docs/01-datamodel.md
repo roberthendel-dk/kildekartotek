@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.47.0 · skemaversion 22
+Kildekartotek 1.49.0 · skemaversion 23
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -546,3 +546,8 @@ Ved artikelimporter (`format` = `artikler`) gemmes de felter, importen ændrede 
 ## Artikler: ekstra_kommuner og ekstra_steder (skemaversion 22)
 
 Sekundære kommuner og steder ud over den primære `kommune` og det primære `sted`, adskilt af semikolon. Fra 1.48 gemmes steder som `Sted|Kommune` i `ekstra_steder`, mens `ekstra_kommuner` kun indeholder hele kommuner uden sted. Sekundære stofområder ligger i *Stoftilknytninger* med `objekt_type` = `artikel`. Kommunenavne normaliseres efter kommunelisten. Geografifilteret matcher både primære og sekundære.
+
+
+## Artikelsamlinger: case_id (skemaversion 23)
+
+Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede plus casens artikler (Caseartikler og kildeanvendelser i casen). Nye artikler, der lægges i en samling med case, gemmes som Caseartikler.
