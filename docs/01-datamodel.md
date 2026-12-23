@@ -545,4 +545,4 @@ Ved artikelimporter (`format` = `artikler`) gemmes de felter, importen ændrede 
 
 ## Artikler: ekstra_kommuner og ekstra_steder (skemaversion 22)
 
-Sekundære kommuner og steder ud over den primære `kommune` og det primære `sted`, adskilt af semikolon. Kommunenavne normaliseres efter kommunelisten. Geografifilteret matcher både primære og sekundære.
+Sekundære kommuner og steder ud over den primære `kommune` og det primære `sted`, adskilt af semikolon. Fra 1.48 gemmes steder som `Sted|Kommune` i `ekstra_steder`, mens `ekstra_kommuner` kun indeholder hele kommuner uden sted. Sekundære stofområder ligger i *Stoftilknytninger* med `objekt_type` = `artikel`. Kommunenavne normaliseres efter kommunelisten. Geografifilteret matcher både primære og sekundære.

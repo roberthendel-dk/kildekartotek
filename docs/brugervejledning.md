@@ -55,7 +55,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.
 
-**Flere kommuner og steder.** Berører en historie flere kommuner, så udfyld *Flere kommuner* og *Flere steder* under *Redigér* på artiklen.
+**Flere kommuner, steder og stofområder.** Berører en historie flere steder, så tilføj dem under *Andre steder og kommuner* i *Redigér*, én række pr. sted med kommunen ved siden af. Flere stofområder vælges under *Flere stofområder*.
 
 **Flere medier.** Har en artikel været i flere søstermedier, så tilføj dem i kortet *Medier* på artiklens side.
 

@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.48.0 – 23. december 2026
+
+### Andre steder og kommuner hører nu sammen
+- Under *Redigér* er de to felter *Flere steder* og *Flere kommuner* erstattet af **Andre steder og kommuner** med én række pr. sted: sted i den ene boks og kommune i den anden. Skal hele kommunen med, udfyldes kun kommunen. Med *Tilføj endnu et sted eller en kommune* tilføjer du flere rækker, og krydset fjerner en række. Så blandes sted og kommune ikke længere sammen, heller ikke når der er tre eller flere.
+- Artiklens toplinje viser det primære sted og "+ 3 steder". Under *Oplysninger* og i print står hele geografien, fx "Fensmark (Næstved); Haslev (Faxe); Vordingborg Kommune".
+- I geografifilteret står sekundære steder under deres kommune, og filteret forstår parrene (Haslev i Faxe).
+- Data i det gamle format fra 1.47 kan stadig læses.
+
+### Flere stofområder
+- En artikel kan have flere stofområder. Under *Redigér* hedder feltet nu *Primært stofområde*, og nedenunder vælger du **Flere stofområder** med et klik.
+- Filteret *Stofområde* i Artikelbanken finder artiklen under alle dens stofområder. Artiklens side og print viser dem alle.
+- De sekundære stofområder gemmes i det eksisterende ark *Stoftilknytninger* (objekt_type `artikel`), så skemaet er uændret.
+
 ## 1.47.0 – 23. december 2026
 
 ### Sekundære kommuner og steder

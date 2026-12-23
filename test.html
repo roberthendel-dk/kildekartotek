@@ -2399,19 +2399,31 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!A.historietyper().some(([k]) => k === v), 'Væk fra listen');
   });
 
-  test('Sekundære kommuner og steder på artikler', () => {
+  test('Andre steder og kommuner hører sammen i par, og der kan være flere stofområder', () => {
     demoKartotek();
     const A = KK.arbejde;
     const a = store.raekker('Artikler')[0];
-    A.gemArtikel(a.id, { ...a, sted: 'Fensmark', kommune: 'Næstved', land: '', ekstra_kommuner: 'faxe kommune, Vordingborg, Næstved', ekstra_steder: 'Rønnede; Fensmark; Haslev' });
+    A.gemArtikel(a.id, { ...a, sted: 'Fensmark', kommune: 'Næstved', land: '', ekstra: [
+      { sted: 'Haslev', kommune: 'faxe kommune' }, { sted: '', kommune: 'Vordingborg' }, { sted: 'Rønnede', kommune: 'Faxe' }, { sted: 'Fensmark', kommune: 'Næstved' }, { sted: '', kommune: '' }] });
     const b = store.hent('Artikler', a.id);
-    eq(b.ekstra_kommuner, 'Faxe; Vordingborg', 'Stavning rettes, og den primære kommune fjernes');
-    eq(b.ekstra_steder, 'Rønnede; Haslev', 'Det primære sted fjernes');
-    ok(A.passerGeo(b, 'k:Faxe') && A.passerGeo(b, 'k:Næstved'), 'Filter på primær og sekundær kommune');
-    ok(A.passerGeo(b, 's:Haslev|'), 'Filter på sekundært sted');
-    ok(A.geoValgmuligheder().kommuner.some((k) => k.navn === 'Vordingborg'), 'Sekundær kommune kan vælges i filteret');
-    ok(A.geoTekst(b).includes('også Rønnede, Haslev, Faxe, Vordingborg'), 'Vises som "også …"');
-    ok(A.artikelOversigt({ tekst: 'rønnede' }).some((x) => x.id === a.id), 'Søgbar');
+    eq(b.ekstra_steder, 'Haslev|Faxe; Rønnede|Faxe', 'Steder gemmes sammen med deres kommune');
+    eq(b.ekstra_kommuner, 'Vordingborg', 'Hele kommuner for sig');
+    eq(A.ekstraKommuner(b), ['Faxe', 'Vordingborg']);
+    eq(A.geoFuldTekst(b), 'Fensmark (Næstved); Haslev (Faxe); Rønnede (Faxe); Vordingborg Kommune');
+    eq(A.geoTekst(b), 'Fensmark · Næstved · + 3 steder');
+    ok(A.passerGeo(b, 'k:Faxe') && A.passerGeo(b, 'k:Vordingborg') && A.passerGeo(b, 's:Haslev|Faxe') && !A.passerGeo(b, 's:Haslev|Næstved'), 'Filter forstår parrene');
+    const fx = A.geoValgmuligheder().kommuner.find((k) => k.navn === 'Faxe');
+    ok(fx && fx.steder.some((s) => s.navn === 'Haslev') && fx.steder.some((s) => s.navn === 'Rønnede'), 'Sekundære steder står under deres kommune');
+    // Gammelt format (komma i ekstra_steder) kan stadig læses
+    A.gemArtikel(a.id, { ...store.hent('Artikler', a.id), ekstra_steder: 'Haslev', ekstra_kommuner: 'Faxe' });
+    eq(A.ekstraGeo(store.hent('Artikler', a.id)).length, 2);
+    // Stofområder
+    const st = store.raekker('Stofområder'); ok(st.length >= 3, 'Demo har stofområder');
+    A.gemArtikel(a.id, { ...store.hent('Artikler', a.id), stofomraade_id: st[0].id, ekstra_stof: [st[1].id, st[2].id, st[0].id] });
+    eq(A.artikelStofomraader(store.hent('Artikler', a.id)), [st[0].id, st[1].id, st[2].id], 'Primært først, ingen dublet');
+    ok(A.artikelOversigt({ stof: st[2].id }).some((x) => x.id === a.id), 'Filter på sekundært stofområde');
+    A.gemArtikel(a.id, { ...store.hent('Artikler', a.id), ekstra_stof: [st[1].id] });
+    eq(A.artikelEkstraStof(a.id), [st[1].id], 'Fjernede stofområder forsvinder');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
