@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.47.0 – 23. december 2026
+
+### Sekundære kommuner og steder
+- En artikel kan nu berøre flere kommuner og steder. Under *Redigér* er der kommet to nye felter, **Flere steder** og **Flere kommuner**, ud over det primære sted og den primære kommune. Flere navne adskilles med komma.
+- Kommunenavne rettes automatisk efter den officielle liste (fx bliver "faxe kommune" til "Faxe"). Den primære kommune og det primære sted gentages ikke blandt de sekundære.
+- På artiklens side og i print vises de sekundære som "også Haslev, Faxe, Vordingborg".
+- Geografifilteret i Artikelbanken finder artiklen under både den primære og de sekundære kommuner og steder, og søgningen finder dem også.
+- De gemmes i de nye kolonner `ekstra_kommuner` og `ekstra_steder` i arket *Artikler* (skemaversion 22). Ældre filer får kolonnerne automatisk første gang, de åbnes.
+
 ## 1.46.0 – 23. december 2026
 
 ### Egne historietyper og "Positiv fortælling"

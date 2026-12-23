@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 20, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 21, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2397,6 +2397,21 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.sletHistorietype(v), 1, 'Fjernet fra én artikel');
     ok(!A.historietypeListe(store.hent('Artikler', a.id).historietype).includes(v), 'Væk fra artiklen');
     ok(!A.historietyper().some(([k]) => k === v), 'Væk fra listen');
+  });
+
+  test('Sekundære kommuner og steder på artikler', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const a = store.raekker('Artikler')[0];
+    A.gemArtikel(a.id, { ...a, sted: 'Fensmark', kommune: 'Næstved', land: '', ekstra_kommuner: 'faxe kommune, Vordingborg, Næstved', ekstra_steder: 'Rønnede; Fensmark; Haslev' });
+    const b = store.hent('Artikler', a.id);
+    eq(b.ekstra_kommuner, 'Faxe; Vordingborg', 'Stavning rettes, og den primære kommune fjernes');
+    eq(b.ekstra_steder, 'Rønnede; Haslev', 'Det primære sted fjernes');
+    ok(A.passerGeo(b, 'k:Faxe') && A.passerGeo(b, 'k:Næstved'), 'Filter på primær og sekundær kommune');
+    ok(A.passerGeo(b, 's:Haslev|'), 'Filter på sekundært sted');
+    ok(A.geoValgmuligheder().kommuner.some((k) => k.navn === 'Vordingborg'), 'Sekundær kommune kan vælges i filteret');
+    ok(A.geoTekst(b).includes('også Rønnede, Haslev, Faxe, Vordingborg'), 'Vises som "også …"');
+    ok(A.artikelOversigt({ tekst: 'rønnede' }).some((x) => x.id === a.id), 'Søgbar');
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

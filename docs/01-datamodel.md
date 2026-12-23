@@ -1,6 +1,6 @@
 # 01 – Datamodel og Excel-arkstruktur
 
-Kildekartotek 1.43.0 · skemaversion 21
+Kildekartotek 1.47.0 · skemaversion 22
 
 Alle strukturerede data ligger i én projektmappe, `kildekartotek.xlsx`. Dette dokument er den bindende beskrivelse af ark og kolonner. Ændringer kræver en ny skemaversion og en migrering (se afsnit 7).
 
@@ -541,3 +541,8 @@ Ved sammenfletning flyttes relationerne til den artikel, der beholdes. Dubletter
 ## Importhistorik: aendringer_json (skemaversion 21)
 
 Ved artikelimporter (`format` = `artikler`) gemmes de felter, importen ændrede på eksisterende artikler, som JSON: `[{ id, foer: {...}, efter: {...} }]`. Det bruges til at fortryde importen. Kun felter, der stadig har den importerede værdi, sættes tilbage.
+
+
+## Artikler: ekstra_kommuner og ekstra_steder (skemaversion 22)
+
+Sekundære kommuner og steder ud over den primære `kommune` og det primære `sted`, adskilt af semikolon. Kommunenavne normaliseres efter kommunelisten. Geografifilteret matcher både primære og sekundære.
