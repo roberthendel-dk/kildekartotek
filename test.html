@@ -2639,6 +2639,19 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(K.fortolkPeriode('2019-05'), { startdato: '2019-05', slutdato: '' }, 'Måned alene er ikke et interval');
   });
 
+  test('Overblik: kommende begivenheder', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const fd = A.gemSamling({ navn: 'Byfest', type: 'begivenhed', fra_dato: '2025-01-10', til_dato: '2025-01-12', gentagelse: 'aarlig' });
+    const gl = A.gemSamling({ navn: 'Gammel', type: 'begivenhed', fra_dato: '2026-11-01' });
+    const igang = A.gemSamling({ navn: 'I gang', type: 'begivenhed', fra_dato: '2026-12-20', til_dato: '2026-12-28' });
+    const l = A.kommendeBegivenheder(30, '2026-12-24');
+    ok(l.some((x) => x.samling.id === fd.id && x.fra === '2027-01-10' && x.anslaaet && x.dage === 17), 'Næste udgave af en årlig, anslået');
+    ok(l.some((x) => x.samling.id === igang.id && x.dage === 0), 'En igangværende tæller med');
+    ok(!l.some((x) => x.samling.id === gl.id), 'Overståede er ikke med');
+    ok(!A.kommendeBegivenheder(10, '2026-12-24').some((x) => x.samling.id === fd.id), 'Uden for perioden er ikke med');
+  });
+
   test('Årshjul: runde fødselsdage i et bestemt år', () => {
     demoKartotek();
     const k = store.raekker('Kilder').find((x) => x.engangskilde !== 'ja' && x.kildeart !== 'funktion' && x.status !== 'arkiveret');

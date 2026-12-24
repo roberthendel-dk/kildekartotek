@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.56.0 – 24. december 2026
+
+- **Kommende begivenheder på Overblikket**: begivenheder, der begynder inden for 90 dage eller er i gang, med dato, sted, hvor længe der er til, og hvor mange artikler (og planlagte artikler) hver udgave har. Gentagne begivenheder står med årstal, og anslåede datoer er markeret. Klik for at åbne begivenheden; *Årshjul* åbner hele året.
+- Modulet er slået til automatisk og kan flyttes eller slås fra under *Tilpas*.
+
 ## 1.55.0 – 24. december 2026
 
 - **Markér flere artikler på en begivenheds side.** Knappen *Markér* ved artiklerne giver afkrydsningsfelter, også ét pr. udgave, så du kan markere alle artiklerne i en udgave på én gang. Med **Læg på udgave …** lægges de markerede på den rigtige udgave (eller tilbage på automatisk), og *Fjern fra begivenheden* fjerner dem.

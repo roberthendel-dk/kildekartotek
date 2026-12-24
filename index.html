@@ -1202,7 +1202,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.55.0';
+KK.VERSION = '1.56.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -7656,6 +7656,19 @@ KK.arbejde = (() => {
   const gentagelseNavn = (s) => ({ aarlig: 'Hvert år', aarlig_ugedag: 'Hvert år', hvert_2: 'Hvert 2. år', hvert_4: 'Hvert 4. år', datoer: 'Gentages' })[s?.gentagelse] || '';
   /** En begivenheds (første) udgave i et år: { fra, til } eller null. */
   function forekomst(s, aar) { aar = Number(aar); return udgaver(s).find((u) => Number(u.fra.slice(0, 4)) === aar) || null; }
+  /** Kommende begivenheder (udgaver), der ikke er slut, og som begynder inden for et antal dage: [{ samling, fra, til, anslaaet, artikler, planlagte, dage }]. */
+  function kommendeBegivenheder(dage = 90, nu = U.datoISO()) {
+    const graense = fraDagnr(dagnr(nu) + dage); const ud = [];
+    for (const s of store.raekker('Artikelsamlinger').filter((x) => levendeSamling(x) && x.type === 'begivenhed' && x.status !== 'afsluttet')) {
+      const us = udgaver(s).filter((u) => u.til >= nu && u.fra <= graense); if (!us.length) continue;
+      const alle = samlingArtikler(s.id).map((x) => x.artikel);
+      for (const u of us) {
+        const arts = erGentaget(s) ? alle.filter((a) => udgaveFor(s, artikelDato(a), a.id)?.fra === u.fra) : alle;
+        ud.push({ samling: s, fra: u.fra, til: u.til, anslaaet: !!u.anslaaet, artikler: arts.length, planlagte: arts.filter((a) => !erUdgivet(a)).length, dage: Math.max(0, dagnr(u.fra) - dagnr(nu)) });
+      }
+    }
+    return ud.sort((a, b) => a.fra.localeCompare(b.fra) || a.samling.navn.localeCompare(b.samling.navn, 'da'));
+  }
   /** Artikler om en kildes fødselsdag: artikler, hvor kilden medvirker, med dato inden for et antal dage fra dagen. */
   function foedselsdagArtikler(kildeId, dato, dage = 14) {
     const d0 = dagnr(dato); const set = new Set();
@@ -7684,7 +7697,7 @@ KK.arbejde = (() => {
   }
 
   return {
-    ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
+    ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
     registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
@@ -8709,10 +8722,11 @@ KK.arbejdeUI = (() => {
   /* ── Overblik med valgfrie moduler (§6) ── */
   const MODULER = [
     ['genveje', 'Genveje'], ['tal', 'Nøgletal'], ['opfoelgninger', 'Opfølgninger'], ['favoritter', 'Favoritter'], ['anvendte', 'Senest anvendte kilder'], ['nyeste', 'Senest tilføjede kilder'],
-    ['cases', 'Aktive cases'], ['indbakke', 'Indbakke og efterlysninger'], ['verificering', 'Kontaktoplysninger der bør tjekkes'], ['dubletter', 'Mulige dubletter'], ['viste', 'Senest viste kilder'], ['foedselsdage', 'Runde fødselsdage'],
+    ['cases', 'Aktive cases'], ['indbakke', 'Indbakke og efterlysninger'], ['verificering', 'Kontaktoplysninger der bør tjekkes'], ['dubletter', 'Mulige dubletter'], ['viste', 'Senest viste kilder'], ['foedselsdage', 'Runde fødselsdage'], ['begivenheder', 'Kommende begivenheder'],
   ];
-  const STANDARD_MODULER = ['genveje', 'tal', 'opfoelgninger', 'favoritter', 'anvendte', 'cases', 'indbakke', 'foedselsdage', 'verificering', 'dubletter'];
-  function valgteModuler() { try { let v = JSON.parse(localStorage.getItem('kk-overblik') || 'null'); if (Array.isArray(v) && !v.includes('foedselsdage') && !localStorage.getItem('kk-overblik-fd')) { v = [...v, 'foedselsdage']; localStorage.setItem('kk-overblik', JSON.stringify(v)); localStorage.setItem('kk-overblik-fd', '1'); } return Array.isArray(v) ? v.filter((x) => MODULER.some(([m]) => m === x)) : STANDARD_MODULER; } catch { return STANDARD_MODULER; } }
+  const STANDARD_MODULER = ['genveje', 'tal', 'opfoelgninger', 'favoritter', 'anvendte', 'cases', 'indbakke', 'begivenheder', 'foedselsdage', 'verificering', 'dubletter'];
+  function valgteModuler() { try { let v = JSON.parse(localStorage.getItem('kk-overblik') || 'null'); if (Array.isArray(v) && !v.includes('foedselsdage') && !localStorage.getItem('kk-overblik-fd')) { v = [...v, 'foedselsdage']; localStorage.setItem('kk-overblik', JSON.stringify(v)); localStorage.setItem('kk-overblik-fd', '1'); }
+      if (Array.isArray(v) && !v.includes('begivenheder') && !localStorage.getItem('kk-overblik-beg')) { v = [...v, 'begivenheder']; localStorage.setItem('kk-overblik', JSON.stringify(v)); localStorage.setItem('kk-overblik-beg', '1'); } return Array.isArray(v) ? v.filter((x) => MODULER.some(([m]) => m === x)) : STANDARD_MODULER; } catch { return STANDARD_MODULER; } }
   /** Ring- og mailknap til en kilde (tomme pladsholdere, så rækkerne flugter). */
   function kontaktKnapper(k) {
     const t = K.foretrukken(K.kontakter(k.id), 'telefon'); const m = K.foretrukken(K.kontakter(k.id), 'email'); const nu = K.ringIkkeNu(k);
@@ -8725,7 +8739,7 @@ KK.arbejdeUI = (() => {
   const lukBem = (bem, r) => { try { localStorage.setItem('kk-bem-lukket', bemNoegle(bem, r)); } catch { /* ingen lagring */ } };
   /** Faste moduler øverst (fuld bredde) og moduler, hvis rækkefølge man selv vælger. */
   const TOP_MODULER = ['genveje', 'tal'];
-  const STANDARD_ORDEN = ['opfoelgninger', 'favoritter', 'anvendte', 'nyeste', 'viste', 'cases', 'indbakke', 'foedselsdage', 'verificering', 'dubletter'];
+  const STANDARD_ORDEN = ['opfoelgninger', 'favoritter', 'anvendte', 'nyeste', 'viste', 'cases', 'indbakke', 'begivenheder', 'foedselsdage', 'verificering', 'dubletter'];
   /** Brugerens rækkefølge. Nye moduler, der ikke er i den gemte rækkefølge, sættes ind på deres standardplads. */
   function ordenModuler() {
     let gemt = [];
@@ -8790,6 +8804,13 @@ KK.arbejdeUI = (() => {
     B.indbakke = () => { const nye = store.raekker('Indbakke').filter((x) => x.status === 'ny'); const ef = store.raekker('Kildeefterlysninger').filter((x) => x.status === 'aaben');
       return (sek('Indbakke og efterlysninger', kort([...nye.slice(0, 4).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'indbakke'; }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('inbox')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.titel), h('div', { class: 'sub' }, IND_TYPE[x.type] || '')))),
         ...ef.slice(0, 3).map((x) => h('a', { class: 'lrow', href: '#/indbakke', onclick: () => { indbakkeFane = 'efterlysninger'; aabneForslag.add(x.id); }, style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('megaphone')), h('div', { class: 'who' }, h('div', { class: 'name' }, x.historie || x.beskrivelse), h('div', { class: 'sub' }, ['Efterlysning', x.deadline && `deadline ${U.fmtDato(x.deadline)}`].filter(Boolean).join(' · ')))))].concat(!nye.length && !ef.length ? [h('div', { class: 'tom' }, 'Indbakken er tom.')] : [])), seAlle('#/indbakke'))); }
+    B.begivenheder = () => { const l = A.kommendeBegivenheder(90); if (l.length || mod.size < 4) return (sek(`Kommende begivenheder (${l.length})`, kort(l.length ? l.slice(0, 8).map((x) => { const s = x.samling;
+      const navn = A.erGentaget(s) && !String(s.navn).trim().endsWith(x.fra.slice(0, 4)) ? `${s.navn} ${x.fra.slice(0, 4)}` : s.navn;
+      const hvornaar = x.fra <= U.datoISO() ? 'I gang nu' : x.dage === 1 ? 'I morgen' : `Om ${x.dage} dage`;
+      return h('a', { class: 'lrow', href: hrefTil('artikler', s.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('calendar')),
+        h('div', { class: 'who' }, h('div', { class: 'name' }, navn), h('div', { class: 'sub' }, [`${x.til && x.til !== x.fra ? `${U.fmtDato(x.fra)} – ${U.fmtDato(x.til)}` : U.fmtDato(x.fra)}${x.anslaaet ? ' (anslået)' : ''}`, s.sted || s.kommune].filter(Boolean).join(' · '))),
+        h('div', { class: 'meta muted small tnum' }, hvornaar, h('div', null, x.artikler ? `${x.artikler} ${x.artikler === 1 ? 'artikel' : 'artikler'}${x.planlagte ? ` (${x.planlagte} planl.)` : ''}` : 'Ingen artikler'))); })
+      : h('div', { class: 'tom' }, 'Ingen begivenheder de næste 90 dage. Opret dem i Årshjulet.')), seAlle('#/aarshjul', 'Årshjul'))); }
     B.foedselsdage = () => { const l = K.rundeFoedselsdage(60); if (l.length || mod.size < 4) return (sek(`Runde fødselsdage (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, dato, alder, dage }) => kildeRaekke(kilde, `Fylder ${alder} ${dage === 0 ? 'i dag' : dage === 1 ? 'i morgen' : `${U.fmtDato(dato)} (om ${dage} dage)`} · ${kui().undertekst(kilde) || ''}`.replace(/ · $/, ''))) : h('div', { class: 'tom' }, 'Ingen runde fødselsdage de næste 60 dage. Skriv fuld fødselsdato på kilderne under Redigér → Diverse.')))); }
     B.verificering = () => { const l = A.kraeverVerificering(); if (l.length || mod.size < 4) return (sek(`Kontaktoplysninger der bør tjekkes (${l.length})`, kort(l.length ? l.slice(0, 8).map(({ kilde, grund }) => kildeRaekke(kilde, grund)) : h('div', { class: 'tom' }, 'Ingen at tjekke.')))); }
     B.dubletter = () => { const par = A.muligeDubletPar(); if (par.length || mod.size < 4) return (sek(`Mulige dubletter (${par.length})`, kort(par.length ? par.slice(0, 5).map(({ a, b, grunde }) => h('div', { class: 'use' }, h('div', { class: 'd' }, ic('users')), h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 't' }, h('a', { href: hrefTil('kilder', a.id) }, M.visningsnavn(a)), ' og ', h('a', { href: hrefTil('kilder', b.id) }, M.visningsnavn(b))), h('div', { class: 'muted small' }, grunde.join(' · ')), h('button', { class: 'btn ghost sm', style: { marginTop: '4px', marginLeft: '-8px' }, title: 'Fjern fra listen over mulige dubletter', onclick: () => { KK.flet.ignorer(a.id, b.id); ui().toast('Markeret som forskellige personer'); } }, 'Ikke samme person'))))
