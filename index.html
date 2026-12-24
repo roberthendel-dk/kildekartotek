@@ -1236,7 +1236,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.60.3';
+KK.VERSION = '1.61.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3324,8 +3324,8 @@ KK.ui = (() => {
     );
   }
   function renderBundmenu() {
-    const punkter = [['users', 'Kilder', 'kilder'], ['briefcase', 'Cases', 'cases'], ['plus', 'Ny', null], ['star', 'Favoritter', 'favoritter'], ['menu', 'Mere', 'mere']];
-    const aktiv = ['kilder', 'cases', 'favoritter'].includes(rute.side) ? rute.side : 'mere';
+    const punkter = [['users', 'Kilder', 'kilder'], ['calendar', 'Årshjul', 'aarshjul'], ['plus', 'Ny', null], ['star', 'Favoritter', 'favoritter'], ['menu', 'Mere', 'mere']];
+    const aktiv = ['kilder', 'aarshjul', 'favoritter'].includes(rute.side) ? rute.side : 'mere';
     $('#bundmenu').replaceChildren(...punkter.map(([ikon, tekst, side]) => side
       ? h('a', { href: `#/${side}`, class: aktiv === side ? 'active' : '', 'aria-current': aktiv === side ? 'page' : null }, ic(ikon), tekst)
       : h('a', { role: 'button', tabindex: '0', 'aria-label': 'Ny kilde', onclick: () => KK.kildeUI.hurtigOpret() }, h('span', { class: 'ny-rund' }, ic(ikon)))));
@@ -3505,7 +3505,7 @@ KK.ui = (() => {
   }
   function sideMere() {
     return h('div', { class: 'side' }, h('div', { class: 'card', style: { overflow: 'hidden' } },
-      [['dashboard', 'Overblik', 'overblik'], ['calendar', 'Årshjul', 'aarshjul'], ['calcheck', 'Opfølgninger', 'opfoelgninger'], ['inbox', 'Indbakke', 'indbakke'], ['building', 'Organisationer', 'organisationer'], ['file', 'Artikelbank', 'artikler'], ['network', 'Netværk', 'netvaerk'], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik'], ['folder', 'Samlinger', 'samlinger'], ['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['trash', 'Papirkurv', 'papirkurv'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
+      [['dashboard', 'Overblik', 'overblik'], ['briefcase', 'Casebank', 'cases'], ['calcheck', 'Opfølgninger', 'opfoelgninger'], ['inbox', 'Indbakke', 'indbakke'], ['building', 'Organisationer', 'organisationer'], ['file', 'Artikelbank', 'artikler'], ['network', 'Netværk', 'netvaerk'], ['history', 'Historik', 'historik'], ['chart', 'Statistik', 'statistik'], ['folder', 'Samlinger', 'samlinger'], ['upload', 'Import', 'import'], ['download', 'Eksport', 'eksport'], ['users', 'Dubletter', 'dubletter'], ['wrench', 'Vedligeholdelse', 'vedligeholdelse'], ['trash', 'Papirkurv', 'papirkurv'], ['sliders', 'Indstillinger', 'indstillinger']].map(([i, t, s]) => h('a', { class: 'lrow', href: `#/${s}`, style: { color: 'inherit', textDecoration: 'none' } }, ic(i, 'l'), h('div', { class: 'who' }, h('div', { class: 'name' }, t)), ic('chevr')))),
       h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '20px' } }, `Kildekartotek · Udviklet af RH · ${KK.VERSION}`));
   }
 

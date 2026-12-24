@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.61.0 – 24. december 2026
+
+- Mobilens bundmenu har nu **Årshjul** i stedet for *Cases*. Casebanken ligger under *Mere*.
+
 ## 1.60.3 – 24. december 2026
 
 - På mobilen står Kildekartotekets logo øverst til venstre i stedet for sidens titel. Et tryk på logoet fører til Overblikket.
