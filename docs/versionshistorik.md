@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.2 – 24. december 2026
+
+- Mobil: kildelisten bliver ikke længere bredere end skærmen, når navne eller søgetræf er lange – teksten afkortes med … i stedet.
+
 ## 1.62.1 – 24. december 2026
 
 - Årshjul: mærket "Gentages"/"Hvert år" vises ikke længere på listen. Gentagelsen er en egenskab ved begivenheden og ses på begivenhedens side.
