@@ -1210,7 +1210,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.58.0';
+KK.VERSION = '1.58.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10977,6 +10977,8 @@ KK.artikelUI = (() => {
     const kommuneInp = kui().inp(d, 'kommune', { list: 'dl-saml-kom', id: 'saml-kommune', placeholder: 'Fx Faxe' });
     const stedInp = kui().inp(d, 'sted', { placeholder: 'Fx Haslev', id: 'saml-sted' });
     stedInp.addEventListener('change', () => { if (!d.kommune) { const k = A.kendtKommune(d.sted); if (k) { d.kommune = k; kommuneInp.value = k; } } });
+    // Et navn som "Byrådsmøde Faxe" giver kommunen, hvis den ikke er udfyldt
+    const kommuneFraNavn = () => { if (d.kommune) return; const n = ` ${U.normaliser(d.navn)} `; const k = KK.skema.KOMMUNER.find((x) => n.includes(` ${U.normaliser(x)} `)); if (k) { d.kommune = k; kommuneInp.value = k; } };
     const udgFelt = h('div', { hidden: !d.gentagelse }, kui().felt('Datoer for de andre udgaver', kui().inp(d, 'udgaver', { tag: 'textarea', rows: 3, id: 'saml-udgaver', placeholder: 'Én udgave pr. linje, fx\n16.11.2021\n18.11.2025' })),
       h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Fra- og til-datoen ovenfor er én udgave. Skriv de andre her, én pr. linje, fx 25.07.2025-27.07.2025 (bindestreg og tankestreg virker begge). År uden dato anslås ud fra den seneste udgave, undtagen ved Uregelmæssigt. Du kan også tilføje og rette datoer på begivenhedens side og i Årshjulet.'));
     gentSel.addEventListener('change', () => { udgFelt.hidden = !d.gentagelse; });
@@ -10988,7 +10990,7 @@ KK.artikelUI = (() => {
       h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, 'Ved hver artikel vælger du, hvilken udgave den hører til; uden valg bruges udgaven tættest på artiklens dato. Samme ugedag passer til fx festivaler og kommunalvalg, samme dato til fx 5. maj. Brug én begivenhed for alle udgaverne – så behøver navnet ikke et årstal.'));
     const typeSel = kui().sel(d, 'type', A.SAMLINGSTYPER); typeSel.addEventListener('change', () => { begFelter.hidden = d.type !== 'begivenhed'; });
     await ui().dialog({ titel: s ? (s.type === 'begivenhed' ? 'Ret begivenhed' : 'Ret artikelsamling') : (foreslaaetType === 'begivenhed' ? 'Ny begivenhed' : 'Ny artikelsamling'), indhold: h('div', null, fejl,
-      kui().felt('Navn', kui().inp(d, 'navn', { id: 'saml-navn', placeholder: 'Fx Skolestruktur, Sagen om havnebadet eller Haslev Festdage 2026' })),
+      kui().felt('Navn', (() => { const x = kui().inp(d, 'navn', { id: 'saml-navn', placeholder: 'Fx Skolestruktur, Haslev Festdage eller Byrådsmøde Faxe' }); x.addEventListener('change', () => { if (d.type === 'begivenhed') kommuneFraNavn(); }); return x; })()),
       h('div', { class: 'row' }, kui().felt('Type', typeSel), s && kui().felt('Status', kui().sel(d, 'status', [['aktiv', 'Aktiv'], ['afsluttet', 'Afsluttet']]))),
       begFelter,
       cases.length > 0 && kui().felt('Knyt til case', kui().sel(d, 'case_id', [['', 'Ingen case'], ...cases.map((c) => [c.id, [c.case_nr, c.arbejdstitel || 'Uden titel'].filter(Boolean).join(' · ')])], { id: 'saml-case' })),

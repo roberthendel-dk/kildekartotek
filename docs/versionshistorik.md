@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.58.1 – 24. december 2026
+
+- Hedder en begivenhed fx *Byrådsmøde Faxe*, udfyldes kommunen automatisk, hvis den er tom. Begivenheder, der holdes i flere kommuner, oprettes som én begivenhed pr. kommune (fx *Byrådsmøde Faxe* og *Byrådsmøde Næstved*), så kommunefilteret kan adskille dem.
+
 ## 1.58.0 – 24. december 2026
 
 - **Månedsvælger i Årshjulet**: en række med årets måneder og antallet af punkter i hver. Klik på en måned for kun at se den; *Alle* viser hele året igen.
