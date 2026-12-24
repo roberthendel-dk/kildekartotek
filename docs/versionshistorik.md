@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.61.1 – 24. december 2026
+
+- Knappen **I dag** ved året i Årshjulet (også på mobilen) hopper til i år og den aktuelle måned. Den erstatter *I år*.
+
 ## 1.61.0 – 24. december 2026
 
 - Mobilens bundmenu har nu **Årshjul** i stedet for *Cases*. Casebanken ligger under *Mere*.

@@ -1236,7 +1236,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.61.0';
+KK.VERSION = '1.61.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -12075,7 +12075,7 @@ KK.aarshjulUI = (() => {
         h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
         h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
         h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; ui().render(); } }, ic('chevr')),
-        !iAar && h('button', { class: 'btn ghost sm', onclick: () => { aar = Number(idag.slice(0, 4)); ui().render(); } }, 'I år'),
+        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(iAar && maaned === Number(idag.slice(5, 7))), title: 'Gå til denne måned', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = Number(idag.slice(5, 7)); ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
@@ -12088,7 +12088,7 @@ KK.aarshjulUI = (() => {
         h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
         h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
         h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; ui().render(); } }, ic('chevr')),
-        !iAar && h('button', { class: 'btn ghost sm', onclick: () => { aar = Number(idag.slice(0, 4)); ui().render(); } }, 'I år'),
+        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(iAar && maaned === Number(idag.slice(5, 7))), title: 'Gå til denne måned', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = Number(idag.slice(5, 7)); ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
