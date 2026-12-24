@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.65.3 – 24. december 2026
+
+- Årshjul: runde fødselsdage, der er passeret uden en artikel om kilden (inden for 14 dage), skjules nu også som standard. Krydset hedder nu *Vis overståede begivenheder og fødselsdage uden artikler (n)*.
+
 ## 1.65.2 – 24. december 2026
 
 - Årshjul: begivenheder, der er overstået og ikke har nogen artikler, er skjult som standard, både i hjulet, i listen og i kommunefilteret. Sæt kryds i *Vis overståede begivenheder uden artikler (n)* for at se dem. Begivenheder med en planlagt artikel vises stadig.
