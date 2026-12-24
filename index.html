@@ -312,10 +312,10 @@ main a[href^="http"], main a[href^="mailto"] { overflow-wrap: anywhere; }
 .basis.ver { color: var(--success); }
 
 /* Overlay */
-.scrim { position: fixed; inset: 0; background: rgba(15, 23, 42, .32); z-index: 10; }
+.scrim { position: fixed; inset: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); background: rgba(15, 23, 42, .32); z-index: 10; }
 :root[data-theme="moerk"] .scrim { background: rgba(0,0,0,.55); }
 .sheet {
-  position: fixed; top: 0; right: 0; bottom: 0; width: 460px; background: var(--surface); z-index: 11;
+  position: fixed; top: var(--vv-top, 0px); right: 0; height: var(--vv-h, 100%); width: 460px; background: var(--surface); z-index: 11;
   box-shadow: var(--shadow-3); display: flex; flex-direction: column; border-left: 1px solid var(--border);
 }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--border); }
@@ -417,13 +417,16 @@ main a[href^="http"], main a[href^="mailto"] { overflow-wrap: anywhere; }
 .kopi-linje .mono { flex: 1; }
 
 /* Dialoger og toasts */
-.dlg-lag { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .36); }
+.dlg-lag { position: fixed; inset: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; background: rgba(15, 23, 42, .36); }
 :root[data-theme="moerk"] .dlg-lag { background: rgba(0, 0, 0, .58); }
-.dlg { width: min(560px, 100%); max-height: calc(100vh - 40px); display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-3); border: 1px solid var(--border); }
+.dlg { width: min(560px, 100%); max-height: calc(var(--vv-h, 100vh) - 40px); display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-3); border: 1px solid var(--border); }
 .dlg.bred { width: min(860px, 100%); }
 .dlg-h { display: flex; align-items: center; gap: 10px; padding: 16px 18px 6px; }
 .dlg-h h2 { margin: 0; font-size: 17px; flex: 1; }
-.dlg-b { padding: 8px 18px 16px; overflow: auto; }
+.dlg-b { padding: 8px 18px 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-width: 0; }
+.dlg, .sheet-body { min-width: 0; }
+.sheet-body { overflow-x: hidden; overscroll-behavior: contain; }
+.chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dlg-b p { margin: 0 0 10px; }
 .dlg-f { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 16px 16px; flex-wrap: wrap; }
 .btn.fare { background: var(--danger); border-color: var(--danger); color: #fff; }
@@ -613,7 +616,7 @@ a.lrow:hover { text-decoration: none; }
 /* ── Søgning og organisering (fase 3) ──────────────── */
 .search-trigger { font: inherit; text-align: left; }
 .search-trigger:hover { border-color: var(--border-strong); }
-.p-lag { position: fixed; inset: 0; z-index: 38; background: rgba(15, 23, 42, .32); }
+.p-lag { position: fixed; inset: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); z-index: 38; background: rgba(15, 23, 42, .32); }
 :root[data-theme="moerk"] .p-lag { background: rgba(0, 0, 0, .55); }
 .palette { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 110px); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; box-shadow: var(--shadow-3); }
 .p-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
@@ -1258,7 +1261,14 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.6';
+KK.VERSION = '1.62.7';
+/* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
+   Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const foelg = () => { const st = document.documentElement.style; st.setProperty('--vv-top', `${Math.max(0, vv.offsetTop)}px`); st.setProperty('--vv-h', `${vv.height}px`); };
+  vv.addEventListener('resize', foelg); vv.addEventListener('scroll', foelg); foelg();
+}
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */

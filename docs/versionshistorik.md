@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.7 – 24. december 2026
+
+- iPhone: dialoger og paneler (fx Ret begivenhed) bliver ikke længere skåret af, når tastaturet åbner. De følger nu den synlige del af skærmen over tastaturet.
+- Mobil: dialoger og paneler kan ikke længere rykke sidelæns. Lange emneord og stofområder (fx i Ny artikel) gjorde før dialogen bredere end skærmen.
+
 ## 1.62.6 – 24. december 2026
 
 - Mobil: små pop op-menuer (fx valg af kildeform på en artikel) holder sig inden for skærmen; lange punkter brydes over to linjer.
