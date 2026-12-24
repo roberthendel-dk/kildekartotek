@@ -1241,7 +1241,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.0';
+KK.VERSION = '1.62.1';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -11990,7 +11990,7 @@ KK.aarshjulUI = (() => {
       h('button', { class: 'icon-btn', 'aria-label': `Ret ${p.artikel.titel}`, title: 'Ret planlægning', onclick: () => planDialog(p.artikel) }, ic('pencil')));
     const s = p.samling;
     return foldKort(`b-${s.id}-${p.dato}`, p.dato, s.navn,
-      [s.kategori && h('span', { class: 'mini aarshjul-mini' }, A.begivenhedstypeNavn(s.kategori)), A.erGentaget(s) && h('span', { class: 'mini aarshjul-mini' }, A.gentagelseNavn(s)), p.anslaaet && h('span', { class: 'mini aarshjul-mini', title: 'Datoen er anslået ud fra den seneste kendte udgave' }, 'Anslået dato')],
+      [s.kategori && h('span', { class: 'mini aarshjul-mini' }, A.begivenhedstypeNavn(s.kategori)), p.anslaaet && h('span', { class: 'mini aarshjul-mini', title: 'Datoen er anslået ud fra den seneste kendte udgave' }, 'Anslået dato')],
       antalTekst(p.artikler),
       [h('div', { class: 'sub' }, [p.til && p.til !== p.dato ? `${U.fmtDato(p.dato)} – ${U.fmtDato(p.til)}` : U.fmtDato(p.dato), s.sted, s.kommune && s.kommune !== s.sted && `${s.kommune} Kommune`].filter(Boolean).join(' · ')),
         p.artikler.length ? h('div', { class: 'aarshjul-arter' }, p.artikler.map((a) => artikelLinje(a, s))) : h('div', { class: 'sub muted' }, 'Ingen artikler endnu.'),
