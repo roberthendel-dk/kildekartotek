@@ -942,6 +942,10 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-forkl span { display: inline-flex; align-items: center; gap: 6px; }
 .aarshjul-forkl i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .aarshjul-mdr-t { border-left: 4px solid var(--season); }
+.aarshjul-aarknap { all: unset; cursor: pointer; border-radius: 8px; padding: 0 4px; }
+.aarshjul-aarknap:hover { background: var(--surface-2); }
+.aarshjul-aarknap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hjul-aar:hover circle { fill: var(--surface-2); }
 .aarshjul-periode { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .aarshjul-periode .input { width: auto; padding-top: 4px; padding-bottom: 4px; }
 .aarshjul-periode .muted { font-weight: 400; }
@@ -1241,7 +1245,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.2';
+KK.VERSION = '1.62.3';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -11955,16 +11959,17 @@ KK.aarshjulUI = (() => {
     }
     const idag = U.datoISO();
     if (Number(idag.slice(0, 4)) === y) { const a = ang((dagnr(idag) - d0 + 0.5) / N); const [x1, y1] = P(0.1, a), [x2, y2] = P(0.485, a); x += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" pointer-events="none"/><circle cx="${x2}" cy="${y2}" r="7" fill="var(--danger)" pointer-events="none"><title>I dag</title></circle>`; }
-    x += `<circle cx="${c}" cy="${c}" r="${S * 0.095}" style="fill:var(--surface);stroke:var(--text);stroke-width:2"/><text x="${c}" y="${c - 5}" text-anchor="middle" dominant-baseline="middle" style="fill:var(--text);font-weight:800;font-size:32px">${y}</text><text x="${c}" y="${c + 24}" text-anchor="middle" style="fill:var(--text-3);font-size:13px">${punkter.length} ${punkter.length === 1 ? 'punkt' : 'punkter'}</text>`;
+    x += `<g class="hjul-aar" tabindex="0" role="button" aria-label="Vis hele ${y}" style="cursor:pointer"><title>Vis hele ${y}</title><circle cx="${c}" cy="${c}" r="${S * 0.095}" style="fill:var(--surface);stroke:var(--text);stroke-width:2"/><text x="${c}" y="${c - 5}" text-anchor="middle" dominant-baseline="middle" style="fill:var(--text);font-weight:800;font-size:32px">${y}</text><text x="${c}" y="${c + 24}" text-anchor="middle" style="fill:var(--text-3);font-size:13px">${punkter.length} ${punkter.length === 1 ? 'punkt' : 'punkter'}</text></g>`;
     const boks = h('div', { class: 'aarshjul-fig' });
     boks.innerHTML = `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Årshjul for ${y} med ${punkter.length} punkter. Klik på en måned for at vælge den.">${x}</svg>`;
     const vaelg = (el) => {
       if (!el) return;
+      if (el.classList.contains('hjul-aar')) { maaned = 0; periodeDage = 0; ui().render(); return; }
       if (el.classList.contains('hjul-seg')) { const m = Number(el.dataset.m); maaned = maaned === m ? 0 : m; ui().render(); return; }
       if (el.classList.contains('hjul-p')) { maaned = Number(el.dataset.m); fokus = el.dataset.k; if (!fokus.startsWith('a-')) aabne.add(fokus); ui().render(); }
     };
-    boks.addEventListener('click', (e) => vaelg(e.target.closest('.hjul-seg, .hjul-p')));
-    boks.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('hjul-seg')) { e.preventDefault(); vaelg(e.target); } });
+    boks.addEventListener('click', (e) => vaelg(e.target.closest('.hjul-aar, .hjul-seg, .hjul-p')));
+    boks.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target.classList?.contains('hjul-seg') || e.target.classList?.contains('hjul-aar'))) { e.preventDefault(); vaelg(e.target); } });
     return boks;
   }
   function hjulForklaring(punkter) {
@@ -12098,7 +12103,7 @@ KK.aarshjulUI = (() => {
         h('div', { class: 'aarshjul-listekol' },
       h('div', { class: 'aarshjul-nav' },
         h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; periodeDage = 0; ui().render(); } }, ic('chevl')),
-        h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
+        h('h2', { class: 'tnum', 'aria-live': 'polite' }, h('button', { class: 'aarshjul-aarknap', title: `Vis hele ${aar}`, onclick: () => { maaned = 0; periodeDage = 0; ui().render(); } }, String(aar))),
         h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; periodeDage = 0; ui().render(); } }, ic('chevr')),
         h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
@@ -12111,7 +12116,7 @@ KK.aarshjulUI = (() => {
         : h('div', null,
       h('div', { class: 'aarshjul-nav' },
         h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; periodeDage = 0; ui().render(); } }, ic('chevl')),
-        h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
+        h('h2', { class: 'tnum', 'aria-live': 'polite' }, h('button', { class: 'aarshjul-aarknap', title: `Vis hele ${aar}`, onclick: () => { maaned = 0; periodeDage = 0; ui().render(); } }, String(aar))),
         h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; periodeDage = 0; ui().render(); } }, ic('chevr')),
         h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },

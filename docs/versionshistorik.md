@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.3 – 24. december 2026
+
+- Årshjul: klik på det store årstal (ved pilene eller midt i hjulet) for at vise hele året.
+
 ## 1.62.2 – 24. december 2026
 
 - Mobil: kildelisten bliver ikke længere bredere end skærmen, når navne eller søgetræf er lange – teksten afkortes med … i stedet.
