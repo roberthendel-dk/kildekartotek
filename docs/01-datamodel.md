@@ -564,3 +564,8 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 - `gentagelse`: tom, `aarlig` (samme dato), `aarlig_ugedag`, `hvert_2`, `hvert_4` (samme ugedag) eller `datoer` (uregelmæssigt).
 - `udgaver`: kendte datoer for de andre udgaver end `fra_dato`/`til_dato`, adskilt af `; `, hver `ÅÅÅÅ-MM-DD` eller `ÅÅÅÅ-MM-DD/ÅÅÅÅ-MM-DD`. År uden kendt udgave anslås ud fra den seneste kendte (ikke ved `datoer`); anslåede udgaver gemmes ikke.
 - En artikel hører til den udgave, der ligger nærmest dens dato (udgivelsesdato eller planlagt dato). Uden dato: den næste kommende udgave.
+
+## Valgt udgave og kommune (skemaversion 26)
+
+- `Samlingsartikler.udgave`: fra-datoen for den udgave af en gentagen begivenhed, artiklen er lagt på, eller tom (= udgaven tættest på artiklens dato). Kan pege på en anslået udgave. Rettes en udgaves dato, rettes valget med; fjernes udgaven, tømmes valget.
+- `Artikelsamlinger.kommune`: begivenhedens kommune (navn som i kommunelisten).

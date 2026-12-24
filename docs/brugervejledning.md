@@ -172,6 +172,9 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 - **Markér som udgivet** (fluebenet eller knappen på artiklens side): angiv dato og link. Artiklen står derefter i Artikelbanken og tæller med i statistikken. Indtil da tæller den ikke med.
 - **Faner** under året: *Alt*, *Begivenheder*, *Planlagte artikler*, *Runde fødselsdage* (kilder med fuld fødselsdato) og *Idéer uden dato*.
 - **Gentagne begivenheder**: vælg under *Gentages* i *Ret begivenhed*, fx *Hvert år, samme ugedag* for festdage, *Hvert 4. år* for kommunalvalg eller *Uregelmæssigt* for folketingsvalg. Hver udgave har sin egen dato; ukendte datoer anslås og kan rettes med *Sæt dato*. Artikler hører til den udgave, der ligger tættest på deres dato.
+- **Flere datoer**: *Tilføj dato* på begivenheden giver en ny udgave, også flere i samme år. Navnet behøver ikke årstal.
+- **Udgave for en artikel**: knappen *Udgave: 2027* ved artiklen vælger, hvilken udgave den hører til.
+- **Kommune**: filtrér Årshjulet og begivenhederne på kommune.
 - **Fold ud**: klik på en begivenhed eller fødselsdag for at se artikler og knapper.
 - **Runde fødselsdage**: *Tilføj artikel* kobler skrevne artikler til kilden, også ved tidligere fødselsdage.
 - **Tilføj eksisterende**: knappen øverst i Årshjulet eller i en udfoldet begivenhed lægger artikler, der allerede er skrevet, på en begivenhed.

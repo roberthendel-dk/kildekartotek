@@ -2,6 +2,26 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.54.0 – 24. december 2026
+
+### Én begivenhed, mange datoer
+- **Tilføj dato** på begivenhedens side og i Årshjulet. Den nye dato står straks i Årshjulet, så du kan lægge artikler på den. Navnet behøver ikke et årstal, fx *Haslev Festdage* eller *Gisselfeld Kultursaloner*. En enkeltstående begivenhed bliver automatisk til en serie, når den får en dato mere.
+- **Flere udgaver i samme år**, fx flere kultursaloner, står hver for sig i Årshjulet og på begivenhedens side.
+- Begivenhedens side har kortet **Datoer** med alle udgaver: ret eller fjern en dato, og se, hvor mange artikler hver har. Opretter du en ny begivenhed med et navn, der findes, foreslår appen *Tilføj dato* i stedet.
+
+### Vælg udgave for hver artikel
+- Knappen **Udgave: 2027** ved hver artikel i en gentagen begivenhed (på begivenhedens side og i Årshjulet) vælger, hvilken udgave artiklen hører til. Fx kan en artikel fra 2026 høre til 2027-udgaven, også mens 2027-datoen er anslået. Uden valg bruges udgaven tættest på artiklens dato, markeret *(auto)*.
+- *Læg på begivenhed …* og *Tilføj eksisterende* kan lægge alle de valgte artikler på én bestemt udgave.
+- Valget følger med, når en dato rettes. Fjernes datoen, falder artiklerne tilbage til automatisk.
+
+### Kommune på begivenheder
+- Begivenheder har feltet **Kommune**. Det udfyldes ud fra stedet, når kartoteket kender stedet.
+- Årshjulet og listen over begivenheder i Artikelbanken kan filtreres på kommune. Årshjulets filter gælder også planlagte artikler og runde fødselsdage (artiklens og kildens kommune).
+
+### Datointervaller
+- Bindestreg (-) og tankestreg (–) sidestilles i datointervaller, med eller uden mellemrum, fx *26.07.2027-28.07.2027* og *2019 – 2022*.
+- Skemaversion 26: kolonnerne `udgave` i *Samlingsartikler* og `kommune` i *Artikelsamlinger*. Filen opgraderes automatisk med backup først.
+
 ## 1.53.0 – 24. december 2026
 
 ### Tilføj eksisterende artikler fra Årshjulet
