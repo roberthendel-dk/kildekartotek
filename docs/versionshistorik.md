@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.3 – 24. december 2026
+
+- Begivenheder uden egen kommune, fx en 1. maj eller et folketingsvalg oprettet før 1.64.0, henter nu kommunerne fra deres artikler, som *Foregår flere steder* gør. De vises i kommunefilteret, i listerne og som filter på begivenhedens side.
+- Har en artikel kun et sted, fx Haslev, bruges stedets kommune.
+
 ## 1.64.2 – 24. december 2026
 
 - Årshjul og Begivenheder: kommunefilteret viser alle kommuner, du arbejder med (fra begivenheder, artikler og kilder), og ikke kun dem med noget i det valgte år. I Årshjulet står antallet for året i parentes, fx Vordingborg (0).

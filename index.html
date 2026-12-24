@@ -1273,7 +1273,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.64.2';
+KK.VERSION = '1.64.3';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -6895,9 +6895,11 @@ KK.arbejde = (() => {
   const FLERE_STEDER = 'Flere steder';
   const gaetFlereSteder = (navn) => { const n = ` ${U.normaliser(navn).replace(/[^a-z0-9]+/g, ' ')} `; return /( 1 maj | arbejdernes kampdag | befrielse| 4 maj | 5 maj | grundlovsdag| sankt ?hans| valgaften | kommunalvalg| regionsraadsvalg| regionsvalg| folketingsvalg| europaparlamentsvalg| eu valg | folkeafstemning| kulturnat| juletraestaending| fastelavn| nytaar| hjemmevaernets dag| flagdag)/.test(n); };
   const erFlereSteder = (s) => s?.kommune === FLERE_STEDER;
-  const artikelKommuner = (a) => [...new Set([a?.kommune, ...String(a?.ekstra_kommuner || '').split(';').map((x) => x.trim())].filter(Boolean))];
+  const artikelKommuner = (a) => { const ks = [a?.kommune, ...String(a?.ekstra_kommuner || '').split(';').map((x) => x.trim())].filter(Boolean); if (!ks.length && a?.sted) { const k = kendtKommune(a.sted); if (k) ks.push(k); } return [...new Set(ks.map(rensKommune))]; };
+  // En begivenhed uden egen kommune (eller markeret Flere steder) får kommunerne fra sine artikler
+  const artikelStyret = (s) => erFlereSteder(s) || !s?.kommune;
   function begivenhedKommuner(s, arts) {
-    if (!erFlereSteder(s)) return s?.kommune ? [s.kommune] : [];
+    if (!artikelStyret(s)) return [rensKommune(s.kommune)];
     return [...new Set((arts || samlingArtikler(s.id).map((x) => x.artikel)).flatMap(artikelKommuner))].sort((a, b) => a.localeCompare(b, 'da'));
   }
   // Kommuner, man kan filtrere på: alle, der optræder i begivenheder, artikler og kilder – ikke kun i det valgte år
@@ -6910,7 +6912,7 @@ KK.arbejde = (() => {
     return [...ks].sort((a, b) => a.localeCompare(b, 'da'));
   }
   function begivenhedStedTekst(s, arts) {
-    if (erFlereSteder(s)) { const ks = begivenhedKommuner(s, arts); return ks.length ? (ks.length > 3 ? `${ks.slice(0, 3).join(', ')} m.fl.` : ks.join(', ')) : 'Flere steder'; }
+    if (artikelStyret(s)) { const ks = begivenhedKommuner(s, arts); return ks.length ? (ks.length > 3 ? `${ks.slice(0, 3).join(', ')} m.fl.` : ks.join(', ')) : (erFlereSteder(s) ? 'Flere steder' : ''); }
     return s?.kommune && s.kommune !== s.sted ? `${s.kommune} Kommune` : '';
   }
   const rensKommune = (x) => { const v = String(x || '').trim().replace(/\s+kommune$/i, ''); if (!v) return ''; if (U.normaliser(v) === U.normaliser(FLERE_STEDER)) return FLERE_STEDER; return KK.skema.KOMMUNER.find((k) => U.normaliser(k) === U.normaliser(v)) || v; };
@@ -7822,7 +7824,7 @@ KK.arbejde = (() => {
   }
 
   return {
-    FLERE_STEDER, erFlereSteder, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
+    FLERE_STEDER, erFlereSteder, artikelStyret, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
     ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, BEGIVENHEDSTYPER, begivenhedstypeNavn, gaetBegivenhedstype, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
     registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
@@ -11245,12 +11247,12 @@ KK.artikelUI = (() => {
     let valgtAar = udgAarValg.get(id) || ''; if (valgtAar && !aarValg.includes(valgtAar)) valgtAar = '';
     const artsAar = valgtAar ? alleArts.filter((x) => aarAf(x.artikel) === valgtAar) : alleArts;
     // Begivenhed flere steder: vis hvor artiklerne er fra, og filtrér på kommune
-    const flereSt = s.type === 'begivenhed' && A.erFlereSteder(s);
+    const flereSt = s.type === 'begivenhed' && A.artikelStyret(s);
     const stedTal = new Map(); if (flereSt) for (const x of artsAar) { const ks = A.artikelKommuner(x.artikel); for (const k of ks.length ? ks : ['__uden']) stedTal.set(k, (stedTal.get(k) || 0) + 1); }
     if (stedVal.get(id) && !stedTal.has(stedVal.get(id))) stedVal.delete(id);
     const valgtSted = flereSt ? stedVal.get(id) || '' : '';
     const arts = valgtSted ? artsAar.filter((x) => { const ks = A.artikelKommuner(x.artikel); return valgtSted === '__uden' ? !ks.length : ks.includes(valgtSted); }) : artsAar;
-    const stedBjaelke = flereSt && stedTal.size > 0 && h('div', { class: 'steder-bjaelke', role: 'group', 'aria-label': 'Filtrér på kommune' },
+    const stedBjaelke = flereSt && [...stedTal.keys()].some((k) => k !== '__uden') && h('div', { class: 'steder-bjaelke', role: 'group', 'aria-label': 'Filtrér på kommune' },
       h('span', { class: 'muted small' }, 'Steder:'),
       [['', `Alle (${artsAar.length})`], ...[...stedTal].filter(([k]) => k !== '__uden').sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'da')).map(([k, n]) => [k, `${k} (${n})`]), ...(stedTal.has('__uden') ? [['__uden', `Uden kommune (${stedTal.get('__uden')})`]] : [])]
         .map(([k, t]) => h('button', { type: 'button', class: 'chip' + (valgtSted === k ? ' on' : ''), 'aria-pressed': String(valgtSted === k), onclick: () => { if (k) stedVal.set(id, k); else stedVal.delete(id); ui().render(); } }, t)));

@@ -2684,6 +2684,10 @@ document.getElementById('app').addEventListener('load', async () => {
     const e = A.gemSamling({ navn: 'Byrådsmøde', type: 'begivenhed', fra_dato: '2025-05-01', kommune: 'Faxe Kommune' });
     eq(A.begivenhedKommuner(e), ['Faxe'], 'Almindelig begivenhed har sin egen kommune');
     eq(A.begivenhedStedTekst(A.gemSamling({ navn: 'Tom', type: 'begivenhed', kommune: 'Flere steder' })), 'Flere steder', 'Uden artikler står der Flere steder');
+    const u = A.gemSamling({ navn: 'Folketingsvalg', type: 'begivenhed', fra_dato: '2026-10-01' });
+    A.foejTilSamling(u.id, [a1.id, a2.id]);
+    eq(A.begivenhedKommuner(u), ['Faxe', 'Næstved', 'Vordingborg'], 'Uden egen kommune bruges artiklernes');
+    store.aendr('Artikler', a3.id, { kommune: '', sted: a1.sted || '' });
   });
 
   test('Årshjul: runde fødselsdage i et bestemt år', () => {
