@@ -925,6 +925,8 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
 .aarshjul-nav h2 { margin: 0; font-size: 22px; min-width: 64px; text-align: center; }
 .aarshjul-faner { margin: 0 0 16px; overflow-x: auto; }
+.aarshjul-fane-sel { display: none; }
+@media (max-width: 640px) { .aarshjul-faner { display: none; } .aarshjul-fane-sel { display: block; width: 100%; margin: 0 0 14px; font-weight: 600; } }
 .aarshjul-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (min-width: 1100px) { .aarshjul-grid { grid-template-columns: minmax(380px, 0.95fr) minmax(0, 1fr); } .aarshjul-hjulkol { position: sticky; top: 12px; } }
 .aarshjul-hjulkort { padding: clamp(10px, 2vw, 22px); border-radius: 18px; }
@@ -1236,7 +1238,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.61.1';
+KK.VERSION = '1.61.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -12067,6 +12069,7 @@ KK.aarshjulUI = (() => {
     return h('div', { class: 'side aarshjul-side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Årshjul'), h('p', { class: 'lead' }, 'Begivenheder og artikler gennem året – både dem, der er udgivet, og dem, du planlægger.')),
         h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn sm', onclick: () => tilfoejEksisterende() }, ic('file'), 'Tilføj eksisterende'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
+      h('select', { class: 'input aarshjul-fane-sel', 'aria-label': 'Vis i årshjulet', onchange: (e) => { fane = e.target.value; ui().render(); } }, FANER.map(([id, navn]) => h('option', { value: id, selected: id === fane }, `${navn} (${antal[id] || 0})`))),
       h('div', { class: 'tabs aarshjul-faner', role: 'tablist', 'aria-label': 'Vis i årshjulet' }, FANER.map(([id, navn]) => h('a', { href: '#', role: 'tab', 'aria-selected': String(id === fane), class: id === fane ? 'on' : '', onclick: (e) => { e.preventDefault(); fane = id; ui().render(); } }, navn, h('span', { class: 'n' }, String(antal[id] || 0))))),
       medHjul ? h('div', { class: 'aarshjul-grid' },
         h('div', { class: 'aarshjul-hjulkol' }, h('div', { class: 'card aarshjul-hjulkort' }, hjul(iFaneAlle, prMdrAntal), hjulForklaring(iFaneAlle))),
