@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.54.1 – 24. december 2026
+
+- I listen over begivenheder står gentagne begivenheder med årstal efter navnet, fx *Haslev Festdage 2027*. Årstallet vises kun; navnet gemmes stadig uden.
+
 ## 1.54.0 – 24. december 2026
 
 ### Én begivenhed, mange datoer
