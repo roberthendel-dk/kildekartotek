@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.4 – 24. december 2026
+
+- Kommunefilteret viser igen kun kommuner, der har noget i det valgte år (ændringen fra 1.64.2 er rullet tilbage). Antallet står stadig i parentes. Kommuner fra begivenheder flere steder og begivenheder uden egen kommune kommer med via artiklerne.
+
 ## 1.64.3 – 24. december 2026
 
 - Begivenheder uden egen kommune, fx en 1. maj eller et folketingsvalg oprettet før 1.64.0, henter nu kommunerne fra deres artikler, som *Foregår flere steder* gør. De vises i kommunefilteret, i listerne og som filter på begivenhedens side.

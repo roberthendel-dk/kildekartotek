@@ -1273,7 +1273,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.64.3';
+KK.VERSION = '1.64.4';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11064,7 +11064,7 @@ KK.artikelUI = (() => {
   function begivenhedOversigt() {
     const ufilt = A.begivenhederPrAar();
     const kOf = (p) => A.begivenhedKommuner(p.samling, p.artikler);
-    const kommuner = [...new Set([...A.kendteKommuner(), ...ufilt.flatMap((x) => x.poster.flatMap(kOf))])].sort((a, b) => a.localeCompare(b, 'da'));
+    const kommuner = [...new Set(ufilt.flatMap((x) => x.poster.flatMap(kOf)))].sort((a, b) => a.localeCompare(b, 'da'));
     if (begKommune && begKommune !== '__uden' && !kommuner.includes(begKommune)) begKommune = '';
     const alle = ufilt.map((x) => ({ ...x, poster: x.poster.filter((p) => (!begKommune || (begKommune === '__uden' ? !kOf(p).length : kOf(p).includes(begKommune))) && (!begKategori || (begKategori === '__uden' ? !p.samling.kategori : p.samling.kategori === begKategori))) })).filter((x) => x.poster.length);
     const aarene = alle.map((x) => x.aar).filter(Boolean);
@@ -12128,7 +12128,8 @@ KK.aarshjulUI = (() => {
     const idag = U.datoISO(); const iAar = aar === Number(idag.slice(0, 4));
     const alleUfilt = [...data.punkter, ...fdage].sort((a, b) => a.dato.localeCompare(b.dato));
     const kTal = new Map(); for (const p of alleUfilt) for (const k of new Set([kommuneAf(p)].flat().filter(Boolean))) kTal.set(k, (kTal.get(k) || 0) + 1);
-    const kommuner = [...new Set([...A.kendteKommuner(), ...kTal.keys(), ...data.udenDato.map((a) => a.kommune || '').filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'da'));
+    for (const a of data.udenDato) if (a.kommune) kTal.set(a.kommune, (kTal.get(a.kommune) || 0) + 1);
+    const kommuner = [...kTal.keys()].sort((a, b) => a.localeCompare(b, 'da'));
     if (kommune && kommune !== '__uden' && !kommuner.includes(kommune)) kommune = '';
     const iKommune = (k) => { const ks = (Array.isArray(k) ? k : [k]).filter(Boolean); return !kommune || (kommune === '__uden' ? !ks.length : ks.includes(kommune)); };
     const iKategori = (p) => !kategori || (kategoriAf(p) !== null && (kategori === '__uden' ? !kategoriAf(p) : kategoriAf(p) === kategori));
