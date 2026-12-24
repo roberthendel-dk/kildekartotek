@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.6 – 24. december 2026
+
+- Tryk går ikke længere tabt, fx på Artikelbank i Mere-menuen. Før blev siden tegnet om, når filen var gemt, og ramte det et tryk, forsvandt det. Nu opdateres kun topbjælken, når der gemmes, og siden tegnes aldrig om, mens man trykker.
+
 ## 1.64.5 – 24. december 2026
 
 - Mobil: valget mellem Artikler, Artikelsamlinger og Begivenheder i Artikelbanken er en rullemenu, ligesom fanerne i Årshjulet. Det samme gælder valget mellem relationer og forbindelser i Netværk. På computeren er der stadig knapper.
