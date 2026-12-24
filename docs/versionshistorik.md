@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.60.1 – 24. december 2026
+
+- Årshjulet står nu også i menuen *Mere* på mobilen, lige under Overblik.
+
 ## 1.60.0 – 24. december 2026
 
 ### Nyt udseende i Årshjulet
