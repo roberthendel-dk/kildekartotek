@@ -336,7 +336,7 @@ svg.i.xl { width: 20px; height: 20px; }
 .app.ingen-fil { display: none; }
 .sidebar.mini { width: 64px; }
 .nav a { cursor: pointer; }
-.topbar .titel-m { display: none; font-weight: 650; font-size: 17px; }
+.topbar .titel-m { display: none; font-weight: 650; font-size: 17px; color: inherit; text-decoration: none; }
 .save-status { cursor: pointer; border: 0; background: transparent; font: inherit; }
 .save-status:hover { background: var(--surface-3); }
 .save-status .dot.blaa { background: var(--accent); }
@@ -1234,7 +1234,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.60.1';
+KK.VERSION = '1.60.2';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3312,7 +3312,7 @@ KK.ui = (() => {
     U.fyld($('#topbar'), 
       rute.id && innerWidth <= 760
         ? h('a', { href: `#/${rute.side}`, class: 'btn ghost sm', style: { paddingLeft: '2px' } }, ic('chevl'), TITLER[rute.side])
-        : h('div', { class: 'titel-m' }, TITLER[rute.side]),
+        : h('a', { class: 'titel-m', href: '#/overblik', title: 'Til Overblik', 'aria-label': `${TITLER[rute.side]} – gå til Overblik` }, TITLER[rute.side]),
       h('button', { class: 'search-trigger', type: 'button', 'aria-label': 'Søg (⌘K)', onclick: () => KK.soegUI.palet() }, ic('search'), h('span', { class: 'ph' }, 'Søg i kilder, cases, organisationer …'), h('span', { class: 'kbd' }, /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K')),
       h('span', { style: { flex: '1' } }),
       KK.demo.tilstede() && h('button', { class: 'demo-maerke', title: 'Kartoteket indeholder demodata', onclick: () => gaaTil('indstillinger') }, 'Demodata'),
