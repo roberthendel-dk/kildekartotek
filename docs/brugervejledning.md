@@ -174,6 +174,7 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 - **Gentagne begivenheder**: vælg under *Gentages* i *Ret begivenhed*, fx *Hvert år, samme ugedag* for festdage, *Hvert 4. år* for kommunalvalg eller *Uregelmæssigt* for folketingsvalg. Hver udgave har sin egen dato; ukendte datoer anslås og kan rettes med *Sæt dato*. Artikler hører til den udgave, der ligger tættest på deres dato.
 - **Fold ud**: klik på en begivenhed eller fødselsdag for at se artikler og knapper.
 - **Runde fødselsdage**: *Tilføj artikel* kobler skrevne artikler til kilden, også ved tidligere fødselsdage.
+- **Tilføj eksisterende**: knappen øverst i Årshjulet eller i en udfoldet begivenhed lægger artikler, der allerede er skrevet, på en begivenhed.
 - **Mange artikler på én begivenhed**: markér dem i Artikelbanken, og vælg *Læg på begivenhed …*.
 
 ## Statistik

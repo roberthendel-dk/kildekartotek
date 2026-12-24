@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.53.0 – 24. december 2026
+
+### Tilføj eksisterende artikler fra Årshjulet
+- Ved siden af *Planlæg artikel* er der nu **Tilføj eksisterende**. Du vælger artikler (som standard fra det viste år, eller alle år) og derefter begivenheden. Forhåndsvisningen viser, hvilke udgaver artiklerne havner under.
+- En udfoldet begivenhed har også **Tilføj eksisterende**. Den viser artiklerne omkring netop den udgave, en uge før og efter, og har *Markér alle viste / ingen*.
+
 ## 1.52.0 – 24. december 2026
 
 ### Gentagne begivenheder med egne datoer

@@ -1199,7 +1199,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.52.0';
+KK.VERSION = '1.53.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -10887,15 +10887,15 @@ KK.artikelUI = (() => {
     return r;
   }
   /** Vælg artikler til en samling: søgning og flueben. */
-  async function vaelgArtikler(samlingId) {
+  async function vaelgArtikler(samlingId, { udgaveFra = '' } = {}) {
     const har = new Set(A.samlingArtikler(samlingId).map((x) => x.artikel.id));
     const saml = store.hent('Artikelsamlinger', samlingId);
     const harPeriode = saml?.type === 'begivenhed' && saml.fra_dato;
-    const st = { tekst: '', valgt: new Set(), periode: 'nej' }; // alle artikler som standard – også ældre og nyere end begivenheden
+    const st = { tekst: '', valgt: new Set(), periode: udgaveFra && harPeriode ? 'ja' : 'nej' }; // alle artikler som standard – fra Årshjulet: omkring den valgte udgave
     // Begivenhedens periode med en uge før og efter, så forhånds- og efteromtale kommer med
     // Ved gentagne begivenheder vælges udgaven – som standard den seneste, der er begyndt (ellers den første kommende)
     const udgListe = harPeriode ? A.udgaver(saml).filter((u) => !u.anslaaet || u.fra <= U.dageFra(365)) : [];
-    const idag = U.datoISO(); let udg = [...udgListe].reverse().find((u) => u.fra <= idag) || udgListe[0];
+    const idag = U.datoISO(); let udg = (udgaveFra && udgListe.find((u) => u.fra === udgaveFra)) || [...udgListe].reverse().find((u) => u.fra <= idag) || udgListe[0];
     let perFra = ''; let perTil = '';
     const saetPeriode = () => { perFra = udg ? U.dageFra(-7, new Date(`${udg.fra}T12:00:00`)) : ''; perTil = udg ? U.dageFra(7, new Date(`${udg.til || udg.fra}T12:00:00`)) : ''; };
     saetPeriode();
@@ -11327,7 +11327,7 @@ KK.artikelUI = (() => {
   }
   const kv = (par) => h('dl', { class: 'kv', style: { padding: '0 14px 14px' } }, par.filter(([, v]) => v).flatMap(([t, v]) => [h('dt', null, t), h('dd', null, v)]));
 
-  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, foejArtikelTilSamling, emailListeTekst };
+  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, laegPaaBegivenhed, foejArtikelTilSamling, emailListeTekst };
 })();
 /* ── KK.telefonbog: kilderne i Kontakter på iPhone via en skrivebeskyttet CardDAV-server ──
    Webappen laver en telefonbog med navn, numre, mails, organisation og stilling, krypterer den
@@ -11626,6 +11626,30 @@ KK.aarshjulUI = (() => {
     ui().toast(`${navn} er koblet på ${n === 1 ? '1 artikel' : `${n} artikler`}`); ui().render(); return n;
   }
   const periodeTekstLokal = (f, t) => `${U.fmtDato(f)} – ${U.fmtDato(t)}`;
+  /** Vælg eksisterende artikler og læg dem på en begivenhed. Viser som standard artiklerne fra det valgte år. */
+  async function tilfoejEksisterende() {
+    const st = { tekst: '', kunAar: true, valgt: new Set() }; let viste = [];
+    const liste = h('div', { class: 'saml-vaelg' }); const taeller = h('span', { class: 'muted small' });
+    const tegn = () => {
+      viste = A.artikelOversigt({ tekst: st.tekst, kunUdgivne: true, ...(st.kunAar ? { fra: `${aar}-01-01`, til: `${aar}-12-31` } : {}) }).slice(0, 200);
+      liste.replaceChildren(...[...viste.map((a) => h('label', { class: 'check saml-valg' }, h('input', { type: 'checkbox', checked: st.valgt.has(a.id), onchange: (e) => { if (e.target.checked) st.valgt.add(a.id); else st.valgt.delete(a.id); taeller.textContent = `${st.valgt.size} valgt`; } }),
+        h('span', null, h('span', { class: 'saml-t' }, a.titel || a.url), h('span', { class: 'muted small' }, ` · ${[A.medieTekst(a), U.fmtDato(a.publiceringsdato), A.artikelSamlinger(a.id).filter((x) => x.type === 'begivenhed').map((x) => x.navn).join(', ')].filter(Boolean).join(' · ')}`)))),
+        !viste.length && h('div', { class: 'tom' }, st.kunAar ? `Ingen artikler fra ${aar}. Vælg Alle år, eller søg.` : 'Ingen artikler matcher.')].filter(Boolean));
+      taeller.textContent = `${st.valgt.size} valgt`;
+    };
+    const soeg = h('input', { class: 'input', type: 'search', placeholder: 'Søg i titel, medie, link og kilder', 'aria-label': 'Søg efter artikler', oninput: U.debounce((e) => { st.tekst = e.target.value; tegn(); }, 150) });
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis artikler fra' }, [[true, `Kun ${aar}`], [false, 'Alle år']].map(([v, t]) => h('button', { type: 'button', class: st.kunAar === v ? 'on' : '', 'aria-pressed': String(st.kunAar === v),
+      onclick: (e) => { st.kunAar = v; for (const x of e.currentTarget.parentNode.children) { const on = x === e.currentTarget; x.className = on ? 'on' : ''; x.setAttribute('aria-pressed', String(on)); } tegn(); } }, t)));
+    const alleKnap = h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { const alle = viste.length && viste.every((a) => st.valgt.has(a.id)); for (const a of viste) { if (alle) st.valgt.delete(a.id); else st.valgt.add(a.id); } tegn(); } }, 'Markér alle viste / ingen');
+    tegn();
+    const ok = await ui().dialog({ titel: 'Tilføj eksisterende artikler', indhold: h('div', null,
+      h('p', { class: 'small', style: { marginTop: 0 } }, 'Vælg de artikler, du vil lægge på en begivenhed. Bagefter vælger du begivenheden. Artikler om en rund fødselsdag tilføjer du ved fødselsdagen.'),
+      h('div', { class: 'filterfelt', style: { marginTop: 0 } }, ic('search'), soeg), h('div', { style: { margin: '8px 0' } }, seg),
+      h('div', { style: { margin: '6px 0 4px', display: 'flex', gap: '10px', alignItems: 'center' } }, taeller, alleKnap), liste),
+      knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Vælg begivenhed …', primaer: true, vaerdi: true }] });
+    if (!ok || !st.valgt.size) return 0;
+    return KK.artikelUI.laegPaaBegivenhed([...st.valgt]);
+  }
   /** Markér en planlagt artikel som udgivet. */
   async function udgivDialog(a) {
     const d = { publiceringsdato: a.planlagt_dato && a.planlagt_dato <= U.datoISO() ? a.planlagt_dato : U.datoISO(), url: a.url || '', medie: a.medie || '' };
@@ -11684,6 +11708,7 @@ KK.aarshjulUI = (() => {
         h('div', { class: 'knaprk aarshjul-knapper' },
           h('a', { class: 'btn ghost sm', href: href(s.id) }, ic('file'), 'Åbn begivenheden'),
           A.erGentaget(s) && h('button', { class: 'btn ghost sm', onclick: () => datoDialog(s, p) }, ic('calendar'), p.anslaaet ? 'Sæt dato' : 'Ret dato'),
+          h('button', { class: 'btn ghost sm', onclick: async () => { await KK.artikelUI.vaelgArtikler(s.id, { udgaveFra: p.dato }); ui().render(); } }, ic('file'), 'Tilføj eksisterende'),
           h('button', { class: 'btn ghost sm', onclick: () => planDialog(null, { begivenhed_id: s.id, planlagt_dato: p.dato }) }, ic('plus'), 'Planlæg artikel'),
           h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret begivenheden', onclick: () => KK.artikelUI.samlingDialog(s).then((x) => { if (x) ui().render(); }) }, ic('pencil')))]);
   }
@@ -11714,7 +11739,7 @@ KK.aarshjulUI = (() => {
     const nyBeg = async () => { const s = await KK.artikelUI.samlingDialog(null, 'begivenhed'); if (s) ui().render(); };
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Årshjul'), h('p', { class: 'lead' }, 'Begivenheder og artikler gennem året – både dem, der er udgivet, og dem, du planlægger.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn sm', onclick: () => tilfoejEksisterende() }, ic('file'), 'Tilføj eksisterende'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
       h('div', { class: 'aarshjul-nav' },
         h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
         h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
