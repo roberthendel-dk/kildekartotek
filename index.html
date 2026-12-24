@@ -202,6 +202,11 @@ svg.i.xl { width: 20px; height: 20px; }
 }
 .input:focus, .select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input::placeholder { color: var(--text-3); }
+/* iPhone zoomer ind på felter under 16px – og så bliver siden bredere end skærmen */
+@media (max-width: 900px), (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea, .input, .select { font-size: 16px !important; }
+  html, body { overflow-x: clip; }
+}
 .label { display: block; font-size: 12.5px; color: var(--text-2); font-weight: 540; margin-bottom: 5px; }
 .field { margin-bottom: 14px; }
 .row { display: flex; gap: 10px; }
@@ -1245,7 +1250,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.3';
+KK.VERSION = '1.62.4';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */

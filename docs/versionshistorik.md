@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.4 – 24. december 2026
+
+- iPhone: søgefelter og andre felter har nu 16 px skrift på mobil, så Safari ikke zoomer ind, når man trykker i dem (det fik siden til at virke bredere end skærmen).
+
 ## 1.62.3 – 24. december 2026
 
 - Årshjul: klik på det store årstal (ved pilene eller midt i hjulet) for at vise hele året.
