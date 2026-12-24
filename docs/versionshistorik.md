@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.60.0 – 24. december 2026
+
+### Nyt udseende i Årshjulet
+- **Selve hjulet** står til venstre (øverst på mobil): årets måneder i årstidsfarver med antal punkter, en prik eller bue for hver begivenhed, rund fødselsdag og planlagt artikel, og en rød streg for i dag. Farven viser typen (politisk møde, kultur, sport osv.), og forklaringen står under hjulet.
+- **Klik på en måned i hjulet** for at vælge den. **Klik på en prik** for at åbne punktet i listen.
+- Til højre: år, filtre, månedsknapper i årstidsfarver (som i Redaktionelt Årshjul) og listen. Datoer og månedsoverskrifter har årstidens farve.
+- Virker i både lyst og mørkt tema.
+
 ## 1.59.0 – 24. december 2026
 
 - **Type på begivenheder**: *Politisk møde*, *Valg*, *Kultur*, *Sport*, *Erhverv*, *Mærkedag* eller *Andet*. Typen foreslås ud fra navnet, fx *Byrådsmøde* → politisk møde og *Jazzfestival* → kultur, og kan altid ændres.
