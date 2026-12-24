@@ -1273,7 +1273,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.64.0';
+KK.VERSION = '1.64.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12144,7 +12144,7 @@ KK.aarshjulUI = (() => {
       MDR.map((navn, i) => h('button', { class: (maaned === i + 1 ? 'on' : '') + (prMdrAntal[i] ? '' : ' tom'), style: { '--season': saeson(i + 1) }, 'aria-pressed': String(maaned === i + 1), 'aria-label': `${navn}: ${prMdrAntal[i]}`, onclick: () => { periodeDage = 0; maaned = maaned === i + 1 ? 0 : i + 1; ui().render(); } },
         navn.slice(0, 3), prMdrAntal[i] ? h('span', { class: 'n' }, String(prMdrAntal[i])) : null)),
       h('button', { class: 'alle' + (maaned || periodeDage ? '' : ' on'), 'aria-pressed': String(!maaned && !periodeDage), onclick: () => { maaned = 0; periodeDage = 0; ui().render(); } }, 'Hele året'));
-    const periodeBjaelke = periodeDage && fane !== 'udendato' && fane !== 'tilbagevendende' && h('div', { class: 'aarshjul-periode', role: 'status' },
+    const periodeBjaelke = periodeDage > 0 && fane !== 'udendato' && fane !== 'tilbagevendende' && h('div', { class: 'aarshjul-periode', role: 'status' },
       ic('calendar'), h('span', null, 'Fra i dag og '),
       h('select', { class: 'input', 'aria-label': 'Antal dage frem', onchange: (e) => { periodeDage = senestePeriode = Number(e.target.value); ui().render(); } }, [14, 30, 60, 90].map((n) => h('option', { value: String(n), selected: periodeDage === n }, `${n} dage frem`))),
       h('span', { class: 'muted small' }, `til ${U.fmtDato(graense)} · ${periodePunkter.length} ${periodePunkter.length === 1 ? 'punkt' : 'punkter'}`),

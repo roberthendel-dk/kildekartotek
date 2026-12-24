@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.1 – 24. december 2026
+
+- Årshjul: et løst "0" over månedslisten er væk.
+
 ## 1.64.0 – 24. december 2026
 
 - Begivenheder kan **foregå flere steder**, fx 1. maj, Danmarks Befrielse eller kommunalvalg. Sæt kryds i *Foregår flere steder* i stedet for at skrive en kommune. Så er det artiklernes kommune (også ekstra kommuner), der bestemmer, hvor begivenheden hører til.
