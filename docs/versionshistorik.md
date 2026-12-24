@@ -2,6 +2,19 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.65.0 – 24. december 2026
+
+- Ny begivenhedstype: **Sæsonhistorie**, fx skolestart, sommerferie, badesæson, høst og julehandel. Den har sin egen farve i Årshjulet og kan vælges i typefilteret. Navne som "Skolestart" og "Julehandel" får typen automatisk.
+
+## 1.64.8 – 24. december 2026
+
+- Kodegennemgang: hele appen er tjekket automatisk for variabler, der bruges uden at findes (den slags fejl, der fik Begivenheder til at gå ned). Der var ingen flere.
+- Går en side alligevel ned, vises nu en besked med *Gå til Overblik* og *Genindlæs* i stedet for at appen hænger. Menuer og links virker stadig, og data røres ikke.
+
+## 1.64.7 – 24. december 2026
+
+- Rettet: Artikelbankens visning **Begivenheder** gik ned med en fejl, så snart der var begivenheder (fejl fra 1.64.0). Det fik også linket *‹ Begivenheder* på en begivenhed og Artikelbank i menuen til at holde op med at virke bagefter.
+
 ## 1.64.6 – 24. december 2026
 
 - Tryk går ikke længere tabt, fx på Artikelbank i Mere-menuen. Før blev siden tegnet om, når filen var gemt, og ramte det et tryk, forsvandt det. Nu opdateres kun topbjælken, når der gemmes, og siden tegnes aldrig om, mens man trykker.

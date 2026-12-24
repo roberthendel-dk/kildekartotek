@@ -56,12 +56,12 @@
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
   --winter: #5f8fbf; --spring: #5f9e45; --summer: #d9a21f; --autumn: #cc6a2e;
-  --t-politik: #7a4bb0; --t-valg: #4338ca; --t-kultur: #c73e1d; --t-sport: #2e7d5b; --t-erhverv: #0f766e; --t-maerkedag: #8a6a12; --t-andet: #64748b; --t-foedselsdag: #2f5fd0; --t-artikel: #101828;
+  --t-politik: #7a4bb0; --t-valg: #4338ca; --t-kultur: #c73e1d; --t-sport: #2e7d5b; --t-erhverv: #0f766e; --t-maerkedag: #8a6a12; --t-saeson: #4d7c0f; --t-andet: #64748b; --t-foedselsdag: #2f5fd0; --t-artikel: #101828;
 }
 
 :root[data-theme="moerk"] {
   --winter: #7fa9d6; --spring: #86c76b; --summer: #e9bd4c; --autumn: #e38a52;
-  --t-politik: #b99af0; --t-valg: #a5b4fc; --t-kultur: #ff7a57; --t-sport: #5fd0a0; --t-erhverv: #5eead4; --t-maerkedag: #d8b452; --t-andet: #94a3b8; --t-foedselsdag: #8eaaff; --t-artikel: #e8ebf0;
+  --t-politik: #b99af0; --t-valg: #a5b4fc; --t-kultur: #ff7a57; --t-sport: #5fd0a0; --t-erhverv: #5eead4; --t-maerkedag: #d8b452; --t-saeson: #a3e635; --t-andet: #94a3b8; --t-foedselsdag: #8eaaff; --t-artikel: #e8ebf0;
   --nav-bg: #0a1424;
   --nav-bg-2: #12203a;
   --nav-active: rgba(255, 255, 255, .07);
@@ -1275,7 +1275,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.64.6';
+KK.VERSION = '1.65.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1583,7 +1583,7 @@ KK.skema = (() => {
     'Importhistorik.status': ['gennemfoert', 'fortrudt', 'delvist_fortrudt'],
     'Ændringslog.handling': ['opret', 'ret', 'slet', 'gendan', 'slet_permanent', 'flet', 'import', 'fortryd_import', 'migrering', 'validering'],
     'Synonymer.type': ['synonym', 'forkortelse'],
-    'Artikler.artikelstatus': ['ide', 'planlagt'], 'Artikelsamlinger.gentagelse': ['aarlig', 'aarlig_ugedag', 'hvert_2', 'hvert_4', 'datoer'], 'Artikelsamlinger.kategori': ['politik', 'valg', 'kultur', 'sport', 'erhverv', 'maerkedag', 'andet'],
+    'Artikler.artikelstatus': ['ide', 'planlagt'], 'Artikelsamlinger.gentagelse': ['aarlig', 'aarlig_ugedag', 'hvert_2', 'hvert_4', 'datoer'], 'Artikelsamlinger.kategori': ['politik', 'valg', 'kultur', 'sport', 'erhverv', 'maerkedag', 'saeson', 'andet'],
   };
   function tilladte(arkNavn, kol) { return ENUM[`${arkNavn}.${kol}`] || ENUM[`*.${kol}`] || null; }
   // Datoer (ufuldstændige tilladt) og tidsstempler
@@ -3399,8 +3399,16 @@ KK.ui = (() => {
     const ind = $('#indhold');
     const AU = KK.arbejdeUI;
     const side = { aarshjul: () => KK.aarshjulUI.side(rute), overblik: AU.overblik, organisationer: () => AU.sideOrganisationer(rute), cases: () => AU.sideCases(rute), artikler: () => KK.artikelUI.side(rute), netvaerk: () => AU.sideNetvaerk(rute), opfoelgninger: AU.sideOpfoelgninger, indbakke: AU.sideIndbakke, historik: AU.sideHistorik, statistik: KK.fase6UI.sideStatistik, import: KK.udvekslingUI.sideImport, eksport: KK.udvekslingUI.sideEksport, dubletter: KK.udvekslingUI.sideDubletter, kilder: () => KK.kildeUI.side(rute), favoritter: () => KK.kildeUI.side(rute), samlinger: () => KK.soegUI.samlingerSide(rute), vedligeholdelse: sideVedligeholdelse, papirkurv: () => KK.papirkurvUI.side(), indstillinger: sideIndstillinger, mere: sideMere }[rute.side] || AU.overblik;
-    ind.replaceChildren(side());
-    document.title = `${TITLER[rute.side]} – Kildekartotek`;
+    // En fejl i én side må aldrig låse appen: vis en besked i stedet, så menuer og links stadig virker. Data røres ikke.
+    let indhold;
+    try { indhold = side(); } catch (fejl) {
+      console.error('Siden kunne ikke vises', fejl);
+      indhold = h('div', { class: 'side' }, h('div', { class: 'banner fejl', role: 'alert' }, ic('alert'),
+        h('div', null, h('strong', null, 'Siden kunne ikke vises'), h('div', { class: 'small' }, `Der skete en fejl i programmet (${String(fejl?.message || fejl).slice(0, 140)}). Dine data er ikke berørt. Prøv en anden side, eller genindlæs.`),
+          h('div', { style: { display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' } }, h('a', { class: 'btn sm', href: '#/overblik' }, 'Gå til Overblik'), h('button', { class: 'btn sm', onclick: () => location.reload() }, 'Genindlæs')))));
+    }
+    ind.replaceChildren(indhold);
+    document.title = `${TITLER[rute.side] || 'Kildekartotek'} – Kildekartotek`;
     document.querySelectorAll('[data-rul]').forEach((el) => { if (rul[el.dataset.rul] != null) el.scrollTop = rul[el.dataset.rul]; });
     if (fokusId) { const el = document.getElementById(fokusId); if (el) { el.focus(); if (sel && el.setSelectionRange) try { el.setSelectionRange(...sel); } catch { /* */ } } }
   }
@@ -6871,12 +6879,13 @@ KK.arbejde = (() => {
   const samlingstype = (t) => (SAMLINGSTYPER.find(([v]) => v === t) || SAMLINGSTYPER[0])[1];
   const levendeSamling = (s) => s && !s.slettet;
   function findSamling(navn) { const n = U.normaliser(navn); return n ? store.raekker('Artikelsamlinger').find((s) => U.normaliser(s.navn) === n) || null : null; }
-  const BEGIVENHEDSTYPER = [['politik', 'Politisk møde'], ['valg', 'Valg'], ['kultur', 'Kultur'], ['sport', 'Sport'], ['erhverv', 'Erhverv'], ['maerkedag', 'Mærkedag'], ['andet', 'Andet']];
+  const BEGIVENHEDSTYPER = [['politik', 'Politisk møde'], ['valg', 'Valg'], ['kultur', 'Kultur'], ['sport', 'Sport'], ['erhverv', 'Erhverv'], ['maerkedag', 'Mærkedag'], ['saeson', 'Sæsonhistorie'], ['andet', 'Andet']];
   const begivenhedstypeNavn = (k) => (BEGIVENHEDSTYPER.find(([v]) => v === k) || [, ''])[1];
   /** Foreslå type ud fra navnet: "Byrådsmøde" → politisk møde, "Kommunalvalg" → valg osv. Tom, hvis intet passer. */
   function gaetBegivenhedstype(navn) {
     const n = U.normaliser(navn); // æ → ae, ø → oe, å → aa
     if (/(^|[^d])valg(et)?\b|folkeafstemning/.test(n)) return 'valg'; // ikke \"udvalg\"
+    if (/skolestart|sommerferie|efteraarsferie|vinterferie|juleferie|badesaeson|badevand|hoest|julehandel|juletrae|julefrokost|snerydning|glatfoere|foerste (sne|frost)|pollen|flaatsaeson|krydsedag|blomstring|svampesaeson|turistsaeson|saesonstart|saesonafslutning|saeson/.test(n)) return 'saeson';
     if (/(^|\D)1\.? ?maj\b|arbejdernes kampdag|befrielse|(^|\D)[45]\.? ?maj\b|grundlovsdag|sankt ?hans|flagdag|hjemmevaernets dag|mors dag|fars dag|nytaar|juleaften|fastelavn|paaske/.test(n)) return 'maerkedag';
     if (/byraad|udvalg|kommunalbestyrelse|regionsraad|folketing|borgermoede|budget/.test(n)) return 'politik';
     if (/festival|koncert|fest\b|festdage|salon|teater|kunst|udstilling|marked|jazz|rock|metal|musik|kultur|open air|byfest|gadefest|optog/.test(n)) return 'kultur';
@@ -11098,11 +11107,11 @@ KK.artikelUI = (() => {
           h('option', { value: '', selected: !begKommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: begKommune === k }, k)), h('option', { value: '__uden', selected: begKommune === '__uden' }, 'Uden kommune'))),
       vis.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, vis.map(({ aar, poster }) => h('section', { class: 'saml-mdr', 'aria-label': aar || 'Uden år' },
         h('h3', { class: 'saml-mdr-t' }, aar || 'Uden år', h('span', { style: { fontWeight: 400 } }, ` · ${tal(poster.length, 'begivenhed', 'begivenheder')}`)),
-        poster.map(({ samling: s, antal, fra, til, udgave }) => { const iAar = !udgave && s.fra_dato && String(s.fra_dato).startsWith(aar);
+        poster.map(({ samling: s, antal, fra, til, udgave, artikler: pArt }) => { const iAar = !udgave && s.fra_dato && String(s.fra_dato).startsWith(aar);
           return h('div', { class: 'funk-raekke saml-r' }, h('a', { class: 'lrow', href: href('artikler', s.id), onclick: () => { samlingAar = aar; }, style: { color: 'inherit', textDecoration: 'none', flex: 1, minWidth: 0 } },
             h('div', { class: 'ic-rund' }, ic('calendar')),
             h('div', { class: 'who' }, h('div', { class: 'name' }, A.erGentaget(s) && aar && !String(s.navn).trim().endsWith(aar) ? `${s.navn} ${aar}` : s.navn, s.status === 'afsluttet' && h('span', { class: 'mini', style: { marginLeft: '8px', fontWeight: 500 } }, 'Afsluttet')),
-              h('div', { class: 'sub' }, [iAar ? periodeTekst(s.fra_dato, s.til_dato) : periodeTekst(fra, til), udgave?.anslaaet && 'anslået', s.kategori && A.begivenhedstypeNavn(s.kategori), s.sted, A.begivenhedStedTekst(s, p.artikler)].filter(Boolean).join(' · ') || '—')),
+              h('div', { class: 'sub' }, [iAar ? periodeTekst(s.fra_dato, s.til_dato) : periodeTekst(fra, til), udgave?.anslaaet && 'anslået', s.kategori && A.begivenhedstypeNavn(s.kategori), s.sted, A.begivenhedStedTekst(s, pArt)].filter(Boolean).join(' · ') || '—')),
             h('div', { class: 'meta muted small tnum' }, tal(antal, 'artikel', 'artikler'), aar && h('div', null, `i ${aar}`))),
             h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret begivenheden', onclick: () => samlingDialog(s).then((r) => { if (r) ui().render(); }) }, ic('pencil'))); }))))
         : h('div', { class: 'card tom' }, 'Ingen begivenheder endnu. Opret fx "Haslev Festdage", og læg artiklerne fra alle årene i den. De bliver sorteret efter år.'));
@@ -12022,7 +12031,7 @@ KK.aarshjulUI = (() => {
   const datoBoks = (iso) => h('div', { class: 'aarshjul-dato tnum', style: { '--season': saeson(Number(iso.slice(5, 7))) } }, h('b', null, Number(iso.slice(8, 10))), h('span', null, MDR[Number(iso.slice(5, 7)) - 1].slice(0, 3).toLowerCase()));
   const escS = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   /** Farve og spor for et punkt i hjulet. */
-  const TYPEFARVE = { politik: 'var(--t-politik)', valg: 'var(--t-valg)', kultur: 'var(--t-kultur)', sport: 'var(--t-sport)', erhverv: 'var(--t-erhverv)', maerkedag: 'var(--t-maerkedag)', andet: 'var(--t-andet)' };
+  const TYPEFARVE = { politik: 'var(--t-politik)', valg: 'var(--t-valg)', kultur: 'var(--t-kultur)', sport: 'var(--t-sport)', erhverv: 'var(--t-erhverv)', maerkedag: 'var(--t-maerkedag)', saeson: 'var(--t-saeson)', andet: 'var(--t-andet)' };
   const punktFarve = (p) => (p.type === 'foedselsdag' ? 'var(--t-foedselsdag)' : p.type === 'artikel' ? 'var(--t-artikel)' : TYPEFARVE[p.samling.kategori] || 'var(--t-andet)');
   const SPOR = { begivenhed: 0.31, foedselsdag: 0.25, artikel: 0.19 };
   const punktNoegle = (p) => (p.type === 'begivenhed' ? `b-${p.samling.id}-${p.dato}` : p.type === 'foedselsdag' ? `f-${p.kilde.id}-${p.dato}` : `a-${p.artikel.id}`);

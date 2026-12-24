@@ -2669,6 +2669,8 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Haslev Festdage', 'Byrådsmøde Faxe', 'Majfest']) ok(!A.gaetFlereSteder(n), `${n} foregår ét sted`);
     for (const n of ['1. maj', 'Danmarks Befrielse', 'Grundlovsdag', 'Sankt Hans']) eq(A.gaetBegivenhedstype(n), 'maerkedag', `${n} er en mærkedag`);
     eq(A.gaetBegivenhedstype('Kommunalvalg'), 'valg');
+    for (const n of ['Skolestart', 'Sommerferie', 'Badesæsonen åbner', 'Julehandel', 'Høst']) eq(A.gaetBegivenhedstype(n), 'saeson', `${n} er en sæsonhistorie`);
+    eq(A.begivenhedstypeNavn('saeson'), 'Sæsonhistorie');
     const s = A.gemSamling({ navn: 'Danmarks Befrielse', type: 'begivenhed', fra_dato: '2025-05-04', kommune: 'flere steder' });
     eq(s.kommune, A.FLERE_STEDER, 'Gemmes som Flere steder');
     ok(A.erFlereSteder(s));

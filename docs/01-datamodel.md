@@ -572,7 +572,7 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 
 ## Artikelsamlinger: kategori (skemaversion 27)
 
-- `kategori`: begivenhedens type: `politik`, `valg`, `kultur`, `sport`, `erhverv`, `maerkedag`, `andet` eller tom.
+- `kategori`: begivenhedens type: `politik`, `valg`, `kultur`, `sport`, `erhverv`, `maerkedag`, `saeson` (sæsonhistorie), `andet` eller tom.
 
 ### Artikelsamlinger.kommune – Flere steder
 
