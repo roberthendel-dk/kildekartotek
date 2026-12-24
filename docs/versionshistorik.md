@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.63.0 – 24. december 2026
+
+- Artikelsiden har en ny knap, **Føj til begivenhed**. Den lægger artiklen på en begivenhed, og ved en tilbagevendende begivenhed vælger man udgave.
+- Mobil: knappen **Download fil** i topbjælken viser kun ikonet, så den ikke stikker ud over skærmen.
+
 ## 1.62.9 – 24. december 2026
 
 - iPhone: søgevinduet følger tastaturet ligesom dialogerne. Resultatlisten kan rulles, også når tastaturet er lukket, og siden bagved ligger stille.
