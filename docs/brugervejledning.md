@@ -175,6 +175,7 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 - **Flere datoer**: *Tilføj dato* på begivenheden giver en ny udgave, også flere i samme år. Navnet behøver ikke årstal.
 - **Udgave for en artikel**: knappen *Udgave: 2027* ved artiklen vælger, hvilken udgave den hører til.
 - **Flyt mange artikler**: på begivenhedens side vælger du *Markér*, markerer artiklerne (eller en hel udgave) og vælger *Læg på udgave …*.
+- **Tilbagevendende begivenheder**: fanen af samme navn i Årshjulet samler serierne, så du kan rette dem og tilføje datoer.
 - **Kommune**: filtrér Årshjulet og begivenhederne på kommune.
 - **Fold ud**: klik på en begivenhed eller fødselsdag for at se artikler og knapper.
 - **Runde fødselsdage**: *Tilføj artikel* kobler skrevne artikler til kilden, også ved tidligere fødselsdage.

@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.57.0 – 24. december 2026
+
+- Ny fane i Årshjulet: **Tilbagevendende begivenheder**. Den viser hver serie én gang, uanset år, med gentagelse, sted, kommune, antal datoer og artikler og den næste og seneste udgave. Herfra kan du **rette den overordnede begivenhed**, tilføje en dato, sætte den næste dato, når den er anslået, og oprette en ny tilbagevendende begivenhed. Kommunefilteret virker også her.
+
 ## 1.56.0 – 24. december 2026
 
 - **Kommende begivenheder på Overblikket**: begivenheder, der begynder inden for 90 dage eller er i gang, med dato, sted, hvor længe der er til, og hvor mange artikler (og planlagte artikler) hver udgave har. Gentagne begivenheder står med årstal, og anslåede datoer er markeret. Klik for at åbne begivenheden; *Årshjul* åbner hele året.
