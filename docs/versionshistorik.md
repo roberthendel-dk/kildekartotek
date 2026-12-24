@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.66.0 – 25. december 2026
+
+- Årshjul: to nye knapper.
+  - **Print / PDF** udskriver det, du ser: år, måned eller *I dag*-periode, med de valgte filtre for fane, type og kommune. Man kan tage selve hjulet med farveforklaring, artiklerne under hvert punkt og idéer uden dato med. Vælg *Gem som PDF* i udskriftsvinduet.
+  - **Generer overblik** laver en tekst over det samme udsnit, måned for måned: dato, navn, type, sted og artikler, med fravalg. Den kan kopieres ind i en e-mail eller et dokument.
+
 ## 1.65.3 – 24. december 2026
 
 - Årshjul: runde fødselsdage, der er passeret uden en artikel om kilden (inden for 14 dage), skjules nu også som standard. Krydset hedder nu *Vis overståede begivenheder og fødselsdage uden artikler (n)*.

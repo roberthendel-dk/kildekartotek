@@ -839,6 +839,10 @@ h2.rod { color: var(--danger); }
   #printomraade .p-dato { white-space: nowrap; }
   #printomraade .p-beskr { margin: 2pt 0; white-space: pre-line; }
   #printomraade .p-url { overflow-wrap: anywhere; }
+  #printomraade .p-hjul { width: 62%; margin: 4pt auto 10pt; break-inside: avoid; --surface: #fff; --surface-2: #f2f4f7; --text: #101828; --text-2: #475467; --text-3: #667085; --border: #d0d5dd; --accent: #2f5fd0; --bg: #fff;
+    --winter: #5f8fbf; --spring: #5f9e45; --summer: #d9a21f; --autumn: #cc6a2e; --t-politik: #7a4bb0; --t-valg: #4338ca; --t-kultur: #c73e1d; --t-sport: #2e7d5b; --t-erhverv: #0f766e; --t-maerkedag: #8a6a12; --t-saeson: #4d7c0f; --t-andet: #64748b; --t-foedselsdag: #2f5fd0; --t-artikel: #101828; }
+  #printomraade .p-hjul svg { width: 100%; height: auto; }
+  #printomraade .p-art { margin: 1pt 0 0 10pt; font-size: 8.5pt; }
   @page { margin: 14mm; }
 }
 @media (max-width: 760px) {
@@ -1275,7 +1279,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.65.3';
+KK.VERSION = '1.66.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12044,6 +12048,71 @@ KK.aarshjulUI = (() => {
   const punktNoegle = (p) => (p.type === 'begivenhed' ? `b-${p.samling.id}-${p.dato}` : p.type === 'foedselsdag' ? `f-${p.kilde.id}-${p.dato}` : `a-${p.artikel.id}`);
   const punktTitel = (p) => (p.type === 'begivenhed' ? p.samling.navn : p.type === 'foedselsdag' ? `${p.kilde.visningsnavn || ''} fylder ${p.alder}` : p.artikel.titel || 'Planlagt artikel');
   let fokus = '';
+  /* ── Print / PDF og tekstoverblik over det, der vises ── */
+  let udsnit = null; // det seneste udsnit, siden har vist (punkter, titel, filtre)
+  const MDR_KORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const kortDato = (iso) => `${Number(iso.slice(8, 10))}. ${MDR_KORT[Number(iso.slice(5, 7)) - 1]}`;
+  const punktDato = (p) => (p.til && p.til !== p.dato ? (p.til.slice(0, 7) === p.dato.slice(0, 7) ? `${Number(p.dato.slice(8, 10))}.–${kortDato(p.til)}` : `${kortDato(p.dato)} – ${kortDato(p.til)}`) : kortDato(p.dato));
+  const punktType = (p) => (p.type === 'begivenhed' ? (p.samling.kategori ? A.begivenhedstypeNavn(p.samling.kategori) : 'Begivenhed') : p.type === 'foedselsdag' ? 'Rund fødselsdag' : A.erUdgivet(p.artikel) ? 'Artikel' : 'Planlagt artikel');
+  const punktSted = (p) => (p.type === 'begivenhed' ? [p.samling.sted, A.begivenhedStedTekst(p.samling, p.artikler)].filter(Boolean).join(', ') : p.type === 'artikel' ? [p.artikel.sted, p.artikel.kommune].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(', ') : '');
+  const punktArtikler = (p) => (p.type === 'begivenhed' ? p.artikler || [] : p.type === 'foedselsdag' ? A.foedselsdagArtikler(p.kilde.id, p.dato) : []);
+  const artTekst = (a) => `${a.titel || 'Uden titel'}${A.erUdgivet(a) ? (A.artikelDato(a) ? ` (${U.fmtDato(A.artikelDato(a))})` : '') : ` (${a.artikelstatus === 'ide' ? 'idé' : 'planlagt'}${a.planlagt_dato ? ` ${U.fmtDato(a.planlagt_dato)}` : ''})`}`;
+  const grupperMdr = (punkter) => { const m = new Map(); for (const p of punkter) { const k = p.dato.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(p); } return [...m].sort((a, b) => a[0].localeCompare(b[0])); };
+  const mdrOverskrift = (ym, flereAar) => `${MDR[Number(ym.slice(5, 7)) - 1]}${flereAar ? ` ${ym.slice(0, 4)}` : ''}`;
+  function overblikTekst(u, o) {
+    const linjer = [u.titel.toUpperCase(), u.filtre ? u.filtre : null, ''].filter((x) => x !== null);
+    const grupper = grupperMdr(u.punkter); const flereAar = new Set(u.punkter.map((p) => p.dato.slice(0, 4))).size > 1;
+    for (const [ym, ps] of grupper) {
+      linjer.push(mdrOverskrift(ym, flereAar).toUpperCase());
+      for (const p of ps) {
+        const arts = punktArtikler(p);
+        const ekstra = [o.type === 'ja' && punktType(p), o.sted === 'ja' && punktSted(p)].filter(Boolean).join(', ');
+        linjer.push(`${punktDato(p)}: ${punktTitel(p)}${ekstra ? ` (${ekstra})` : ''}${o.artikler === 'ja' && p.type !== 'artikel' && !arts.length ? ' – ingen artikler' : ''}`);
+        if (o.artikler === 'ja') for (const a of arts) linjer.push(`   – ${artTekst(a)}`);
+      }
+      linjer.push('');
+    }
+    if (u.udenDato?.length && o.udenDato === 'ja') { linjer.push('UDEN DATO'); for (const a of u.udenDato) linjer.push(`– ${a.titel || 'Uden titel'}`); linjer.push(''); }
+    return linjer.join('\n').trim();
+  }
+  async function genererOverblik() {
+    const u = udsnit; if (!u || (!u.punkter.length && !u.udenDato?.length)) { ui().toast('Der er intet at lave overblik over i den nuværende visning.'); return; }
+    const o = { artikler: 'ja', type: 'ja', sted: 'ja', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
+    const felt = h('textarea', { class: 'input', rows: 14, readOnly: true, 'aria-label': 'Overblik', style: { fontFamily: 'inherit', fontSize: '13.5px', lineHeight: '1.45' } });
+    const opdater = () => { felt.value = overblikTekst(u, o); }; opdater(); const ef = { efter: opdater };
+    const v = await ui().dialog({ titel: 'Overblik', bred: true, indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${u.titel}${u.filtre ? ` · ${u.filtre}` : ''} · ${tal(u.punkter.length, 'punkt', 'punkter')}. Overblikket følger det, du har valgt i Årshjulet (år, måned, periode, fane, type og kommune).`),
+      h('div', { class: 'knaprk', style: { gap: '4px 14px', margin: '0 0 10px' } }, kui().afkryds(o, 'artikler', 'Artikler under hvert punkt', ef), kui().afkryds(o, 'type', 'Type', ef), kui().afkryds(o, 'sted', 'Sted', ef), u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato', ef)),
+      felt, h('p', { class: 'hint', style: { marginTop: '6px' } }, 'Kopiér teksten, og sæt den ind i en e-mail, et dokument eller en besked.')),
+      knapper: [{ tekst: 'Luk', vaerdi: null, ghost: true }, { tekst: 'Kopiér overblik', primaer: true, vaerdi: true }] });
+    if (v) ui().kopier(felt.value, 'Overblikket er kopieret');
+  }
+  async function printAarshjul() {
+    const u = udsnit; if (!u || (!u.punkter.length && !u.udenDato?.length)) { ui().toast('Der er intet at printe i den nuværende visning.'); return; }
+    const o = { hjul: u.medHjul ? 'ja' : 'nej', artikler: 'ja', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
+    const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold: h('div', null,
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${u.titel}${u.filtre ? ` · ${u.filtre}` : ''} – ${tal(u.punkter.length, 'punkt', 'punkter')} kommer med, ordnet efter måned. Vælg Gem som PDF i udskriftsvinduet for at få en PDF.`),
+      u.medHjul && kui().afkryds(o, 'hjul', 'Selve årshjulet'), kui().afkryds(o, 'artikler', 'Artikler under hvert punkt'), u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato')),
+      knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Print', primaer: true, vaerdi: true }] });
+    if (!v) return;
+    document.getElementById('printomraade')?.remove();
+    const svg = o.hjul === 'ja' ? document.querySelector('.aarshjul-hjulkort svg') : null;
+    const hjulBoks = svg ? h('div', { class: 'p-hjul' }) : null; if (hjulBoks) { const kopi = svg.cloneNode(true); kopi.removeAttribute('width'); kopi.removeAttribute('height'); hjulBoks.append(kopi); const fk = svg.closest('.aarshjul-hjulkort')?.querySelector(':scope > :not(svg)'); if (fk) hjulBoks.append(fk.cloneNode(true)); }
+    const flereAar = new Set(u.punkter.map((p) => p.dato.slice(0, 4))).size > 1;
+    const raekke = (p) => { const arts = punktArtikler(p);
+      return h('tr', null, h('td', { class: 'p-dato' }, punktDato(p)), h('td', null, h('strong', null, punktTitel(p)), o.artikler === 'ja' && arts.map((a) => h('div', { class: 'p-art' }, `– ${artTekst(a)}`))),
+        h('td', { class: 'p-sm' }, punktType(p)), h('td', { class: 'p-sm' }, punktSted(p)), h('td', { class: 'p-sm' }, p.type === 'artikel' ? '' : arts.length ? String(arts.length) : '–')); };
+    const omr = h('div', { id: 'printomraade' }, h('h1', null, u.titel),
+      h('p', { class: 'p-meta' }, [u.filtre, `Kildekartotek · ${U.fmtTidspunkt(U.nu())}`, tal(u.punkter.length, 'punkt', 'punkter')].filter(Boolean).join(' · ')),
+      hjulBoks,
+      u.punkter.length > 0 && h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '13%' } }, 'Dato'), h('th', null, 'Begivenhed / artikel'), h('th', { style: { width: '14%' } }, 'Type'), h('th', { style: { width: '18%' } }, 'Sted'), h('th', { style: { width: '8%' } }, 'Artikler'))),
+        grupperMdr(u.punkter).map(([ym, ps]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: 5 }, `${mdrOverskrift(ym, flereAar)} · ${tal(ps.length, 'punkt', 'punkter')}`)), ps.map(raekke)))),
+      o.udenDato === 'ja' && u.udenDato?.length > 0 && h('div', null, h('h2', { style: { fontSize: '11pt', margin: '12pt 0 4pt' } }, 'Idéer uden dato'), u.udenDato.map((a) => h('div', { class: 'p-art', style: { marginLeft: 0 } }, `– ${a.titel || 'Uden titel'}`))));
+    document.body.append(omr);
+    const ryd = () => { omr.remove(); removeEventListener('afterprint', ryd); };
+    addEventListener('afterprint', ryd);
+    setTimeout(() => window.print(), 50);
+  }
   /** Selve hjulet som SVG: måneder i årstidsfarver, et punkt pr. begivenhed, fødselsdag og planlagt artikel. */
   function hjul(punkter, prMdrAntal, periode = null) {
     const S = 600, c = S / 2; const y = aar; const dagnr = (iso) => Math.floor(Date.parse(`${iso}T12:00:00Z`) / 86400000);
@@ -12201,6 +12270,12 @@ KK.aarshjulUI = (() => {
     const prMdr = [...new Set(vis.map((p) => p.dato.slice(0, 7)))].sort().map((ym) => { const y = Number(ym.slice(0, 4)), i = Number(ym.slice(5, 7)) - 1; return { navn: MDR[i] + (y !== aar ? ` ${y}` : ''), i, punkter: vis.filter((p) => p.dato.slice(0, 7) === ym) }; });
     const nyBeg = async () => { const s = await KK.artikelUI.samlingDialog(null, 'begivenhed'); if (s) ui().render(); };
     const medHjul = fane !== 'udendato' && fane !== 'tilbagevendende';
+    {
+      const faneNavn = FANER.find(([id]) => id === fane)?.[1];
+      const titel = periodeDage ? `Årshjul: i dag og ${periodeDage} dage frem` : maaned ? `Årshjul ${MDR[maaned - 1].toLowerCase()} ${aar}` : `Årshjul ${aar}`;
+      const filtre = [fane !== 'alt' && faneNavn, kategori && (kategori === '__uden' ? 'Uden type' : A.begivenhedstypeNavn(kategori)), kommune && (kommune === '__uden' ? 'Uden kommune' : kommune), !maaned && !periodeDage && iAar && kunKommende && 'fra denne måned'].filter(Boolean).join(' · ');
+      udsnit = { titel, filtre, medHjul, punkter: fane === 'tilbagevendende' ? [] : fane === 'udendato' ? [] : vis, udenDato: (fane === 'alt' && !maaned && !periodeDage) || fane === 'udendato' ? data.udenDato : [] };
+    }
     if (fokus) setTimeout(() => { const el = document.querySelector(`[data-noegle="${CSS.escape(fokus)}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } fokus = ''; }, 60);
     const liste = [
       fane === 'begivenheder' && h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis begivenheder', style: { marginBottom: '12px' } }, [['', 'Alle'], ['gentaget', 'Gentagne'], ['engang', 'Kun én gang']].map(([v, t]) => h('button', { class: begFilter === v ? 'on' : '', 'aria-pressed': String(begFilter === v), onclick: () => { begFilter = v; ui().render(); } }, t))),
@@ -12218,7 +12293,7 @@ KK.aarshjulUI = (() => {
           h('button', { class: 'icon-btn', 'aria-label': `Ret ${a.titel}`, title: 'Ret planlægning', onclick: () => planDialog(a) }, ic('pencil'))))))];
     return h('div', { class: 'side aarshjul-side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Årshjul'), h('p', { class: 'lead' }, 'Begivenheder og artikler gennem året – både dem, der er udgivet, og dem, du planlægger.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn sm', onclick: () => tilfoejEksisterende() }, ic('file'), 'Tilføj eksisterende'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: () => printAarshjul() }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => genererOverblik() }, ic('list'), 'Generer overblik'), h('button', { class: 'btn sm', onclick: nyBeg }, ic('calendar'), 'Ny begivenhed'), h('button', { class: 'btn sm', onclick: () => tilfoejEksisterende() }, ic('file'), 'Tilføj eksisterende'), h('button', { class: 'btn primary sm', onclick: () => planDialog() }, ic('plus'), 'Planlæg artikel'))),
       h('select', { class: 'input aarshjul-fane-sel', 'aria-label': 'Vis i årshjulet', onchange: (e) => { fane = e.target.value; ui().render(); } }, FANER.map(([id, navn]) => h('option', { value: id, selected: id === fane }, `${navn} (${antal[id] || 0})`))),
       h('div', { class: 'tabs aarshjul-faner', role: 'tablist', 'aria-label': 'Vis i årshjulet' }, FANER.map(([id, navn]) => h('a', { href: '#', role: 'tab', 'aria-selected': String(id === fane), class: id === fane ? 'on' : '', onclick: (e) => { e.preventDefault(); fane = id; ui().render(); } }, navn, h('span', { class: 'n' }, String(antal[id] || 0))))),
       medHjul ? h('div', { class: 'aarshjul-grid' },
