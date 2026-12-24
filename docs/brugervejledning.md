@@ -170,6 +170,7 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 - **Planlæg artikel**: skriv en arbejdstitel og vælg *Idé* eller *Planlagt*, en dato og evt. en begivenhed. Kilder kobler du på fra artiklens side, som ved udgivne artikler.
 - **Markér som udgivet** (fluebenet eller knappen på artiklens side): angiv dato og link. Artiklen står derefter i Artikelbanken og tæller med i statistikken. Indtil da tæller den ikke med.
+- **Faner** under året: *Alt*, *Begivenheder*, *Planlagte artikler*, *Runde fødselsdage* (kilder med fuld fødselsdato) og *Idéer uden dato*.
 - **Gentagne begivenheder**: vælg *Gentages: Hvert år* under *Ret begivenhed*, fx for festivaler. Begivenheden står så i årshjulet hvert år.
 
 ## Statistik

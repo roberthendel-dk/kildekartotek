@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.51.0 – 24. december 2026
+
+### Faner i Årshjulet
+- Under året er der nu faner: **Alt**, **Begivenheder**, **Planlagte artikler**, **Runde fødselsdage** og **Idéer uden dato**. Hver fane viser, hvor mange punkter den har i året.
+- **Runde fødselsdage** står nu i årshjulet på dagen: kilder med fuld fødselsdato, der fylder 18, 25, 30, 40, 50, 60, 65, 70, 75, 80, 85, 90, 95 eller 100 år. Engangskilder, arkiverede kilder og funktioner tæller ikke med, ligesom på Overblikket. *Planlæg artikel* ved en fødselsdag opretter en idé med navn og dato udfyldt.
+
 ## 1.50.0 – 23. december 2026
 
 ### Årshjul

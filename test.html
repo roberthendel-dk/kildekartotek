@@ -2545,6 +2545,19 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!/artikelstatus|planlagt_dato|gentagelse/.test(JSON.stringify(rap)), 'Ingen bemærkninger om de nye kolonner');
   });
 
+  test('Årshjul: runde fødselsdage i et bestemt år', () => {
+    demoKartotek();
+    const k = store.raekker('Kilder').find((x) => x.engangskilde !== 'ja' && x.kildeart !== 'funktion' && x.status !== 'arkiveret');
+    store.aendr('Kilder', k.id, { foedselsdato: '1977-02-29'.replace('02-29', '03-14'), foedselsaar: '1977' });
+    const i27 = KK.kilder.rundeFoedselsdageIAar(2027).find((x) => x.kilde.id === k.id);
+    eq([i27?.dato, i27?.alder], ['2027-03-14', 50], '50 år i 2027');
+    ok(!KK.kilder.rundeFoedselsdageIAar(2026).some((x) => x.kilde.id === k.id), '49 er ikke rund');
+    store.aendr('Kilder', k.id, { foedselsdato: '1976-02-29', foedselsaar: '1976' });
+    eq(KK.kilder.rundeFoedselsdageIAar(2026).find((x) => x.kilde.id === k.id)?.dato, '2026-02-28', 'Skuddagsbørn fejres 28. februar');
+    store.aendr('Kilder', k.id, { engangskilde: 'ja' });
+    ok(!KK.kilder.rundeFoedselsdageIAar(2026).some((x) => x.kilde.id === k.id), 'Engangskilder tæller ikke');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();
