@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.65.2 – 24. december 2026
+
+- Årshjul: begivenheder, der er overstået og ikke har nogen artikler, er skjult som standard, både i hjulet, i listen og i kommunefilteret. Sæt kryds i *Vis overståede begivenheder uden artikler (n)* for at se dem. Begivenheder med en planlagt artikel vises stadig.
+
 ## 1.65.1 – 24. december 2026
 
 - Masseredigering af artikler (*Ret felter …*): ny linje, **Fjern medie**. Den viser de medier, der står på de markerede artikler, med antal, og fjerner det valgte medie fra dem alle. Andre medier bevares, så det er nemt at rette en forkert tagging.

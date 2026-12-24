@@ -1275,7 +1275,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.65.1';
+KK.VERSION = '1.65.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11913,6 +11913,7 @@ KK.aarshjulUI = (() => {
   let begFilter = '';
   let kommune = '';
   let maaned = 0; // 0 = hele året, ellers 1–12
+  let visTommeFortid = false; // overståede begivenheder uden artikler
   let periodeDage = 0; let senestePeriode = 60; // "I dag": punkter fra i dag og et antal dage frem
   let kategori = '';
   const kategoriAf = (p) => (p.type === 'begivenhed' ? p.samling.kategori || '' : null); // kun begivenheder har type
@@ -12155,7 +12156,12 @@ KK.aarshjulUI = (() => {
     const data = A.aarshjul(aar);
     const fdage = KK.kilder.rundeFoedselsdageIAar(aar).map((x) => ({ type: 'foedselsdag', dato: x.dato, kilde: x.kilde, alder: x.alder }));
     const idag = U.datoISO(); const iAar = aar === Number(idag.slice(0, 4));
-    const alleUfilt = [...data.punkter, ...fdage].sort((a, b) => a.dato.localeCompare(b.dato));
+    // Begivenheder, der er overstået uden en eneste artikel, skjules som standard
+    const tomFortid = (p) => p.type === 'begivenhed' && !(p.artikler || []).length && (p.til || p.dato) < idag;
+    const alleMedTomme = [...data.punkter, ...fdage].sort((a, b) => a.dato.localeCompare(b.dato));
+    const antalTomme = alleMedTomme.filter(tomFortid).length;
+    const alleUfilt = visTommeFortid ? alleMedTomme : alleMedTomme.filter((p) => !tomFortid(p));
+    const tommeValg = (antalTomme > 0 || visTommeFortid) && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: visTommeFortid, onchange: (e) => { visTommeFortid = e.target.checked; ui().render(); } }), `Vis overståede begivenheder uden artikler (${antalTomme})`);
     const kTal = new Map(); for (const p of alleUfilt) for (const k of new Set([kommuneAf(p)].flat().filter(Boolean))) kTal.set(k, (kTal.get(k) || 0) + 1);
     for (const a of data.udenDato) if (a.kommune) kTal.set(a.kommune, (kTal.get(a.kommune) || 0) + 1);
     const kommuner = [...kTal.keys()].sort((a, b) => a.localeCompare(b, 'da'));
@@ -12228,6 +12234,7 @@ KK.aarshjulUI = (() => {
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, `${k} (${kTal.get(k) || 0})`)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
         iAar && !maaned && !periodeDage && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
+        tommeValg,
       ),
           ...liste))
         : h('div', null,
@@ -12241,6 +12248,7 @@ KK.aarshjulUI = (() => {
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, `${k} (${kTal.get(k) || 0})`)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
         iAar && !maaned && !periodeDage && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
+        tommeValg,
       ),
           ...liste));
   }
