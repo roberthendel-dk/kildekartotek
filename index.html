@@ -1275,7 +1275,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.65.0';
+KK.VERSION = '1.65.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -7380,18 +7380,20 @@ KK.arbejde = (() => {
   }
   /** Lægger en artikel i papirkurven sammen med dens links til cases. Kildernes anvendelser bevares. */
   /** Sætter samme værdi i de valgte felter på flere artikler. Felter: sted, kommune, land, stofomraade_id, medie. Returnerer antal ændrede artikler. */
-  const MASSE_ARTIKELFELTER = ['sted', 'kommune', 'land', 'stofomraade_id', 'medie', 'tone', 'historietype'];
+  const MASSE_ARTIKELFELTER = ['sted', 'kommune', 'land', 'stofomraade_id', 'medie', 'fjern_medie', 'tone', 'historietype'];
   function masseRetArtikler(ider, felter) {
     const ret = {};
     for (const [f, v] of Object.entries(felter || {})) if (MASSE_ARTIKELFELTER.includes(f)) ret[f] = String(v ?? '').trim();
     krav(Object.keys(ret).length, 'Vælg mindst ét felt.');
     if ('stofomraade_id' in ret && ret.stofomraade_id) krav(store.hent('Stofområder', ret.stofomraade_id), 'Stofområdet findes ikke længere.');
+    const fjern = 'fjern_medie' in ret ? U.normaliser(ret.fjern_medie) : null; delete ret.fjern_medie;
+    if (fjern !== null) krav(fjern, 'Vælg det medie, der skal fjernes.');
     Object.assign(ret, toneData(ret), geoData(ret));
     let n = 0;
     store.batch(() => {
       for (const id of new Set(ider)) {
         const a = store.hent('Artikler', id); if (!a || a.slettet) continue;
-        const ny = { ...ret }; if (ret.historietype) ny.historietype = historietypeListe(`${a.historietype || ''};${ret.historietype}`).join(';'); if (ret.medie) ny.medie = samletMedie(a.medie, ret.medie); // medie tilføjes // masseredigering tilføjer historietypen
+        const ny = { ...ret }; if (ret.historietype) ny.historietype = historietypeListe(`${a.historietype || ''};${ret.historietype}`).join(';'); if (ret.medie) ny.medie = samletMedie(a.medie, ret.medie); if (fjern) ny.medie = medieListe(ny.medie ?? a.medie).filter((m) => U.normaliser(m) !== fjern).join('; '); // medie tilføjes // masseredigering tilføjer historietypen
         const aendr = Object.fromEntries(Object.entries(ny).filter(([f, v]) => String(a[f] || '') !== v));
         if (Object.keys(aendr).length) { store.aendr('Artikler', id, aendr); n++; }
       }
@@ -10999,7 +11001,10 @@ KK.artikelUI = (() => {
     const gv = A.geoValgmuligheder();
     const steder = [...new Set([...gv.kommuner, ...gv.lande].flatMap((o) => o.steder.map((s) => s.navn)).concat(gv.steder.map((s) => s.navn)))].sort((a, b) => a.localeCompare(b, 'da'));
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
-    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', historietype: A.historietyper()[0][0] };
+    // Medier på de markerede artikler – til "Fjern medie"
+    const medieTal = new Map(); for (const id of ider) { const a = store.hent('Artikler', id); if (a && !a.slettet) for (const m of A.medieListe(a)) medieTal.set(m, (medieTal.get(m) || 0) + 1); }
+    const medierPaa = [...medieTal].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'da'));
+    const o = { sted: '', kommune: '', land: '', stofomraade_id: '', medie: '', fjern_medie: medierPaa[0]?.[0] || '', historietype: A.historietyper()[0][0] };
     const FELTER = [
       ['sted', 'Sted', () => h('span', null, kui().inp(o, 'sted', { list: 'dl-am-sted', label: 'Sted', placeholder: 'Fx Fensmark' }), h('datalist', { id: 'dl-am-sted' }, steder.map((x) => h('option', { value: x }))))],
       ['kommune', 'Kommune', () => h('span', null, kui().inp(o, 'kommune', { list: 'dl-am-kom', label: 'Kommune', placeholder: 'Fx Næstved' }), h('datalist', { id: 'dl-am-kom' }, KK.skema.KOMMUNER.map((x) => h('option', { value: x }))))],
@@ -11007,6 +11012,7 @@ KK.artikelUI = (() => {
       ['stofomraade_id', 'Stofområde', () => kui().sel(o, 'stofomraade_id', [['', 'Intet stofområde'], ...stof.map((s) => [s.id, s.navn])], { label: 'Stofområde' })],
       ['historietype', 'Tilføj historietype', () => kui().sel(o, 'historietype', A.historietyper(), { label: 'Tilføj historietype' })],
       ['medie', 'Tilføj medie', () => h('span', null, kui().inp(o, 'medie', { list: 'dl-am-medie', label: 'Tilføj medie' }), h('datalist', { id: 'dl-am-medie' }, A.brugteMedier().map((x) => h('option', { value: x }))))],
+      ...(medierPaa.length ? [['fjern_medie', 'Fjern medie', () => kui().sel(o, 'fjern_medie', medierPaa.map(([m, k]) => [m, `${m} (${k} ${k === 1 ? 'artikel' : 'artikler'})`]), { label: 'Fjern medie' })]] : []),
     ];
     const til = new Set(); const fejl = h('div', { role: 'alert' });
     const v = await ui().dialog({ titel: `Ret ${tal(n, 'artikel', 'artikler')}`, indhold: h('div', null, fejl,

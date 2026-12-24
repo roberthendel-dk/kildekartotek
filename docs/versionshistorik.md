@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.65.1 – 24. december 2026
+
+- Masseredigering af artikler (*Ret felter …*): ny linje, **Fjern medie**. Den viser de medier, der står på de markerede artikler, med antal, og fjerner det valgte medie fra dem alle. Andre medier bevares, så det er nemt at rette en forkert tagging.
+
 ## 1.65.0 – 24. december 2026
 
 - Ny begivenhedstype: **Sæsonhistorie**, fx skolestart, sommerferie, badesæson, høst og julehandel. Den har sin egen farve i Årshjulet og kan vælges i typefilteret. Navne som "Skolestart" og "Julehandel" får typen automatisk.
