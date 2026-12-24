@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.2 – 24. december 2026
+
+- Årshjul og Begivenheder: kommunefilteret viser alle kommuner, du arbejder med (fra begivenheder, artikler og kilder), og ikke kun dem med noget i det valgte år. I Årshjulet står antallet for året i parentes, fx Vordingborg (0).
+
 ## 1.64.1 – 24. december 2026
 
 - Årshjul: et løst "0" over månedslisten er væk.
