@@ -171,7 +171,10 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 - **Planlæg artikel**: skriv en arbejdstitel og vælg *Idé* eller *Planlagt*, en dato og evt. en begivenhed. Kilder kobler du på fra artiklens side, som ved udgivne artikler.
 - **Markér som udgivet** (fluebenet eller knappen på artiklens side): angiv dato og link. Artiklen står derefter i Artikelbanken og tæller med i statistikken. Indtil da tæller den ikke med.
 - **Faner** under året: *Alt*, *Begivenheder*, *Planlagte artikler*, *Runde fødselsdage* (kilder med fuld fødselsdato) og *Idéer uden dato*.
-- **Gentagne begivenheder**: vælg *Gentages: Hvert år* under *Ret begivenhed*, fx for festivaler. Begivenheden står så i årshjulet hvert år.
+- **Gentagne begivenheder**: vælg under *Gentages* i *Ret begivenhed*, fx *Hvert år, samme ugedag* for festdage, *Hvert 4. år* for kommunalvalg eller *Uregelmæssigt* for folketingsvalg. Hver udgave har sin egen dato; ukendte datoer anslås og kan rettes med *Sæt dato*. Artikler hører til den udgave, der ligger tættest på deres dato.
+- **Fold ud**: klik på en begivenhed eller fødselsdag for at se artikler og knapper.
+- **Runde fødselsdage**: *Tilføj artikel* kobler skrevne artikler til kilden, også ved tidligere fødselsdage.
+- **Mange artikler på én begivenhed**: markér dem i Artikelbanken, og vælg *Læg på begivenhed …*.
 
 ## Statistik
 **Statistik** viser, hvor mange kilder du har, hvor mange du har brugt, og hvor bredt: fordeling på roller, typer, geografi, stofområder og organisationer – for hele kartoteket eller kun de anvendte. Kontaktede, interviewede og publicerede kilder vises hver for sig. Nederst: de hyppigst anvendte, de sjældent anvendte og dem, du ikke har kontaktet i over et år.

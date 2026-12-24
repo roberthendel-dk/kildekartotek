@@ -558,3 +558,9 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 - `Artikler.planlagt_dato`: den planlagte dato (ÅÅÅÅ-MM-DD) eller tom. Bevares efter udgivelse.
 - `Artikelsamlinger.gentagelse`: tom = én gang, `aarlig` = hvert år på samme dato fra `fra_dato`. Kræver `fra_dato`. En årlig begivenheds artikler hører til den udgave, der svarer til artiklens år (udgivelsesdato eller planlagt dato).
 - Ved udgivelse sættes `publiceringsdato`, og kildeanvendelser med status `publiceret` på artiklen får samme `dato` og `publiceringsdato`.
+
+## Artikelsamlinger: udgaver (skemaversion 25)
+
+- `gentagelse`: tom, `aarlig` (samme dato), `aarlig_ugedag`, `hvert_2`, `hvert_4` (samme ugedag) eller `datoer` (uregelmæssigt).
+- `udgaver`: kendte datoer for de andre udgaver end `fra_dato`/`til_dato`, adskilt af `; `, hver `ÅÅÅÅ-MM-DD` eller `ÅÅÅÅ-MM-DD/ÅÅÅÅ-MM-DD`. År uden kendt udgave anslås ud fra den seneste kendte (ikke ved `datoer`); anslåede udgaver gemmes ikke.
+- En artikel hører til den udgave, der ligger nærmest dens dato (udgivelsesdato eller planlagt dato). Uden dato: den næste kommende udgave.

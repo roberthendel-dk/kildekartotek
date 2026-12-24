@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 23, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 24, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2507,13 +2507,13 @@ document.getElementById('app').addEventListener('load', async () => {
     const s = A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2024-07-26', til_dato: '2024-07-28', sted: 'Haslev', gentagelse: 'aarlig' });
     eq(s.gentagelse, 'aarlig');
     eq(A.forekomst(s, 2023), null, 'Ikke før første gang');
-    eq(A.forekomst(s, 2027), { fra: '2027-07-26', til: '2027-07-28' });
+    const f27 = A.forekomst(s, 2027); eq([f27.fra, f27.til, f27.anslaaet], ['2027-07-26', '2027-07-28', true], 'Anslået med samme dato');
     const engang = A.gemSamling({ navn: 'Kommunalvalg 2025', type: 'begivenhed', fra_dato: '2025-11-18' });
     eq(A.forekomst(engang, 2025), { fra: '2025-11-18', til: '2025-11-18' }); eq(A.forekomst(engang, 2026), null);
     const skud = A.gemSamling({ navn: 'Skuddag', type: 'begivenhed', fra_dato: '2024-02-29', gentagelse: 'aarlig' });
     eq(A.forekomst(skud, 2025).fra, '2025-02-28', '29. februar bliver til 28. i ikke-skudår');
     const nytaar = A.gemSamling({ navn: 'Nytårsløb', type: 'begivenhed', fra_dato: '2024-12-31', til_dato: '2025-01-01', gentagelse: 'aarlig' });
-    eq(A.forekomst(nytaar, 2026), { fra: '2026-12-31', til: '2027-01-01' }, 'Hen over nytår');
+    const n26 = A.forekomst(nytaar, 2026); eq([n26.fra, n26.til], ['2026-12-31', '2027-01-01'], 'Hen over nytår');
     // Artikler: udgivne fra 2025, planlagt i 2027, og en idé uden dato
     const art = store.raekker('Artikler')[0]; store.aendr('Artikler', art.id, { publiceringsdato: '2025-07-27' }); A.foejTilSamling(s.id, [art.id]);
     const plan = A.gemPlanlagtArtikel({ titel: 'Festdagene 2027', planlagt_dato: '2027-07-20', begivenhed_id: s.id });
@@ -2543,6 +2543,51 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(s2.gentagelse, 'aarlig');
     const rap = validering.kontroller(d); ok(!rap.blokerer, 'Ingen blokerende fejl');
     ok(!/artikelstatus|planlagt_dato|gentagelse/.test(JSON.stringify(rap)), 'Ingen bemærkninger om de nye kolonner');
+  });
+
+  test('Årshjul: udgaver med egne datoer, samme ugedag og nærmeste udgave (valg, festdage)', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    // Festdage: sidste weekend i juli – samme ugedag. 2025: fre 25.–søn 27. juli
+    const fd = A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2025-07-25', til_dato: '2025-07-27', gentagelse: 'aarlig_ugedag' });
+    const f26 = A.forekomst(fd, 2026); eq([f26.fra, f26.til, f26.anslaaet], ['2026-07-24', '2026-07-26', true], 'Fredag til søndag i 2026, anslået');
+    eq(new Date(`${f26.fra}T12:00:00Z`).getUTCDay(), 5, 'Stadig en fredag');
+    // Den rigtige dato for 2026 sættes – så er den ikke anslået, og 2027 anslås ud fra 2026
+    A.saetUdgave(fd.id, 2026, '2026-07-31', '2026-08-02');
+    const k26 = A.forekomst(store.hent('Artikelsamlinger', fd.id), 2026); eq([k26.fra, k26.til, !!k26.anslaaet], ['2026-07-31', '2026-08-02', false], 'Kendt dato');
+    eq(A.forekomst(store.hent('Artikelsamlinger', fd.id), 2027).fra, '2027-07-30', '2027 anslås ud fra 2026 (fredag)');
+    let fejl = ''; try { A.saetUdgave(fd.id, 2026, '2027-01-01'); } catch (e) { fejl = e.message; } ok(/2026/.test(fejl), 'Datoen skal ligge i året');
+    // Kommunalvalg: hvert 4. år, samme ugedag (tirsdag). 16.11.2021 → 18.11.2025
+    const kv = A.gemSamling({ navn: 'Kommunalvalg', type: 'begivenhed', fra_dato: '2021-11-16', gentagelse: 'hvert_4' });
+    eq(A.forekomst(kv, 2025).fra, '2025-11-18', 'Tirsdag 18. november 2025'); eq(A.forekomst(kv, 2024), null, 'Intet valg i mellemårene');
+    // Folketingsvalg: uregelmæssigt, kun egne datoer
+    const fv = A.gemSamling({ navn: 'Folketingsvalg', type: 'begivenhed', fra_dato: '2019-06-05', gentagelse: 'datoer', udgaver: '01.11.2022\n2019-06-05' });
+    eq(store.hent('Artikelsamlinger', fv.id).udgaver, '2022-11-01', 'Datoer renses, og fra-datoen gentages ikke');
+    eq(A.udgaver(store.hent('Artikelsamlinger', fv.id)).map((u) => u.fra), ['2019-06-05', '2022-11-01'], 'Ingen anslåede valg');
+    fejl = ''; try { A.gemSamling({ navn: 'Fejl', type: 'begivenhed', fra_dato: '2019-06-05', gentagelse: 'datoer', udgaver: 'i morgen tidlig' }); } catch (e) { fejl = e.message; } ok(/kan ikke læses/.test(fejl), 'Ulæselig dato afvises');
+    // Nærmeste udgave: efteromtale i januar hører til valget i november, forhåndsomtale til det næste
+    const fvs = store.hent('Artikelsamlinger', fv.id);
+    eq(A.udgaveFor(fvs, '2022-12-10').fra, '2022-11-01'); eq(A.udgaveFor(fvs, '2019-01-15').fra, '2019-06-05'); eq(A.udgaveFor(fvs, '2021-09-01').fra, '2022-11-01');
+    // I årshjulet: artikler fordeles på udgaverne
+    const [a1, a2] = store.raekker('Artikler');
+    store.aendr('Artikler', a1.id, { publiceringsdato: '2022-11-03' }); store.aendr('Artikler', a2.id, { publiceringsdato: '2019-06-06' });
+    A.foejTilSamling(fv.id, [a1.id, a2.id]);
+    eq(A.aarshjul(2022).punkter.find((p) => p.samling?.id === fv.id).artikler.map((a) => a.id), [a1.id]);
+    eq(A.aarshjul(2019).punkter.find((p) => p.samling?.id === fv.id).artikler.map((a) => a.id), [a2.id]);
+    ok(!A.aarshjul(2023).punkter.some((p) => p.samling?.id === fv.id), 'Intet folketingsvalg i 2023');
+  });
+
+  test('Årshjul: artikler om en rund fødselsdag', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const k = store.raekker('Kilder').find((x) => x.engangskilde !== 'ja' && x.kildeart !== 'funktion' && x.status !== 'arkiveret' && !store.raekker('Kildeanvendelse').some((r) => r.kilde_id === x.id));
+    store.aendr('Kilder', k.id, { foedselsdato: '1966-08-02', foedselsaar: '1966' });
+    const [a1, a2] = store.raekker('Artikler');
+    store.aendr('Artikler', a1.id, { publiceringsdato: '2026-08-01' }); store.aendr('Artikler', a2.id, { publiceringsdato: '2026-03-01' });
+    A.linkArtikelTilKilde(k.id, { artikel_id: a1.id }); A.linkArtikelTilKilde(k.id, { artikel_id: a2.id });
+    eq(A.foedselsdagArtikler(k.id, '2026-08-02').map((a) => a.id), [a1.id], 'Kun artiklen omkring dagen');
+    const plan = A.gemPlanlagtArtikel({ titel: 'Fylder 70', planlagt_dato: '2036-08-02', artikelstatus: 'ide' }); A.linkArtikelTilKilde(k.id, { artikel_id: plan.id });
+    eq(A.foedselsdagArtikler(k.id, '2036-08-02').map((a) => a.id), [plan.id], 'Planlagt artikel om en kommende fødselsdag');
   });
 
   test('Årshjul: runde fødselsdage i et bestemt år', () => {

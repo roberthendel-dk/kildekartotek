@@ -2,6 +2,24 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.52.0 – 24. december 2026
+
+### Gentagne begivenheder med egne datoer
+- En gentagen begivenhed har nu **sin egen dato for hver udgave**, fx Haslev Festdage i sidste weekend af juli, som ikke falder på samme dato hvert år. Under *Gentages* kan du vælge *Hvert år, samme dato* (fx 5. maj), *Hvert år, samme ugedag* (fx festivaler), *Hvert 2. år* eller *Hvert 4. år, samme ugedag* (fx kommunalvalg) eller *Uregelmæssigt, kun egne datoer* (fx folketingsvalg).
+- Udgaver, du ikke har skrevet en dato for, **anslås** ud fra den seneste kendte udgave og står med *Anslået dato*. Ret dem med *Sæt dato* i Årshjulet, eller skriv datoerne i *Ret begivenhed*.
+- **Artikler fordeles på den udgave, der ligger tættest på deres dato.** Efteromtale i januar hører til valget i november, og forhåndsomtale til det kommende.
+- Begivenhedens side grupperer artiklerne pr. udgave med dato og har knapper til **hvert år**, så nøgletal, kilder og statistik kan ses for ét år ad gangen. Siden viser også den næste udgave og har knappen *Planlæg artikel*.
+- Fanen *Begivenheder* i Årshjulet kan vise *Alle*, *Gentagne* eller *Kun én gang*.
+
+### Mange artikler på én begivenhed
+- Markerer du artikler i Artikelbanken, har bjælken knappen **Læg på begivenhed …** med søgning efter begivenheder. Den viser, hvordan artiklerne fordeles på udgaverne, før du gemmer, og kan oprette en ny begivenhed.
+- *Tilføj artikler* på en begivenhed kan vise artiklerne omkring en bestemt udgave og har *Markér alle viste / ingen*.
+
+### Overskueligt årshjul og runde fødselsdage
+- Begivenheder og fødselsdage står nu på **én linje med dato, navn og antal artikler**. Klik for at folde ud og se artikler og knapper.
+- Under en rund fødselsdag vises artikler, hvor kilden medvirker inden for to uger af dagen. **Tilføj artikel** kobler allerede skrevne artikler til kilden, også ved tidligere fødselsdage. En planlagt artikel om en kommende fødselsdag får kilden koblet på.
+- Skemaversion 25: kolonnen `udgaver` i *Artikelsamlinger*. Filen opgraderes automatisk med backup først.
+
 ## 1.51.0 – 24. december 2026
 
 ### Faner i Årshjulet
