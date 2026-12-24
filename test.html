@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 25, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 26, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2650,6 +2650,16 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(l.some((x) => x.samling.id === igang.id && x.dage === 0), 'En igangværende tæller med');
     ok(!l.some((x) => x.samling.id === gl.id), 'Overståede er ikke med');
     ok(!A.kommendeBegivenheder(10, '2026-12-24').some((x) => x.samling.id === fd.id), 'Uden for perioden er ikke med');
+  });
+
+  test('Begivenheder: type foreslås ud fra navnet og gemmes', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    for (const [n, k] of [['Byrådsmøde Faxe', 'politik'], ['Teknik- og Miljøudvalget', 'politik'], ['Kommunalvalg', 'valg'], ['Haslev Festdage', 'kultur'], ['Gisselfeld Kultursaloner', 'kultur'], ['Næstved Metalfest', 'kultur'], ['Arena Open Air', 'kultur'], ['Fladså-løbet', 'sport'], ['Grundlovsdag', 'maerkedag'], ['Grøn', '']]) eq(A.gaetBegivenhedstype(n), k, n);
+    const s = A.gemSamling({ navn: 'Byrådsmøde Næstved', type: 'begivenhed', fra_dato: '2026-12-21', kategori: 'politik' });
+    eq(s.kategori, 'politik');
+    eq(A.gemSamling({ navn: 'X', type: 'begivenhed', kategori: 'noget' }).kategori || '', '', 'Ukendt type gemmes ikke');
+    eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
   test('Årshjul: runde fødselsdage i et bestemt år', () => {

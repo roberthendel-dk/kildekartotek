@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.59.0 – 24. december 2026
+
+- **Type på begivenheder**: *Politisk møde*, *Valg*, *Kultur*, *Sport*, *Erhverv*, *Mærkedag* eller *Andet*. Typen foreslås ud fra navnet, fx *Byrådsmøde* → politisk møde og *Jazzfestival* → kultur, og kan altid ændres.
+- Årshjulet, fanen *Tilbagevendende begivenheder* og listen over begivenheder kan filtreres på type. Typen står ved begivenheden.
+- Valg af år i listen over begivenheder og på begivenhedens side er nu en rullemenu som *Alle kommuner*.
+- Skemaversion 27: kolonnen `kategori` i *Artikelsamlinger*. Filen opgraderes automatisk med backup først.
+
 ## 1.58.1 – 24. december 2026
 
 - Hedder en begivenhed fx *Byrådsmøde Faxe*, udfyldes kommunen automatisk, hvis den er tom. Begivenheder, der holdes i flere kommuner, oprettes som én begivenhed pr. kommune (fx *Byrådsmøde Faxe* og *Byrådsmøde Næstved*), så kommunefilteret kan adskille dem.

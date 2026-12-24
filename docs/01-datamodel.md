@@ -569,3 +569,7 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 
 - `Samlingsartikler.udgave`: fra-datoen for den udgave af en gentagen begivenhed, artiklen er lagt på, eller tom (= udgaven tættest på artiklens dato). Kan pege på en anslået udgave. Rettes en udgaves dato, rettes valget med; fjernes udgaven, tømmes valget.
 - `Artikelsamlinger.kommune`: begivenhedens kommune (navn som i kommunelisten).
+
+## Artikelsamlinger: kategori (skemaversion 27)
+
+- `kategori`: begivenhedens type: `politik`, `valg`, `kultur`, `sport`, `erhverv`, `maerkedag`, `andet` eller tom.
