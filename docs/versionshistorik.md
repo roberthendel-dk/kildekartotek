@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.0 – 24. december 2026
+
+- Årshjul: **I dag** viser nu begivenheder og artikler fra i dag og 14, 30, 60 eller 90 dage frem (standard 60). Perioden kan gå hen over nytår, og den er markeret med en blå bue i hjulet. Et klik på en måned, *Hele året* eller et andet år går tilbage til den normale visning.
+
 ## 1.61.2 – 24. december 2026
 
 - På mobilen er Årshjulets faner (Alt, Begivenheder, Tilbagevendende begivenheder …) en rullemenu, så alle kan ses.

@@ -942,6 +942,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-forkl span { display: inline-flex; align-items: center; gap: 6px; }
 .aarshjul-forkl i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .aarshjul-mdr-t { border-left: 4px solid var(--season); }
+.aarshjul-periode { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.aarshjul-periode .input { width: auto; padding-top: 4px; padding-bottom: 4px; }
+.aarshjul-periode .muted { font-weight: 400; }
 .aarshjul-p.fokus { animation: aarshjul-fokus 1.6s ease-out; }
 @keyframes aarshjul-fokus { from { background: var(--accent-soft); } to { background: transparent; } }
 .aarshjul-mdr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0 0 14px; }
@@ -1238,7 +1241,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.61.2';
+KK.VERSION = '1.62.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -11791,6 +11794,7 @@ KK.aarshjulUI = (() => {
   let begFilter = '';
   let kommune = '';
   let maaned = 0; // 0 = hele året, ellers 1–12
+  let periodeDage = 0; let senestePeriode = 60; // "I dag": punkter fra i dag og et antal dage frem
   let kategori = '';
   const kategoriAf = (p) => (p.type === 'begivenhed' ? p.samling.kategori || '' : null); // kun begivenheder har type
   const kommuneAf = (p) => (p.type === 'begivenhed' ? p.samling.kommune : p.type === 'artikel' ? p.artikel.kommune : p.type === 'foedselsdag' ? p.kilde.kommune : p.kommune) || '';
@@ -11921,7 +11925,7 @@ KK.aarshjulUI = (() => {
   const punktTitel = (p) => (p.type === 'begivenhed' ? p.samling.navn : p.type === 'foedselsdag' ? `${p.kilde.visningsnavn || ''} fylder ${p.alder}` : p.artikel.titel || 'Planlagt artikel');
   let fokus = '';
   /** Selve hjulet som SVG: måneder i årstidsfarver, et punkt pr. begivenhed, fødselsdag og planlagt artikel. */
-  function hjul(punkter, prMdrAntal) {
+  function hjul(punkter, prMdrAntal, periode = null) {
     const S = 600, c = S / 2; const y = aar; const dagnr = (iso) => Math.floor(Date.parse(`${iso}T12:00:00Z`) / 86400000);
     const d0 = dagnr(`${y}-01-01`), N = dagnr(`${y + 1}-01-01`) - d0;
     const ang = (f) => -Math.PI / 2 + f * 2 * Math.PI; const P = (r, a) => [(c + r * S * Math.cos(a)).toFixed(1), (c + r * S * Math.sin(a)).toFixed(1)];
@@ -11944,6 +11948,10 @@ KK.aarshjulUI = (() => {
         const f1 = Math.max(0, dagnr(p.dato) - d0) + 0.15, f2 = Math.min(N, dagnr(p.til) - d0 + 1) - 0.15; const a1 = ang(f1 / N), a2 = ang(f2 / N); const [x1, y1] = P(r, a1), [x2, y2] = P(r, a2);
         x += `<path class="hjul-p" data-k="${k}" data-m="${mnd}" d="M${x1},${y1}A${r * S},${r * S} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${x2},${y2}" style="fill:none;stroke:${col};stroke-width:${pr * 2};stroke-linecap:round"><title>${tip}</title></path>`;
       } else { const [px, py] = P(r, ang((dagnr(p.dato) - d0 + 0.5) / N)); x += `<circle class="hjul-p" data-k="${k}" data-m="${mnd}" cx="${px}" cy="${py}" r="${pr}" style="fill:${col};stroke:var(--surface);stroke-width:1.5"><title>${tip}</title></circle>`; }
+    }
+    if (periode && periode.fra.slice(0, 4) <= String(y) && periode.til.slice(0, 4) >= String(y)) {
+      const f1 = Math.max(0, dagnr(periode.fra) - d0), f2 = Math.min(N, dagnr(periode.til) - d0 + 1); const a1 = ang(f1 / N), a2 = ang(f2 / N); const [x1, y1] = P(0.49, a1), [x2, y2] = P(0.49, a2);
+      if (f2 > f1) x += `<path d="M${x1},${y1}A${0.49 * S},${0.49 * S} 0 ${a2 - a1 > Math.PI ? 1 : 0} 1 ${x2},${y2}" style="fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;opacity:.85" pointer-events="none"><title>Perioden fra i dag</title></path>`;
     }
     const idag = U.datoISO();
     if (Number(idag.slice(0, 4)) === y) { const a = ang((dagnr(idag) - d0 + 0.5) / N); const [x1, y1] = P(0.1, a), [x2, y2] = P(0.485, a); x += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--danger)" stroke-width="2.5" stroke-linecap="round" pointer-events="none"/><circle cx="${x2}" cy="${y2}" r="7" fill="var(--danger)" pointer-events="none"><title>I dag</title></circle>`; }
@@ -12044,25 +12052,39 @@ KK.aarshjulUI = (() => {
     antal.tilbagevendende = antalSerier;
     const iFaneAlle = alle.filter(iFane);
     const prMdrAntal = MDR.map((_, i) => iFaneAlle.filter((p) => Number(p.dato.slice(5, 7)) === i + 1).length);
-    const vis = fane === 'udendato' || fane === 'tilbagevendende' ? [] : maaned ? iFaneAlle.filter((p) => Number(p.dato.slice(5, 7)) === maaned) : iFaneAlle.filter((p) => !(kunKommende && iAar) || (p.til || p.dato) >= idag.slice(0, 7) + '-01');
+    const graense = periodeDage ? U.dageFra(periodeDage) : '';
+    const periodePunkter = periodeDage ? (() => {
+      const nae = Number(idag.slice(0, 4)) + 1; const d2 = A.aarshjul(nae);
+      const f2 = KK.kilder.rundeFoedselsdageIAar(nae).map((x) => ({ type: 'foedselsdag', dato: x.dato, kilde: x.kilde, alder: x.alder }));
+      const ekstra = [...d2.punkter, ...f2].filter((p) => iKommune(kommuneAf(p)) && iKategori(p) && iFane(p));
+      return [...iFaneAlle, ...ekstra].filter((p) => (p.til || p.dato) >= idag && p.dato <= graense).sort((a, b) => a.dato.localeCompare(b.dato));
+    })() : [];
+    const vis = fane === 'udendato' || fane === 'tilbagevendende' ? [] : periodeDage ? periodePunkter : maaned ? iFaneAlle.filter((p) => Number(p.dato.slice(5, 7)) === maaned) : iFaneAlle.filter((p) => !(kunKommende && iAar) || (p.til || p.dato) >= idag.slice(0, 7) + '-01');
     const mdrVaelger = fane !== 'udendato' && fane !== 'tilbagevendende' && h('div', { class: 'aarshjul-mdr', role: 'group', 'aria-label': 'Vælg måned' },
-      MDR.map((navn, i) => h('button', { class: (maaned === i + 1 ? 'on' : '') + (prMdrAntal[i] ? '' : ' tom'), style: { '--season': saeson(i + 1) }, 'aria-pressed': String(maaned === i + 1), 'aria-label': `${navn}: ${prMdrAntal[i]}`, onclick: () => { maaned = maaned === i + 1 ? 0 : i + 1; ui().render(); } },
+      MDR.map((navn, i) => h('button', { class: (maaned === i + 1 ? 'on' : '') + (prMdrAntal[i] ? '' : ' tom'), style: { '--season': saeson(i + 1) }, 'aria-pressed': String(maaned === i + 1), 'aria-label': `${navn}: ${prMdrAntal[i]}`, onclick: () => { periodeDage = 0; maaned = maaned === i + 1 ? 0 : i + 1; ui().render(); } },
         navn.slice(0, 3), prMdrAntal[i] ? h('span', { class: 'n' }, String(prMdrAntal[i])) : null)),
-      h('button', { class: 'alle' + (maaned ? '' : ' on'), 'aria-pressed': String(!maaned), onclick: () => { maaned = 0; ui().render(); } }, 'Hele året'));
-    const prMdr = MDR.map((navn, i) => ({ navn, i, punkter: vis.filter((p) => Number(p.dato.slice(5, 7)) === i + 1) })).filter((m) => m.punkter.length);
+      h('button', { class: 'alle' + (maaned || periodeDage ? '' : ' on'), 'aria-pressed': String(!maaned && !periodeDage), onclick: () => { maaned = 0; periodeDage = 0; ui().render(); } }, 'Hele året'));
+    const periodeBjaelke = periodeDage && fane !== 'udendato' && fane !== 'tilbagevendende' && h('div', { class: 'aarshjul-periode', role: 'status' },
+      ic('calendar'), h('span', null, 'Fra i dag og '),
+      h('select', { class: 'input', 'aria-label': 'Antal dage frem', onchange: (e) => { periodeDage = senestePeriode = Number(e.target.value); ui().render(); } }, [14, 30, 60, 90].map((n) => h('option', { value: String(n), selected: periodeDage === n }, `${n} dage frem`))),
+      h('span', { class: 'muted small' }, `til ${U.fmtDato(graense)} · ${periodePunkter.length} ${periodePunkter.length === 1 ? 'punkt' : 'punkter'}`),
+      h('button', { class: 'btn ghost sm', style: { marginLeft: 'auto' }, onclick: () => { periodeDage = 0; ui().render(); } }, 'Vis hele året'));
+    // Grupper pr. måned og år (en periode kan gå hen over nytår)
+    const prMdr = [...new Set(vis.map((p) => p.dato.slice(0, 7)))].sort().map((ym) => { const y = Number(ym.slice(0, 4)), i = Number(ym.slice(5, 7)) - 1; return { navn: MDR[i] + (y !== aar ? ` ${y}` : ''), i, punkter: vis.filter((p) => p.dato.slice(0, 7) === ym) }; });
     const nyBeg = async () => { const s = await KK.artikelUI.samlingDialog(null, 'begivenhed'); if (s) ui().render(); };
     const medHjul = fane !== 'udendato' && fane !== 'tilbagevendende';
     if (fokus) setTimeout(() => { const el = document.querySelector(`[data-noegle="${CSS.escape(fokus)}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } fokus = ''; }, 60);
     const liste = [
       fane === 'begivenheder' && h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis begivenheder', style: { marginBottom: '12px' } }, [['', 'Alle'], ['gentaget', 'Gentagne'], ['engang', 'Kun én gang']].map(([v, t]) => h('button', { class: begFilter === v ? 'on' : '', 'aria-pressed': String(begFilter === v), onclick: () => { begFilter = v; ui().render(); } }, t))),
       mdrVaelger,
+      periodeBjaelke,
       fane === 'tilbagevendende' && serieListe((k) => iKommune(k), iKatS),
       fane !== 'udendato' && fane !== 'tilbagevendende' && (prMdr.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, prMdr.map((m) => h('section', { class: 'saml-mdr', 'aria-label': `${m.navn} ${aar}` },
         h('h3', { class: 'saml-mdr-t aarshjul-mdr-t', style: { '--season': saeson(m.i + 1) } }, m.navn, h('span', { style: { fontWeight: 400 } }, ` · ${m.punkter.length}`)), m.punkter.map((p) => (p.type === 'foedselsdag' ? foedselsdagKort(p) : punktKort(p))))))
-        : h('div', { class: 'card tom' }, maaned ? `Intet i ${MDR[maaned - 1].toLowerCase()} ${aar}.` : alle.filter(iFane).length ? 'Intet resten af året. Slå "Vis også tidligere måneder" til for at se resten.'
+        : h('div', { class: 'card tom' }, periodeDage ? `Intet de næste ${periodeDage} dage.` : maaned ? `Intet i ${MDR[maaned - 1].toLowerCase()} ${aar}.` : alle.filter(iFane).length ? 'Intet resten af året. Slå "Vis også tidligere måneder" til for at se resten.'
           : fane === 'foedselsdage' ? `Ingen runde fødselsdage i ${aar}. Kun kilder med fuld fødselsdato tæller med.` : fane === 'begivenheder' ? `Ingen begivenheder i ${aar} endnu.` : fane === 'artikler' ? `Ingen planlagte artikler i ${aar} endnu.` : `Intet i ${aar} endnu. Opret en begivenhed, eller planlæg en artikel.`)),
       fane === 'udendato' && !data.udenDato.length && h('div', { class: 'card tom' }, 'Ingen idéer uden dato. Planlæg en artikel uden dato, så står den her.'),
-      (fane === 'alt' && !maaned || fane === 'udendato') && data.udenDato.length > 0 && h('div', { class: 'card', style: { marginTop: '14px' } }, h('section', { class: 'saml-mdr', 'aria-label': 'Ideer og artikler uden dato' },
+      (fane === 'alt' && !maaned && !periodeDage || fane === 'udendato') && data.udenDato.length > 0 && h('div', { class: 'card', style: { marginTop: '14px' } }, h('section', { class: 'saml-mdr', 'aria-label': 'Ideer og artikler uden dato' },
         h('h3', { class: 'saml-mdr-t' }, 'Uden dato', h('span', { style: { fontWeight: 400 } }, ` · ${data.udenDato.length}`)),
         data.udenDato.map((a) => h('div', { class: 'funk-raekke saml-r aarshjul-p' }, h('div', { class: 'who' }, artikelLinje(a), a.noter && h('div', { class: 'sub' }, a.noter)),
           h('button', { class: 'icon-btn', 'aria-label': `Ret ${a.titel}`, title: 'Ret planlægning', onclick: () => planDialog(a) }, ic('pencil'))))))];
@@ -12072,31 +12094,31 @@ KK.aarshjulUI = (() => {
       h('select', { class: 'input aarshjul-fane-sel', 'aria-label': 'Vis i årshjulet', onchange: (e) => { fane = e.target.value; ui().render(); } }, FANER.map(([id, navn]) => h('option', { value: id, selected: id === fane }, `${navn} (${antal[id] || 0})`))),
       h('div', { class: 'tabs aarshjul-faner', role: 'tablist', 'aria-label': 'Vis i årshjulet' }, FANER.map(([id, navn]) => h('a', { href: '#', role: 'tab', 'aria-selected': String(id === fane), class: id === fane ? 'on' : '', onclick: (e) => { e.preventDefault(); fane = id; ui().render(); } }, navn, h('span', { class: 'n' }, String(antal[id] || 0))))),
       medHjul ? h('div', { class: 'aarshjul-grid' },
-        h('div', { class: 'aarshjul-hjulkol' }, h('div', { class: 'card aarshjul-hjulkort' }, hjul(iFaneAlle, prMdrAntal), hjulForklaring(iFaneAlle))),
+        h('div', { class: 'aarshjul-hjulkol' }, h('div', { class: 'card aarshjul-hjulkort' }, hjul(iFaneAlle, prMdrAntal, periodeDage ? { fra: idag, til: graense } : null), hjulForklaring(iFaneAlle))),
         h('div', { class: 'aarshjul-listekol' },
       h('div', { class: 'aarshjul-nav' },
-        h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
+        h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; periodeDage = 0; ui().render(); } }, ic('chevl')),
         h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
-        h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; ui().render(); } }, ic('chevr')),
-        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(iAar && maaned === Number(idag.slice(5, 7))), title: 'Gå til denne måned', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = Number(idag.slice(5, 7)); ui().render(); } }, 'I dag'),
+        h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; periodeDage = 0; ui().render(); } }, ic('chevr')),
+        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, k)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
-        iAar && !maaned && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
+        iAar && !maaned && !periodeDage && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
       ),
           ...liste))
         : h('div', null,
       h('div', { class: 'aarshjul-nav' },
-        h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; ui().render(); } }, ic('chevl')),
+        h('button', { class: 'icon-btn', 'aria-label': 'Forrige år', onclick: () => { aar--; periodeDage = 0; ui().render(); } }, ic('chevl')),
         h('h2', { class: 'tnum', 'aria-live': 'polite' }, String(aar)),
-        h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; ui().render(); } }, ic('chevr')),
-        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(iAar && maaned === Number(idag.slice(5, 7))), title: 'Gå til denne måned', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = Number(idag.slice(5, 7)); ui().render(); } }, 'I dag'),
+        h('button', { class: 'icon-btn', 'aria-label': 'Næste år', onclick: () => { aar++; periodeDage = 0; ui().render(); } }, ic('chevr')),
+        h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, k)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
-        iAar && !maaned && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
+        iAar && !maaned && !periodeDage && h('label', { class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: !kunKommende, onchange: (e) => { kunKommende = !e.target.checked; ui().render(); } }), 'Vis også tidligere måneder'),
       ),
           ...liste));
   }

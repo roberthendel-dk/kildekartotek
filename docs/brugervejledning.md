@@ -166,6 +166,8 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 ## Årshjul
 
+**I dag** i årshjulet viser alt fra i dag og et antal dage frem (14, 30, 60 eller 90 – standard 60), også hen over nytår.
+
 *Mit arbejde → Årshjul* viser året måned for måned: dine begivenheder og de artikler, der hører til dem, samt planlagte artikler.
 
 - **Planlæg artikel**: skriv en arbejdstitel og vælg *Idé* eller *Planlagt*, en dato og evt. en begivenhed. Kilder kobler du på fra artiklens side, som ved udgivne artikler.
