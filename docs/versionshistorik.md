@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.5 – 24. december 2026
+
+- Mobil: hele appen er gennemgået for indhold, der gjorde siden bredere end skærmen, så den låser i siderne, når man scroller:
+  - Rullemenuer med lange valgmuligheder (fx samlinger og steder i Artikelbanken og filtrene i Statistik) holder sig nu inden for deres plads.
+  - Lange links og e-mailadresser (fx i Indbakken) brydes over flere linjer.
+  - Rækker i Netværk skubber ikke længere knappen ud over kanten ved lange navne.
+  - Lange navne i overskrifter på kilde-, organisations-, case- og samlingssider brydes over flere linjer.
+
 ## 1.62.4 – 24. december 2026
 
 - iPhone: søgefelter og andre felter har nu 16 px skrift på mobil, så Safari ikke zoomer ind, når man trykker i dem (det fik siden til at virke bredere end skærmen).
