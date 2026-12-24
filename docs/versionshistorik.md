@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.5 – 24. december 2026
+
+- Mobil: valget mellem Artikler, Artikelsamlinger og Begivenheder i Artikelbanken er en rullemenu, ligesom fanerne i Årshjulet. Det samme gælder valget mellem relationer og forbindelser i Netværk. På computeren er der stadig knapper.
+
 ## 1.64.4 – 24. december 2026
 
 - Kommunefilteret viser igen kun kommuner, der har noget i det valgte år (ændringen fra 1.64.2 er rullet tilbage). Antallet står stadig i parentes. Kommuner fra begivenheder flere steder og begivenheder uden egen kommune kommer med via artiklerne.

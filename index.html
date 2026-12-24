@@ -951,6 +951,8 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-nav h2 { margin: 0; font-size: 22px; min-width: 64px; text-align: center; }
 .aarshjul-faner { margin: 0 0 16px; overflow-x: auto; }
 .aarshjul-fane-sel { display: none; }
+.seg-menu .seg-sel { display: none; }
+@media (max-width: 640px) { .seg-menu .seg { display: none; } .seg-menu .seg-sel { display: block; width: 100%; font-weight: 600; } }
 @media (max-width: 640px) { .aarshjul-faner { display: none; } .aarshjul-fane-sel { display: block; width: 100%; margin: 0 0 14px; font-weight: 600; } }
 .aarshjul-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (min-width: 1100px) { .aarshjul-grid { grid-template-columns: minmax(380px, 0.95fr) minmax(0, 1fr); } .aarshjul-hjulkol { position: sticky; top: 12px; } }
@@ -1273,7 +1275,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.64.4';
+KK.VERSION = '1.64.5';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1398,7 +1400,13 @@ KK.util = (() => {
   /** Erstatter et elements indhold; arrays foldes ud, og null/false springes over. */
   function fyld(el, ...boern) { el.replaceChildren(...boern.flat(Infinity).filter((b) => b != null && b !== false)); return el; }
   const kopi = (o) => (o == null ? o : JSON.parse(JSON.stringify(o)));
-  return { ulid, nu, datoISO, dageFra, fmtDato, fmtTid, fmtTidspunkt, filTidsstempel, sha256, b64url, tilfaeldig, debounce, normaliser, slug, h, download, hue, initialer, kopi, fyld };
+  // Faneknapper på skærm – rullemenu på mobil (hvor knapperne ellers brydes over flere linjer)
+  function segMenu({ label, valg, valgt, vaelg, style }) {
+    return h('div', { class: 'seg-menu', style },
+      h('div', { class: 'seg', role: 'group', 'aria-label': label }, valg.map(([v, t]) => h('button', { type: 'button', class: valgt === v ? 'on' : '', 'aria-pressed': String(valgt === v), onclick: () => vaelg(v) }, t))),
+      h('select', { class: 'input seg-sel', 'aria-label': label, onchange: (e) => vaelg(valg.find(([v]) => String(v) === e.target.value)?.[0]) }, valg.map(([v, t]) => h('option', { value: String(v), selected: valgt === v }, t))));
+  }
+  return { ulid, nu, datoISO, dageFra, fmtDato, fmtTid, fmtTidspunkt, filTidsstempel, sha256, b64url, tilfaeldig, debounce, normaliser, slug, h, download, hue, initialer, kopi, fyld, segMenu };
 })();
 
 /* ── Ikoner (Lucide-stil, indbygget) ─────────────────────────────── */
@@ -8710,7 +8718,7 @@ KK.arbejdeUI = (() => {
   }
   function sideNetvaerk(rute = {}) {
     if (rute.id) netFane = 'forbindelser';
-    const fane = h('div', { class: 'seg', role: 'group', 'aria-label': 'Visning', style: { marginBottom: '14px' } }, [['relationer', `Dokumenterede relationer (${store.raekker('Relationer').length})`], ['forbindelser', 'Forbindelser i kartoteket']].map(([v, t]) => h('button', { class: netFane === v ? 'on' : '', 'aria-pressed': String(netFane === v), onclick: () => { netFane = v; if (v === 'relationer' && rute.id) ui().gaaTil('netvaerk'); else ui().render(); } }, t)));
+    const fane = U.segMenu({ label: 'Visning', style: { marginBottom: '14px' }, valg: [['relationer', `Dokumenterede relationer (${store.raekker('Relationer').length})`], ['forbindelser', 'Forbindelser i kartoteket']], valgt: netFane, vaelg: (v) => { netFane = v; if (v === 'relationer' && rute.id) ui().gaaTil('netvaerk'); else ui().render(); } });
     if (netFane === 'forbindelser') return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Netværk'), h('p', { class: 'lead' }, 'Hvem hænger sammen med hvem – ud fra det, der allerede står i kartoteket.'))), fane, forbindelserSide(rute.id));
     let rel = store.raekker('Relationer');
@@ -11041,8 +11049,7 @@ KK.artikelUI = (() => {
   /* ── Samlinger: artikler grupperet under et emne eller en sag ── */
   function visningsvalg() {
     const nA = store.raekker('Artikler').length; const sl = store.raekker('Artikelsamlinger'); const nB = sl.filter((s) => s.type === 'begivenhed').length; const nS = sl.length - nB;
-    return h('div', { class: 'seg', role: 'group', 'aria-label': 'Vis', style: { marginBottom: '12px', flexWrap: 'wrap' } },
-      [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`], ['begivenheder', `Begivenheder (${nB})`]].map(([v, t]) => h('button', { class: visning === v ? 'on' : '', 'aria-pressed': String(visning === v), onclick: () => { visning = v; ui().render(); } }, t)));
+    return U.segMenu({ label: 'Vis', style: { marginBottom: '12px' }, valg: [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`], ['begivenheder', `Begivenheder (${nB})`]], valgt: visning, vaelg: (v) => { visning = v; ui().render(); } });
   }
   const periodeTekst = (fra, til) => (fra ? (fra === til ? U.fmtDato(fra) : `${U.fmtDato(fra)} – ${U.fmtDato(til)}`) : '');
   function samlingOversigt() {
