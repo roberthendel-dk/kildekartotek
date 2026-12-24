@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.58.0 – 24. december 2026
+
+- **Månedsvælger i Årshjulet**: en række med årets måneder og antallet af punkter i hver. Klik på en måned for kun at se den; *Alle* viser hele året igen.
+- Årshjulet viser nu som standard hele året, også de tidligere måneder.
+- Fanen *Tilbagevendende begivenheder* har fået luft i venstre side.
+
+## 1.57.1 – 24. december 2026
+
+- Fanen *Tilbagevendende begivenheder* er gjort enklere: én linje pr. begivenhed med navn og antal artikler i parentes. Klik på navnet for at åbne begivenheden, eller på blyanten for at rette den.
+
 ## 1.57.0 – 24. december 2026
 
 - Ny fane i Årshjulet: **Tilbagevendende begivenheder**. Den viser hver serie én gang, uanset år, med gentagelse, sted, kommune, antal datoer og artikler og den næste og seneste udgave. Herfra kan du **rette den overordnede begivenhed**, tilføje en dato, sætte den næste dato, når den er anslået, og oprette en ny tilbagevendende begivenhed. Kommunefilteret virker også her.
