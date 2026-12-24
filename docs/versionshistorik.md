@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.9 – 24. december 2026
+
+- iPhone: søgevinduet følger tastaturet ligesom dialogerne. Resultatlisten kan rulles, også når tastaturet er lukket, og siden bagved ligger stille.
+- Mobil: "Esc" i søgevinduet er nu en knap med teksten **Luk**, så vinduet kan lukkes med et tryk.
+
 ## 1.62.8 – 24. december 2026
 
 - iPhone: dialoger måler skærmen igen, når tastaturet har åbnet, og holder det aktive felt synligt. Man kan rulle inde i dialogen, og siden bagved ligger stille, mens dialogen er åben.

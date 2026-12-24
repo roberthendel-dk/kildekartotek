@@ -620,13 +620,16 @@ a.lrow:hover { text-decoration: none; }
 .search-trigger:hover { border-color: var(--border-strong); }
 .p-lag { position: fixed; inset: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); z-index: 38; background: rgba(15, 23, 42, .32); }
 :root[data-theme="moerk"] .p-lag { background: rgba(0, 0, 0, .55); }
-.palette { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 110px); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; box-shadow: var(--shadow-3); }
+.palette { position: fixed; top: calc(var(--vv-top, 0px) + 64px); left: 50%; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); max-height: calc(var(--vv-h, 100vh) - 110px); display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; box-shadow: var(--shadow-3); }
 .p-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .p-input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 17px; min-width: 0; }
 .p-input::-webkit-search-cancel-button { display: none; }
 .p-filters { display: flex; gap: 6px; padding: 9px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; }
 .p-filters .chip { cursor: pointer; font: inherit; font-size: 12.5px; }
-.p-res { overflow: auto; padding: 6px; flex: 1; }
+.p-res { overflow-y: auto; overflow-x: hidden; padding: 6px; flex: 1; min-height: 0; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+html:has(.p-lag), html:has(.p-lag) body { overflow: hidden; overscroll-behavior: none; }
+.p-luk { cursor: pointer; font: inherit; font-size: 12px; }
+.p-luk .m { display: none; }
 .p-tom { padding: 20px 14px; color: var(--text-2); }
 .p-tom p { margin: 0 0 6px; }
 .p-grp { font-size: 12px; font-weight: 600; color: var(--text-3); padding: 10px 10px 4px; display: flex; }
@@ -667,7 +670,10 @@ button.chip.active { cursor: pointer; font: inherit; font-size: 12.5px; border: 
 @media (max-width: 760px) {
   .search-trigger { flex: 0 0 38px; width: 38px; padding: 0; justify-content: center; }
   .search-trigger .ph, .search-trigger .kbd { display: none; }
-  .palette { top: 10px; max-height: calc(100dvh - 20px); }
+  .palette { top: calc(var(--vv-top, 0px) + 10px); max-height: calc(var(--vv-h, 100dvh) - 20px); }
+  .p-luk .d { display: none; }
+  .p-luk .m { display: inline; }
+  .sheet-head .kbd { display: none; }
   .p-foot { display: none; }
 }
 .lrow-wrap .lrow { min-width: 0; }
@@ -1263,7 +1269,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.8';
+KK.VERSION = '1.62.9';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1272,7 +1278,7 @@ if (window.visualViewport) {
   vv.addEventListener('resize', foelg); vv.addEventListener('scroll', foelg); window.addEventListener('resize', foelg); foelg();
   // Safari melder tastaturet med forsinkelse: mål igen lidt efter, og hold det aktive felt synligt inde i dialogen
   document.addEventListener('focusin', (e) => {
-    const felt = e.target; if (!felt.closest?.('.dlg-lag, .sheet')) return;
+    const felt = e.target; if (!felt.closest?.('.dlg-lag, .sheet, .p-lag')) return;
     for (const t of [60, 300, 650]) setTimeout(() => { foelg(); if (document.activeElement === felt) felt.scrollIntoView({ block: 'nearest' }); }, t);
   });
   document.addEventListener('focusout', () => { for (const t of [100, 400]) setTimeout(foelg, t); });
@@ -3749,7 +3755,7 @@ KK.ui = (() => {
     setInterval(() => { if (document.visibilityState === 'visible') sync.tjekUdefra(); }, 60000);
     document.addEventListener('keydown', (e) => {
       if (!store.db || !sync.adapter || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target; if (t.closest?.('input, textarea, select, [contenteditable], .dlg-lag, .sheet')) return;
+      const t = e.target; if (t.closest?.('input, textarea, select, [contenteditable], .dlg-lag, .sheet, .p-lag')) return;
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); KK.kildeUI.hurtigOpret(); }
       if (e.key === '/') { e.preventDefault(); KK.soegUI.palet(); }
     });
@@ -6064,7 +6070,7 @@ KK.soegUI = (() => {
     input.addEventListener('input', soegSnart);
     const lag = h('div', { class: 'p-lag', onmousedown: (e) => { if (e.target === lag) luk(); } },
       h('div', { class: 'palette card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Søg' },
-        h('div', { class: 'p-in' }, ic('search', 'xl muted'), input, h('span', { class: 'kbd' }, 'Esc')), chips, liste, status,
+        h('div', { class: 'p-in' }, ic('search', 'xl muted'), input, h('button', { type: 'button', class: 'kbd p-luk', 'aria-label': 'Luk søgningen', onclick: () => luk() }, h('span', { class: 'd' }, 'Esc'), h('span', { class: 'm' }, 'Luk'))), chips, liste, status,
         h('div', { class: 'p-foot' }, h('span', null, h('span', { class: 'kbd' }, '↑'), h('span', { class: 'kbd' }, '↓'), 'Vælg'), h('span', null, h('span', { class: 'kbd' }, '↵'), 'Åbn'), h('span', null, h('span', { class: 'kbd' }, '⇧'), h('span', { class: 'kbd' }, 'Mellemrum'), 'Hurtigvisning'), h('span', null, h('span', { class: 'kbd' }, '⌘'), h('span', { class: 'kbd' }, '↵'), 'Vis i kildelisten'))));
     document.addEventListener('keydown', taster, true);
     document.body.append(lag);
