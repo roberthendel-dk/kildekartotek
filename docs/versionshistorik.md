@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.6 – 24. december 2026
+
+- Mobil: små pop op-menuer (fx valg af kildeform på en artikel) holder sig inden for skærmen; lange punkter brydes over to linjer.
+
 ## 1.62.5 – 24. december 2026
 
 - Mobil: hele appen er gennemgået for indhold, der gjorde siden bredere end skærmen, så den låser i siderne, når man scroller:

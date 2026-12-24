@@ -432,7 +432,8 @@ main a[href^="http"], main a[href^="mailto"] { overflow-wrap: anywhere; }
 .toast.fejl { background: var(--danger); }
 .konflikt td { white-space: normal; vertical-align: top; }
 .konflikt label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
-.menu.flyd { position: fixed; z-index: 45; }
+.menu.flyd { position: fixed; z-index: 45; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; }
+@media (max-width: 640px) { .menu.flyd .mi { white-space: normal; } }
 
 /* Bundmenu (mobil) */
 .bundmenu { display: none; }
@@ -1257,7 +1258,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.5';
+KK.VERSION = '1.62.6';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -3274,8 +3275,8 @@ KK.ui = (() => {
     const ude = (e) => { if (!m.contains(e.target) && e.target !== anker) luk(); };
     const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); luk(); anker.focus(); } };
     document.body.append(m);
-    const top = r.bottom + 6 + m.offsetHeight > innerHeight ? Math.max(8, r.top - m.offsetHeight - 6) : r.bottom + 6;
-    Object.assign(m.style, { top: `${top}px`, left: `${Math.min(r.left, innerWidth - m.offsetWidth - 8)}px` });
+    const top = r.bottom + 6 + m.offsetHeight > innerHeight ? Math.max(8, Math.min(r.top - m.offsetHeight - 6, innerHeight - m.offsetHeight - 8)) : r.bottom + 6;
+    Object.assign(m.style, { top: `${top}px`, left: `${Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8))}px` });
     setTimeout(() => { document.addEventListener('mousedown', ude, true); document.addEventListener('keydown', esc, true); m.querySelector('.mi')?.focus(); });
   }
 
