@@ -168,6 +168,8 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 ## Årshjul
 
+**Begivenheder flere steder.** Foregår en begivenhed mange steder, fx 1. maj eller Danmarks Befrielse, så sæt kryds i *Foregår flere steder*. Det er så artiklernes kommune, der bestemmer, hvor begivenheden vises, og på begivenhedens side kan du filtrere artiklerne på kommune.
+
 **I dag** i årshjulet viser alt fra i dag og et antal dage frem (14, 30, 60 eller 90 – standard 60), også hen over nytår.
 
 *Mit arbejde → Årshjul* viser året måned for måned: dine begivenheder og de artikler, der hører til dem, samt planlagte artikler.

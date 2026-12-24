@@ -573,3 +573,7 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 ## Artikelsamlinger: kategori (skemaversion 27)
 
 - `kategori`: begivenhedens type: `politik`, `valg`, `kultur`, `sport`, `erhverv`, `maerkedag`, `andet` eller tom.
+
+### Artikelsamlinger.kommune – Flere steder
+
+Værdien `Flere steder` betyder, at begivenheden foregår flere steder (fx 1. maj). Så bruges artiklernes `kommune` og `ekstra_kommuner` som begivenhedens kommuner i filtre og visninger.

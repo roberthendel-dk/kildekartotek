@@ -2662,6 +2662,30 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
+  test('Begivenheder flere steder: artiklernes kommune bestemmer', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    for (const n of ['1. maj', '1 maj i Næstved', 'Danmarks Befrielse', '4. maj', 'Kommunalvalg 2025', 'Grundlovsdag', 'Sankt Hans']) ok(A.gaetFlereSteder(n), `${n} foregår flere steder`);
+    for (const n of ['Haslev Festdage', 'Byrådsmøde Faxe', 'Majfest']) ok(!A.gaetFlereSteder(n), `${n} foregår ét sted`);
+    for (const n of ['1. maj', 'Danmarks Befrielse', 'Grundlovsdag', 'Sankt Hans']) eq(A.gaetBegivenhedstype(n), 'maerkedag', `${n} er en mærkedag`);
+    eq(A.gaetBegivenhedstype('Kommunalvalg'), 'valg');
+    const s = A.gemSamling({ navn: 'Danmarks Befrielse', type: 'begivenhed', fra_dato: '2025-05-04', kommune: 'flere steder' });
+    eq(s.kommune, A.FLERE_STEDER, 'Gemmes som Flere steder');
+    ok(A.erFlereSteder(s));
+    const [a1, a2, a3] = store.raekker('Artikler').filter((a) => !a.slettet);
+    store.aendr('Artikler', a1.id, { kommune: 'Næstved', ekstra_kommuner: 'Faxe' });
+    store.aendr('Artikler', a2.id, { kommune: 'Vordingborg', ekstra_kommuner: '' });
+    store.aendr('Artikler', a3.id, { kommune: '', ekstra_kommuner: '' });
+    A.foejTilSamling(s.id, [a1.id, a2.id, a3.id]);
+    eq(A.begivenhedKommuner(s), ['Faxe', 'Næstved', 'Vordingborg'], 'Kommuner fra artiklerne, også ekstra kommuner');
+    eq(A.begivenhedStedTekst(s), 'Faxe, Næstved, Vordingborg');
+    const p = A.aarshjul(2025).punkter.find((x) => x.type === 'begivenhed' && x.samling.id === s.id);
+    eq(A.begivenhedKommuner(p.samling, p.artikler), ['Faxe', 'Næstved', 'Vordingborg'], 'Årshjulspunktet kender kommunerne');
+    const e = A.gemSamling({ navn: 'Byrådsmøde', type: 'begivenhed', fra_dato: '2025-05-01', kommune: 'Faxe Kommune' });
+    eq(A.begivenhedKommuner(e), ['Faxe'], 'Almindelig begivenhed har sin egen kommune');
+    eq(A.begivenhedStedTekst(A.gemSamling({ navn: 'Tom', type: 'begivenhed', kommune: 'Flere steder' })), 'Flere steder', 'Uden artikler står der Flere steder');
+  });
+
   test('Årshjul: runde fødselsdage i et bestemt år', () => {
     demoKartotek();
     const k = store.raekker('Kilder').find((x) => x.engangskilde !== 'ja' && x.kildeart !== 'funktion' && x.status !== 'arkiveret');

@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.64.0 – 24. december 2026
+
+- Begivenheder kan **foregå flere steder**, fx 1. maj, Danmarks Befrielse eller kommunalvalg. Sæt kryds i *Foregår flere steder* i stedet for at skrive en kommune. Så er det artiklernes kommune (også ekstra kommuner), der bestemmer, hvor begivenheden hører til.
+  - Navne som 1. maj, Befrielsen, Grundlovsdag, Sankt Hans og valg afkrydses automatisk, og mærkedagene får typen Mærkedag.
+  - Kommunefilteret i Årshjulet og under Begivenheder viser begivenheden i hver kommune, der har en artikel om den.
+  - På begivenhedens side står det, hvor artiklerne er fra, fx Næstved (2) · Faxe (1), og et tryk filtrerer listen.
+  - I listerne står kommunerne, fx "Faxe, Næstved", i stedet for én kommune.
+  - Gemmes i Excel som kommunen "Flere steder" – ingen ændring af filens opbygning.
+
 ## 1.63.0 – 24. december 2026
 
 - Artikelsiden har en ny knap, **Føj til begivenhed**. Den lægger artiklen på en begivenhed, og ved en tilbagevendende begivenhed vælger man udgave.
