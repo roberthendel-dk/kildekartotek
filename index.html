@@ -425,6 +425,8 @@ main a[href^="http"], main a[href^="mailto"] { overflow-wrap: anywhere; }
 .dlg-h h2 { margin: 0; font-size: 17px; flex: 1; }
 .dlg-b { padding: 8px 18px 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; min-width: 0; }
 .dlg, .sheet-body { min-width: 0; }
+html:has(.dlg-lag), html:has(.dlg-lag) body { overflow: hidden; overscroll-behavior: none; }
+.dlg-b { -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .sheet-body { overflow-x: hidden; overscroll-behavior: contain; }
 .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .dlg-b p { margin: 0 0 10px; }
@@ -1261,13 +1263,19 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.62.7';
+KK.VERSION = '1.62.8';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
   const vv = window.visualViewport;
   const foelg = () => { const st = document.documentElement.style; st.setProperty('--vv-top', `${Math.max(0, vv.offsetTop)}px`); st.setProperty('--vv-h', `${vv.height}px`); };
-  vv.addEventListener('resize', foelg); vv.addEventListener('scroll', foelg); foelg();
+  vv.addEventListener('resize', foelg); vv.addEventListener('scroll', foelg); window.addEventListener('resize', foelg); foelg();
+  // Safari melder tastaturet med forsinkelse: mål igen lidt efter, og hold det aktive felt synligt inde i dialogen
+  document.addEventListener('focusin', (e) => {
+    const felt = e.target; if (!felt.closest?.('.dlg-lag, .sheet')) return;
+    for (const t of [60, 300, 650]) setTimeout(() => { foelg(); if (document.activeElement === felt) felt.scrollIntoView({ block: 'nearest' }); }, t);
+  });
+  document.addEventListener('focusout', () => { for (const t of [100, 400]) setTimeout(foelg, t); });
 }
 KK.APPNAVN = 'Kildekartotek';
 

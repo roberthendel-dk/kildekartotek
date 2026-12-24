@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.62.8 – 24. december 2026
+
+- iPhone: dialoger måler skærmen igen, når tastaturet har åbnet, og holder det aktive felt synligt. Man kan rulle inde i dialogen, og siden bagved ligger stille, mens dialogen er åben.
+
 ## 1.62.7 – 24. december 2026
 
 - iPhone: dialoger og paneler (fx Ret begivenhed) bliver ikke længere skåret af, når tastaturet åbner. De følger nu den synlige del af skærmen over tastaturet.
