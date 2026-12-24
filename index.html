@@ -1202,7 +1202,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.54.1';
+KK.VERSION = '1.55.0';
 KK.APPNAVN = 'Kildekartotek';
 
 /** Fejl med en dansk besked, der kan vises direkte for brugeren. */
@@ -11018,7 +11018,7 @@ KK.artikelUI = (() => {
       onclick: (e) => { e.preventDefault(); e.stopPropagation(); ui().flydendeMenu(e.currentTarget, [
         { tekst: `Automatisk: tættest på artiklens dato${auto ? ` (${periodeTekst(auto.fra, auto.til)})` : ''}${valgt ? '' : ' ✓'}`, handling: () => { A.saetArtikelUdgave(s.id, a.id, ''); ui().render(); } }, '-',
         ...A.udgaveValg(s).slice().reverse().map((u) => ({ tekst: `${udgLabel(u)}${valgt?.fra === u.fra ? ' ✓' : ''}`, handling: () => { A.saetArtikelUdgave(s.id, a.id, u.fra); ui().toast(`Artiklen hører nu til ${udgLabel(u)}`); ui().render(); } }))]); } },
-      ic('calendar'), `Udgave: ${(valgt || auto)?.fra.slice(0, 4) || '—'}`, valgt ? '' : h('span', { class: 'muted' }, ' (auto)'));
+      ic('calendar'), (valgt || auto)?.fra.slice(0, 4) || '—', valgt ? '' : h('span', { class: 'muted' }, ' auto'));
   }
   /** Læg mange artikler på én begivenhed: søg, vælg, og se hvilke udgaver de fordeles på. */
   async function laegPaaBegivenhed(ider) {
@@ -11087,6 +11087,17 @@ KK.artikelUI = (() => {
     const st = KK.statistik.artikler(ider);
     const kilder = valgtAar ? (() => { const m = new Map(); for (const aid of ider) for (const { kilde } of A.artikelKilder(aid)) { const e = m.get(kilde.id) || { kilde, antal: 0 }; e.antal++; m.set(kilde.id, e); } return [...m.values()].sort((a, b) => b.antal - a.antal); })() : A.samlingKilder(id);
     const naeste = gentaget ? A.udgaveFor(s, '') : null;
+    if (markering.id !== id) { markering.id = null; markering.valgte.clear(); }
+    const markerer = markering.id === id; const valgte = markering.valgte;
+    for (const v of [...valgte]) if (!alleArts.some((x) => x.artikel.id === v)) valgte.delete(v);
+    const nValgt = valgte.size;
+    const masseBjaelke = h('div', { class: 'bulk art-bulk', role: 'region', 'aria-label': 'Handlinger for markerede artikler', style: { margin: '0 0 6px', padding: '8px 12px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+      h('strong', null, nValgt ? `${tal(nValgt, 'artikel', 'artikler')} markeret` : 'Markér artikler'),
+      h('button', { class: 'btn ghost sm', onclick: () => { const alle = arts.every((x) => valgte.has(x.artikel.id)); for (const x of arts) { if (alle) valgte.delete(x.artikel.id); else valgte.add(x.artikel.id); } ui().render(); } }, arts.every((x) => valgte.has(x.artikel.id)) ? 'Fjern markering' : `Vælg alle ${arts.length}`),
+      gentaget && h('button', { class: 'btn ghost sm', disabled: !nValgt || null, 'aria-haspopup': 'menu', onclick: (e) => ui().flydendeMenu(e.currentTarget, [
+        { tekst: 'Automatisk: tættest på artiklens dato', handling: () => { store.batch(() => { for (const aid of valgte) A.saetArtikelUdgave(id, aid, ''); }); ui().toast(`${tal(nValgt, 'artikel', 'artikler')} følger nu artiklens dato`); valgte.clear(); ui().render(); } }, '-',
+        ...A.udgaveValg(s).slice().reverse().map((u) => ({ tekst: `${periodeTekst(u.fra, u.til)}${u.anslaaet ? ' (anslået)' : ''}`, handling: () => { store.batch(() => { for (const aid of valgte) A.saetArtikelUdgave(id, aid, u.fra); }); ui().toast(`${tal(nValgt, 'artikel', 'artikler')} er lagt på ${periodeTekst(u.fra, u.til)}`); valgte.clear(); ui().render(); } }))]) }, ic('calendar'), 'Læg på udgave …', ic('chevd')),
+      h('button', { class: 'btn ghost sm fare', disabled: !nValgt || null, onclick: async () => { if (!(await ui().bekraeft(`Fjern ${tal(nValgt, 'artikel', 'artikler')} fra ${s.navn}?`, 'Artiklerne bliver i Artikelbanken. Artikler, der er med via en case, fjernes også fra casen.', { ja: 'Fjern fra begivenheden' }))) return; store.batch(() => { for (const aid of valgte) { const x = alleArts.find((y) => y.artikel.id === aid); if (x && !x.viaKilde) A.fjernFraSamling(id, aid); } }); ui().toast('Artiklerne er fjernet fra begivenheden'); valgte.clear(); ui().render(); } }, 'Fjern fra begivenheden'));
     const datoer = ider.map((x) => store.hent('Artikler', x).publiceringsdato).filter(Boolean).sort();
     const slet = async () => {
       if (!(await ui().bekraeft('Læg samlingen i papirkurven?', 'Artiklerne bevares i artikelbanken. Gendanner du samlingen, er artiklerne med igen.', { ja: 'Læg i papirkurven' }))) return;
@@ -11121,15 +11132,19 @@ KK.artikelUI = (() => {
         noegletal(st.andelKvinder === null ? '–' : procent(st.andelKvinder), 'kvinder blandt kilderne', st.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${st.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. Talspersoner tæller ikke med.`)),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
-          kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', id: erBeg && m && ankerAar(m) ? `saml-aar-${m.slice(0, 4)}` : null, 'aria-label': gruppeNavn(m) || 'Uden dato' }, h('div', { class: 'h4 saml-mdr-t' }, (gruppeNavn(m) || 'Uden dato') + (erBeg ? ` · ${tal(xs.length, 'artikel', 'artikler')}` : '')),
-            xs.map(({ artikel: a, fraCase, viaKilde }) => h('div', { class: 'funk-raekke' },
+          kui().kortSek(`Artikler (${arts.length})`, arts.length ? h('div', null, markerer && masseBjaelke, [...grupper].map(([m, xs]) => h('section', { class: 'saml-mdr', id: erBeg && m && ankerAar(m) ? `saml-aar-${m.slice(0, 4)}` : null, 'aria-label': gruppeNavn(m) || 'Uden dato' }, h('div', { class: 'h4 saml-mdr-t', style: markerer ? { display: 'flex', alignItems: 'center', gap: '8px' } : null },
+              markerer && h('input', { type: 'checkbox', 'aria-label': `Markér alle i ${gruppeNavn(m) || 'gruppen'}`, checked: xs.every((x) => valgte.has(x.artikel.id)), onchange: (e) => { for (const x of xs) { if (e.target.checked) valgte.add(x.artikel.id); else valgte.delete(x.artikel.id); } ui().render(); } }),
+              (gruppeNavn(m) || 'Uden dato') + (erBeg ? ` · ${tal(xs.length, 'artikel', 'artikler')}` : '')),
+            xs.map(({ artikel: a, fraCase, viaKilde }) => h('div', { class: 'funk-raekke' + (markerer && valgte.has(a.id) ? ' sel' : '') },
+              markerer && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: valgte.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) valgte.add(a.id); else valgte.delete(a.id); ui().render(); } })),
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
                 h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [!A.erUdgivet(a) && `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ''}`, A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
               gentaget && udgaveKnap(s, a),
               viaKilde ? h('span', { class: 'mini', title: 'Med via en kildes anvendelse i casen. Fjern den fra kildens registrering i casen.' }, 'Via casens kilde')
                 : h('button', { class: 'icon-btn', title: fraCase ? 'Fjern fra samlingen og casen' : 'Fjern fra samlingen', 'aria-label': `Fjern ${a.titel || 'artiklen'} fra samlingen`, onclick: () => { A.fjernFraSamling(id, a.id); ui().toast(fraCase ? 'Artiklen er fjernet fra samlingen og casen' : 'Artiklen er fjernet fra samlingen'); } }, ic('x')))))))
             : h('div', { class: 'tom' }, 'Ingen artikler i samlingen endnu.'),
-          h('button', { class: 'btn ghost sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj'))),
+          h('div', { class: 'knaprk' }, arts.length > 1 && h('button', { class: `btn ghost sm${markerer ? ' aktiv' : ''}`, 'aria-pressed': String(markerer), onclick: () => { if (markerer) { markering.id = null; valgte.clear(); } else { markering.id = id; valgte.clear(); } ui().render(); } }, ic('check'), markerer ? 'Færdig' : 'Markér'),
+            h('button', { class: 'btn ghost sm', onclick: () => vaelgArtikler(id) }, ic('plus'), 'Tilføj')))),
         h('div', { class: 'stak' },
           udgKort,
           kilder.length > 0 && kui().kortSek(`Kilder i samlingen (${kilder.length})`, h('div', null, kilder.slice(0, 15).map(({ kilde: k, antal }) => h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'),
@@ -11150,6 +11165,7 @@ KK.artikelUI = (() => {
     return [...g].sort(([a], [b]) => (!a ? 1 : !b ? -1 : b.localeCompare(a))).map(([y, l]) => [y, l.sort((p, q) => String(KK.arbejde.artikelDato(q.artikel)).localeCompare(String(KK.arbejde.artikelDato(p.artikel))))]);
   }
   const udgAarValg = new Map(); // valgt år pr. begivenhed
+  const markering = { id: null, valgte: new Set() }; // markerede artikler på en samlings side
   let samlingAar = ''; // år at hoppe til, når en begivenhed åbnes fra fanen Begivenheder
   function maanedsGrupper(xs) { const g = new Map(); for (const x of xs) { const m = x.artikel.publiceringsdato ? x.artikel.publiceringsdato.slice(0, 7) : ''; if (!g.has(m)) g.set(m, []); g.get(m).push(x); } return [...g]; }
   const mdNavn = (m) => (/^\d{4}$/.test(m) ? m : m ? new Date(`${m}-01T12:00:00`).toLocaleDateString('da-DK', { month: 'long', year: 'numeric' }).replace(/^\w/, (c) => c.toUpperCase()) : 'Uden dato');

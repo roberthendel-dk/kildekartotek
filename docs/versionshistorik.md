@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.55.0 – 24. december 2026
+
+- **Markér flere artikler på en begivenheds side.** Knappen *Markér* ved artiklerne giver afkrydsningsfelter, også ét pr. udgave, så du kan markere alle artiklerne i en udgave på én gang. Med **Læg på udgave …** lægges de markerede på den rigtige udgave (eller tilbage på automatisk), og *Fjern fra begivenheden* fjerner dem.
+- Udgaveknappen ved hver artikel er gjort kortere (fx *2026 auto*), så der er mere plads til titlen.
+
 ## 1.54.1 – 24. december 2026
 
 - I listen over begivenheder står gentagne begivenheder med årstal efter navnet, fx *Haslev Festdage 2027*. Årstallet vises kun; navnet gemmes stadig uden.
