@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.70.0 – 25. december 2026
+
+- Artikelbank › Begivenheder har fået et valg ved siden af år, type og kommune:
+  - **Efter år**, som før.
+  - **Tilbagevendende samlet**: hver tilbagevendende begivenhed står én gang med gentagelse, type, kommune, næste udgave, antal udgaver og antal artikler i alt. Listen er sorteret efter næste udgave, og kommende jubilæer er fremhævet.
+  - **Kun enkeltstående**: årsvisningen uden de tilbagevendende.
+
 ## 1.69.1 – 25. december 2026
 
 - Vedligeholdelse: et par under *Overlappende emneord* kan afvises med **Ikke overlappende**, fx Fodbold / Fodboldekspert. Parret vises så ikke igen, heller ikke under Emneord i Indstillinger, hvor det kan afvises med *(afvis)*. Afvisningerne gemmes i Excel-filen.
