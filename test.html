@@ -2676,6 +2676,18 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
+  test('Dokumenter tæller med i kildetal og kilder pr. artikel', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const a = store.opret('Artikler', { titel: 'Dok-test', publiceringsdato: '2026-12-21' });
+    eq(A.kildetalTekst(a.id), '0 kilder');
+    A.gemDokumentkilde({ artikel_id: a.id, type: 'dagsorden', titel: 'Punkt 306' }); A.gemDokumentkilde({ artikel_id: a.id, type: 'dagsorden', titel: 'Punkt 307' });
+    eq(A.kildetalTekst(a.id), '0 kilder · 2 dokumenter');
+    const st = KK.statistik.artikler([a.id]);
+    eq([st.snit, st.dokumenter, st.snitPersoner], [2, 2, 0], 'Artikel med kun dokumenter tæller med i snittet');
+    eq(st.koen.reduce((n, x) => n + x.antal, 0), 0, 'Dokumenter indgår ikke i køn');
+  });
+
   test('Læsertal gemmes med dato', () => {
     demoKartotek();
     const A = KK.arbejde;

@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.72.0 – 25. december 2026
+
+- Dokumenter og hjemmesider (fx en dagsorden) tæller nu med som kilder:
+  - **Kildetal i lister**: i Artikelbanken, på begivenheder og i andre artikellister står der fx "1 kilde · 2 dokumenter".
+  - **Statistik**: *kilder pr. artikel* regner personer og dokumenter sammen. Artikler, der kun bygger på dokumenter, tæller også med. Holder du musen over tallet, står snittet for kun personer. Køn, alder, kildetyper og kontaktform regnes stadig kun på personer.
+
 ## 1.71.0 – 25. december 2026
 
 - Artikelsiden har fået kortet **Læsertal** med felterne *Sidevisninger* og *Konverteringer*. Hvert tal gemmes med den dato, det blev opdateret, og datoen vises under feltet, fx "12.500 · opdateret 25.12.2026". Ændrer du kun det ene tal, beholder det andet sin dato. Et tomt felt fjerner tallet.

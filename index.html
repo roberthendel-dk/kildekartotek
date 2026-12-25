@@ -1288,7 +1288,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.71.0';
+KK.VERSION = '1.72.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -6752,6 +6752,12 @@ KK.arbejde = (() => {
     return id ? store.aendr('Dokumentkilder', id, r) : store.opret('Dokumentkilder', r);
   }
   const sletDokumentkilde = (id) => store.slet('Dokumentkilder', id);
+  /** Kildetal til lister: "2 kilder", eller "1 kilde · 2 dokumenter", når artiklen også bygger på dokumenter/hjemmesider. */
+  function kildetalTekst(artikelId) {
+    const n = artikelKilder(artikelId).length; const d = store.raekker('Dokumentkilder').filter((x) => x.artikel_id === artikelId).length;
+    const t = (x, e, f) => `${x} ${x === 1 ? e : f}`;
+    return d ? `${t(n, 'kilde', 'kilder')} · ${t(d, 'dokument', 'dokumenter')}` : t(n, 'kilde', 'kilder');
+  }
   /** Søgetekst for artiklens dokumenter: titler, typer, afsendere, links og noter. */
   const artikelDokumentSoegetekst = (artikelId) => artikelDokumenter(artikelId).map((d) => [d.titel, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.url, d.note].filter(Boolean).join(' ')).join(' ');
   /** Statistik: antal dokumentkilder pr. type og antal artikler med mindst ét dokument. */
@@ -7934,7 +7940,7 @@ KK.arbejde = (() => {
     FLERE_STEDER, erFlereSteder, artikelStyret, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
     ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, BEGIVENHEDSTYPER, begivenhedstypeNavn, gaetBegivenhedstype, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    LAESERTAL, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    LAESERTAL, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -10449,12 +10455,15 @@ KK.statistik = (() => {
     const medvirken = medvirkendeI(ider);
     const set = new Set(medvirken.map((k) => `${k.__artikel}|${k.id}`));
     const medKilder = new Set([...set].map((n) => n.split('|')[0]));
+    const doks = store.raekker('Dokumentkilder').filter((d) => ider.has(d.artikel_id));
+    const medNogen = new Set([...medKilder, ...doks.map((d) => d.artikel_id)]);
     const koen = fordel(medvirken, (k) => [koenNoegle(k)]);
     const egne = medvirken.filter((k) => !k.__talsperson);
     const angivet = egne.filter((k) => k.koen).length;
     return {
       artikler: ider.size, medKilder: medKilder.size, medvirken: medvirken.length, unikke: new Set(medvirken.map((k) => k.id)).size,
-      snit: medKilder.size ? medvirken.length / medKilder.size : 0,
+      // Kilder pr. artikel: personer og dokumenter/hjemmesider, for artikler med mindst én kilde af den ene eller anden slags
+      snit: medNogen.size ? (medvirken.length + doks.length) / medNogen.size : 0, snitPersoner: medKilder.size ? medvirken.length / medKilder.size : 0, dokumenter: doks.length,
       andelKvinder: angivet ? egne.filter((k) => k.koen === 'kvinde').length / angivet : null, koenAngivet: angivet, talspersoner: medvirken.length - egne.length,
       koen, alder: fordel(medvirken, (k) => [alderNoegle(k)]).sort((a, b) => ALDERORDEN().indexOf(a.navn) - ALDERORDEN().indexOf(b.navn)),
       ...toneStatistik([...ider], medvirken),
@@ -10903,7 +10912,7 @@ KK.artikelUI = (() => {
       liste.length > 0 && h('div', { class: 'art-noegletal' },
         noegletal(liste.length, liste.length === 1 ? 'artikel' : 'artikler'),
         noegletal(s.unikke, s.unikke === 1 ? 'kilde har medvirket' : 'kilder har medvirket'),
-        noegletal(s.snit.toLocaleString('da-DK', { maximumFractionDigits: 1 }), 'kilder pr. artikel', 'Gennemsnit for artikler med registrerede kilder'),
+        noegletal(s.snit.toLocaleString('da-DK', { maximumFractionDigits: 1 }), 'kilder pr. artikel', s.dokumenter ? `Personer og dokumenter. Kun personer: ${s.snitPersoner.toLocaleString('da-DK', { maximumFractionDigits: 1 })} pr. artikel` : 'Gennemsnit for artikler med registrerede kilder'),
         ds.i_alt > 0 && noegletal(ds.i_alt, ds.i_alt === 1 ? 'dokument eller hjemmeside' : 'dokumenter og hjemmesider', `Brugt som kilde i ${tal(ds.artiklerMedDokument, 'artikel', 'artikler')}`),
         s.talspersoner > 0 && noegletal(s.talspersoner, s.talspersoner === 1 ? 'talsperson' : 'talspersoner', 'Udtaler sig på vegne af en myndighed eller organisation'),
         noegletal(s.andelKvinder === null ? '–' : procent(s.andelKvinder), 'kvinder blandt kilderne', s.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${s.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. ${s.talspersoner} ${s.talspersoner === 1 ? 'talsperson' : 'talspersoner'} (på vegne af en organisation) tæller ikke med. Hver kilde tæller én gang pr. artikel.`),
@@ -11440,7 +11449,7 @@ KK.artikelUI = (() => {
       arts.length > 0 && h('div', { class: 'art-noegletal' },
         noegletal(arts.length, arts.length === 1 ? 'artikel' : 'artikler'),
         noegletal(st.unikke, st.unikke === 1 ? 'kilde har medvirket' : 'kilder har medvirket'),
-        noegletal(st.snit.toLocaleString('da-DK', { maximumFractionDigits: 1 }), 'kilder pr. artikel'),
+        noegletal(st.snit.toLocaleString('da-DK', { maximumFractionDigits: 1 }), 'kilder pr. artikel', st.dokumenter ? `Personer og dokumenter. Kun personer: ${st.snitPersoner.toLocaleString('da-DK', { maximumFractionDigits: 1 })} pr. artikel` : undefined),
         noegletal(st.andelKvinder === null ? '–' : procent(st.andelKvinder), 'kvinder blandt kilderne', st.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${st.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. Talspersoner tæller ikke med.`)),
       h('div', { class: 'to-kol' },
         h('div', { class: 'stak' },
@@ -11450,7 +11459,7 @@ KK.artikelUI = (() => {
             xs.map(({ artikel: a, fraCase, viaKilde }) => h('div', { class: 'funk-raekke' + (markerer && valgte.has(a.id) ? ' sel' : '') },
               markerer && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: valgte.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) valgte.add(a.id); else valgte.delete(a.id); ui().render(); } })),
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
-                h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [!A.erUdgivet(a) && `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ''}`, A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
+                h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [!A.erUdgivet(a) && `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ''}`, A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.kildetalTekst(a.id)].filter(Boolean).join(' · ')))),
               godtLink(a.url) && h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')),
               gentaget && udgaveKnap(s, a),
               viaKilde ? h('span', { class: 'mini', title: 'Med via en kildes anvendelse i casen. Fjern den fra kildens registrering i casen.' }, 'Via casens kilde')
@@ -11502,7 +11511,7 @@ KK.artikelUI = (() => {
       markerTilstand && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: markeret.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) markeret.add(a.id); else markeret.delete(a.id); ui().render(); } })),
       h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
         h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype)].filter(Boolean).join(' · ') || '—')),
-        h('div', { class: 'meta muted small tnum' }, tal(nK, 'kilde', 'kilder'), nC > 0 && h('div', null, tal(nC, 'case', 'cases')))),
+        h('div', { class: 'meta muted small tnum' }, A.kildetalTekst(a.id), nC > 0 && h('div', null, tal(nC, 'case', 'cases')))),
       godtLink(a.url) ? h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }));
   }
   async function nyArtikel() {
@@ -11604,7 +11613,7 @@ KK.artikelUI = (() => {
       h('p', { class: 'muted small', style: { margin: '0 0 10px' } }, 'Vælg den artikel, der skal beholdes. Kilder og cases fra de andre flyttes over, tomme felter udfyldes, og dubletterne lægges i papirkurven.'),
       valg.map((v, i) => h('fieldset', { class: 'dub-grp' }, h('legend', null, `Gruppe ${i + 1}`),
         v.g.map((a) => h('label', { class: 'check dub-valg' }, h('input', { type: 'radio', name: `dub-${i}`, checked: v.behold === a.id, onchange: () => { v.behold = a.id; } }),
-          h('span', null, h('strong', null, a.titel || a.url), h('span', { class: 'muted small' }, ` · ${[A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder'), a.url && a.url.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ')}`))))))),
+          h('span', null, h('strong', null, a.titel || a.url), h('span', { class: 'muted small' }, ` · ${[A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.kildetalTekst(a.id), a.url && a.url.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ')}`))))))),
     knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Slå sammen', primaer: true, vaerdi: true }] });
     if (!ok) return;
     let n = 0;
