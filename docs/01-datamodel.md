@@ -585,3 +585,7 @@ Links til fx arrangøren, ét pr. linje i formatet `https://adresse | tekst` (te
 ### Artikelsamlinger.foerste_gang (skema 29)
 
 Hvornår begivenheden blev holdt første gang: et årstal (`1945`) eller en dato (`1945-05-05`). Bruges til jubilæer: rund = hvert 10. år, halvrund = 5, 15, 25 …
+
+### Artikler: læsertal (skema 30)
+
+`sidevisninger` og `konverteringer` er hele tal. `sidevisninger_dato` og `konverteringer_dato` er datoen for seneste opdatering af hvert tal.

@@ -41,6 +41,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Ret flere artikler på én gang.** Klik *Markér* i Artikelbanken, markér artiklerne, og vælg *Ret felter …* for at sætte fx sted, kommune og stofområde på dem alle.
 
+**Læsertal.** På en artikels side kan du skrive sidevisninger og konverteringer under *Læsertal*. Hvert tal gemmes med datoen for opdateringen.
+
 På en artikels side kan du trykke **Føj til begivenhed** for at lægge artiklen på en begivenhed. Er begivenheden tilbagevendende, vælger du udgave.
 
 **Pressekontakter på en organisation.** Tryk på **+** i kortet *Pressekontakter* på organisationens side, og vælg en person fra kildelisten. Med pilene ved siden af **+** bestemmer du, hvilken rækkefølge pressekontakterne står i. Kontaktpersonerne har en tilsvarende knap, og her gælder rækkefølgen inden for hver gruppe.

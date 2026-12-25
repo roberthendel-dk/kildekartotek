@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.71.0 – 25. december 2026
+
+- Artikelsiden har fået kortet **Læsertal** med felterne *Sidevisninger* og *Konverteringer*. Hvert tal gemmes med den dato, det blev opdateret, og datoen vises under feltet, fx "12.500 · opdateret 25.12.2026". Ændrer du kun det ene tal, beholder det andet sin dato. Et tomt felt fjerner tallet.
+- Skema 30: nye kolonner på Artikler: `sidevisninger`, `sidevisninger_dato`, `konverteringer`, `konverteringer_dato`. Ældre filer får dem tomme ved opgradering, og der tages sikkerhedskopi først.
+
 ## 1.70.3 – 25. december 2026
 
 - Rettet: en enkeltstående begivenhed stod under Begivenheder én gang for hvert år, den havde artikler fra, fx både 2026 og 2027. Nu står den kun under begivenhedens eget år med alle artiklerne. Har den ingen dato, bruges året for den første artikel.
