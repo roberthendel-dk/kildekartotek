@@ -1284,7 +1284,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.70.0';
+KK.VERSION = '1.70.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11146,7 +11146,7 @@ KK.artikelUI = (() => {
         : h('div', { class: 'card tom' }, 'Ingen samlinger endnu. Opret en samling til et emne (fx "Skolestruktur") eller en sag (fx "Sagen om havnebadet"), og læg artiklerne i den. Begivenheder har deres egen fane.'));
   }
   let begAar = ''; // valgt år i fanen Begivenheder ('' = alle)
-  let begKommune = ''; let begKategori = ''; let begGruppe = ''; // '' = efter år, 'serier' = tilbagevendende samlet, 'enkelt' = kun enkeltstående
+  let begKommune = ''; let begKategori = ''; let begGruppe = ''; let begSort = ''; // '' = dato/næste udgave, 'navn', 'artikler' // '' = efter år, 'serier' = tilbagevendende samlet, 'enkelt' = kun enkeltstående
   function begivenhedOversigt() {
     const ufilt = A.begivenhederPrAar();
     const kOf = (p) => A.begivenhedKommuner(p.samling, p.artikler);
@@ -11156,14 +11156,16 @@ KK.artikelUI = (() => {
     const alle = ufilt.map((x) => ({ ...x, poster: x.poster.filter((p) => iGruppe(p) && (!begKommune || (begKommune === '__uden' ? !kOf(p).length : kOf(p).includes(begKommune))) && (!begKategori || (begKategori === '__uden' ? !p.samling.kategori : p.samling.kategori === begKategori))) })).filter((x) => x.poster.length);
     const aarene = alle.map((x) => x.aar).filter(Boolean);
     if (begAar && !aarene.includes(begAar)) begAar = '';
-    const vis = begAar ? alle.filter((x) => x.aar === begAar) : alle;
+    const visU = begAar ? alle.filter((x) => x.aar === begAar) : alle;
+    const sortPoster = (ps) => (!begSort ? ps : [...ps].sort((a, b) => (begSort === 'artikler' ? b.antal - a.antal : 0) || a.samling.navn.localeCompare(b.samling.navn, 'da')));
+    const vis = visU.map((x) => ({ ...x, poster: sortPoster(x.poster) }));
     const ny = async () => { const s = await samlingDialog(null, 'begivenhed'); if (s) ui().gaaTil('artikler', s.id); };
     // Tilbagevendende begivenheder samlet: én linje pr. begivenhed med alle udgaver og artikler
     const idag = U.datoISO();
     const serier = begGruppe !== 'serier' ? [] : store.raekker('Artikelsamlinger').filter((x) => !x.slettet && x.type === 'begivenhed' && A.erGentaget(x))
       .filter((x) => (!begKategori || (begKategori === '__uden' ? !x.kategori : x.kategori === begKategori)) && (!begKommune || (begKommune === '__uden' ? !A.begivenhedKommuner(x).length : A.begivenhedKommuner(x).includes(begKommune))))
       .map((x) => { const kendte = A.kendteUdgaver(x); const naeste = A.udgaver(x).find((u) => (u.til || u.fra) >= idag); return { s: x, kendte, naeste, antal: A.samlingArtikler(x.id).length }; })
-      .sort((a, b) => (a.naeste?.fra || '9999').localeCompare(b.naeste?.fra || '9999') || a.s.navn.localeCompare(b.s.navn, 'da'));
+      .sort((a, b) => (begSort === 'navn' ? 0 : begSort === 'artikler' ? b.antal - a.antal : (a.naeste?.fra || '9999').localeCompare(b.naeste?.fra || '9999')) || a.s.navn.localeCompare(b.s.navn, 'da'));
     const serieListe = () => serier.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, h('section', { class: 'saml-mdr', 'aria-label': 'Tilbagevendende begivenheder' },
       h('h3', { class: 'saml-mdr-t' }, 'Tilbagevendende begivenheder', h('span', { style: { fontWeight: 400 } }, ` · ${serier.length}`)),
       serier.map(({ s, kendte, naeste, antal }) => { const j = naeste && A.jubilaeum(s, naeste.fra);
@@ -11181,6 +11183,8 @@ KK.artikelUI = (() => {
       h('div', { style: { margin: '0 0 12px', display: 'flex', gap: '8px', flexWrap: 'wrap' } },
         h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Vis begivenheder', onchange: (e) => { begGruppe = e.target.value; ui().render(); } },
           [['', 'Efter år'], ['serier', 'Tilbagevendende samlet'], ['enkelt', 'Kun enkeltstående']].map(([v, t]) => h('option', { value: v, selected: begGruppe === v }, t))),
+        h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Sortér', onchange: (e) => { begSort = e.target.value; ui().render(); } },
+          [['', begGruppe === 'serier' ? 'Sortér: næste udgave' : 'Sortér: dato'], ['navn', 'Sortér: navn'], ['artikler', 'Sortér: flest artikler']].map(([v, t]) => h('option', { value: v, selected: begSort === v }, t))),
         begGruppe !== 'serier' && aarene.length > 1 && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'År', onchange: (e) => { begAar = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !begAar }, 'Alle år'), aarene.map((y) => h('option', { value: y, selected: begAar === y }, y))),
         h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Type', onchange: (e) => { begKategori = e.target.value; ui().render(); } },

@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.70.1 – 25. december 2026
+
+- Artikelbank › Begivenheder: ny rullemenu til sortering, efter dato (næste udgave i det samlede overblik), **navn** eller **flest artikler**. Den virker i alle tre visninger. I årsvisningen sorteres der inden for hvert år.
+
 ## 1.70.0 – 25. december 2026
 
 - Artikelbank › Begivenheder har fået et valg ved siden af år, type og kommune:
