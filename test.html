@@ -2670,6 +2670,22 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
+  test('Stofområde på artikel med ét klik', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [s1, s2] = store.raekker('Stofområder');
+    const a = store.opret('Artikler', { titel: 'Test-stof', publiceringsdato: '2026-01-01' });
+    ok(A.skiftArtikelStof(a.id, s1.id), 'Slås til');
+    eq(store.hent('Artikler', a.id).stofomraade_id, s1.id, 'Første bliver primært');
+    A.skiftArtikelStof(a.id, s2.id);
+    eq(A.artikelStofomraader(store.hent('Artikler', a.id)), [s1.id, s2.id], 'Andet bliver ekstra');
+    ok(!A.skiftArtikelStof(a.id, s1.id), 'Slås fra');
+    eq(store.hent('Artikler', a.id).stofomraade_id, s2.id, 'Ekstra rykker op som primært');
+    eq(A.artikelStofomraader(store.hent('Artikler', a.id)), [s2.id]);
+    A.skiftArtikelStof(a.id, s2.id);
+    eq(A.artikelStofomraader(store.hent('Artikler', a.id)), [], 'Alle fjernet');
+  });
+
   test('Første gang og jubilæer på begivenheder', () => {
     demoKartotek();
     const A = KK.arbejde;

@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.69.0 – 25. december 2026
+
+- Artikelsiden har fået kortet **Stofområde** over Historietype. Ét klik slår et stofområde til eller fra. En artikel kan have flere stofområder, og det første er det primære. Fjernes det primære, rykker det næste op.
+
 ## 1.68.0 – 25. december 2026
 
 - Begivenheder har fået feltet **Første gang**, et år eller en dato, fx 1945 for Danmarks Befrielse. Det bruges til at vise jubilæer:
