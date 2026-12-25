@@ -1288,7 +1288,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.73.1';
+KK.VERSION = '1.73.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11289,8 +11289,8 @@ KK.artikelUI = (() => {
           h('button', { class: 'icon-btn', 'aria-label': `Ret ${s.navn}`, title: 'Ret begivenheden', onclick: () => samlingDialog(s).then((r) => { if (r) ui().render(); }) }, ic('pencil'))); })))
       : h('div', { class: 'card tom' }, 'Ingen tilbagevendende begivenheder med de valgte filtre. Vælg Gentages i en begivenhed, fx Hvert år.');
     return h('div', { class: 'side' },
-      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Begivenheder som festivaler, valg og mærkedage, sorteret efter år. En tilbagevendende begivenhed kan rumme alle årene.')),
-        h('div', { class: 'knaprk' }, h('button', { class: 'btn primary sm', onclick: ny }, ic('plus'), 'Ny begivenhed'), h('button', { class: 'btn sm', onclick: importer, title: 'Importér en fil lavet med knappen "Til Kildekartotek" i Redaktionelt Årshjul' }, ic('upload'), 'Importér fra Årshjul'))),
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Festivaler, valg og mærkedage sorteret efter år.')),
+        h('div', { class: 'knaprk' }, h('button', { class: 'btn sm', onclick: importer, title: 'Importér en fil lavet med knappen "Til Kildekartotek" i Redaktionelt Årshjul' }, ic('upload'), 'Importér fra Årshjul'), h('button', { class: 'btn primary sm', onclick: ny }, ic('plus'), 'Ny begivenhed'))),
       visningsvalg(),
       h('div', { style: { margin: '0 0 12px', display: 'flex', gap: '8px', flexWrap: 'wrap' } },
         h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Vis begivenheder', onchange: (e) => { begGruppe = e.target.value; ui().render(); } },

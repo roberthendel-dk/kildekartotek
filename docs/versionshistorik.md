@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.73.2 – 25. december 2026
+
+- Artikelbank › Begivenheder: knapperne står nu på titellinjen til højre, ligesom under Artikler, med *Ny begivenhed* yderst til højre. Underteksten er gjort kortere.
+
 ## 1.73.1 – 25. december 2026
 
 - Artikelbank › Begivenheder: *Ny begivenhed* står nu først og *Importér fra Årshjul* bagefter.
