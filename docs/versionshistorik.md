@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.70.2 – 25. december 2026
+
+- Begivenheder og samlinger: hver artikel har nu et linkikon, der åbner selve artiklen i en ny fane, ligesom i Artikelbanken. Det gælder også artiklerne under hvert punkt i Årshjulet.
+
 ## 1.70.1 – 25. december 2026
 
 - Artikelbank › Begivenheder: ny rullemenu til sortering, efter dato (næste udgave i det samlede overblik), **navn** eller **flest artikler**. Den virker i alle tre visninger. I årsvisningen sorteres der inden for hvert år.

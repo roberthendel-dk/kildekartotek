@@ -1284,7 +1284,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.70.1';
+KK.VERSION = '1.70.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11427,6 +11427,7 @@ KK.artikelUI = (() => {
               markerer && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: valgte.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) valgte.add(a.id); else valgte.delete(a.id); ui().render(); } })),
               h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, h('div', { class: 'ic-rund' }, ic('file')),
                 h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [!A.erUdgivet(a) && `${A.artikelstatusNavn(a)}${a.planlagt_dato ? ' til ' + U.fmtDato(a.planlagt_dato) : ''}`, A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), tal(A.artikelKilder(a.id).length, 'kilde', 'kilder')].filter(Boolean).join(' · ')))),
+              godtLink(a.url) && h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')),
               gentaget && udgaveKnap(s, a),
               viaKilde ? h('span', { class: 'mini', title: 'Med via en kildes anvendelse i casen. Fjern den fra kildens registrering i casen.' }, 'Via casens kilde')
                 : h('button', { class: 'icon-btn', title: fraCase ? 'Fjern fra samlingen og casen' : 'Fjern fra samlingen', 'aria-label': `Fjern ${a.titel || 'artiklen'} fra samlingen`, onclick: () => { A.fjernFraSamling(id, a.id); ui().toast(fraCase ? 'Artiklen er fjernet fra samlingen og casen' : 'Artiklen er fjernet fra samlingen'); } }, ic('x')))))))
@@ -12131,6 +12132,7 @@ KK.aarshjulUI = (() => {
       h('a', { href: href(a.id), class: 'aarshjul-titel' }, a.titel || '(uden titel)'),
       h('span', { class: 'muted small tnum' }, udgivet ? U.fmtDato(a.publiceringsdato) : (a.planlagt_dato ? U.fmtDato(a.planlagt_dato) : 'uden dato')),
       !udgivet && h('button', { class: 'btn ghost sm', onclick: () => udgivDialog(a), title: 'Markér som udgivet' }, ic('check'), h('span', { class: 'vh' }, `Markér ${a.titel} som udgivet`)),
+      /^https?:\/\/[^\s]+$/i.test(a.url || '') && h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')),
       s && A.erGentaget(s) && KK.artikelUI.udgaveKnap(s, a));
   }
   const aabne = new Set(); // udfoldede punkter (bevares mens siden er åben)
