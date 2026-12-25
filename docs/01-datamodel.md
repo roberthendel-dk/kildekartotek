@@ -577,3 +577,7 @@ Valgfri kobling til en case. Samlingens artikler er så de direkte tilføjede pl
 ### Artikelsamlinger.kommune – Flere steder
 
 Værdien `Flere steder` betyder, at begivenheden foregår flere steder (fx 1. maj). Så bruges artiklernes `kommune` og `ekstra_kommuner` som begivenhedens kommuner i filtre og visninger.
+
+### Artikelsamlinger.links (skema 28)
+
+Links til fx arrangøren, ét pr. linje i formatet `https://adresse | tekst` (teksten er valgfri). Kun http- og https-adresser gemmes.

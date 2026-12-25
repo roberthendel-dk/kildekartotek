@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.67.0 – 25. december 2026
+
+- Begivenheder og samlinger har fået feltet **Links**, fx arrangørens hjemmeside eller programmet. Skriv ét link pr. linje, eventuelt med en tekst efter adressen, fx `https://streetcut.dk Arrangørens side`. Linkene står under beskrivelsen på begivenhedens side og åbner i en ny fane.
+- Webadresser, der står direkte i beskrivelsen, kan nu også klikkes.
+- Skema 28: ny kolonne `Artikelsamlinger.links`. Ældre filer får kolonnen tom ved opgradering, og der tages sikkerhedskopi først.
+
 ## 1.66.0 – 25. december 2026
 
 - Årshjul: to nye knapper.

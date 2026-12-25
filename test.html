@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 26, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 27, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2668,6 +2668,20 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(s.kategori, 'politik');
     eq(A.gemSamling({ navn: 'X', type: 'begivenhed', kategori: 'noget' }).kategori || '', '', 'Ukendt type gemmes ikke');
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
+  });
+
+  test('Links på begivenheder og samlinger', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const ls = A.samlingLinks('https://streetcut.dk Arrangørens side\nwww.raekkerpak.dk\n  \nikke et link\njavascript:alert(1)\nProgram: https://gks.dk/program.');
+    eq(ls.map((l) => l.url), ['https://streetcut.dk/', 'https://www.raekkerpak.dk/', 'https://gks.dk/program'], 'Kun http(s), www får https, punktum fjernes');
+    eq(ls.map((l) => l.tekst), ['Arrangørens side', '', 'Program']);
+    const s = A.gemSamling({ navn: 'Street Cut', type: 'begivenhed', fra_dato: '2026-08-20', links: 'https://streetcut.dk Arrangør\nfoo' });
+    eq(s.links, 'https://streetcut.dk/ | Arrangør', 'Gemmes renset');
+    eq(A.samlingLinks(s)[0].tekst, 'Arrangør');
+    eq(A.linkDomaene('https://www.streetcut.dk/x'), 'streetcut.dk');
+    const s2 = A.gemSamling({ navn: 'Street Cut', type: 'begivenhed', fra_dato: '2026-08-20' }, s.id);
+    eq(s2.links, 'https://streetcut.dk/ | Arrangør', 'Uden links-felt røres links ikke');
   });
 
   test('Begivenheder flere steder: artiklernes kommune bestemmer', () => {
