@@ -2676,6 +2676,32 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
+  test('Import af begivenheder fra Årshjulet', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const H = ['Årshjul-ID', 'Navn', 'Type', 'Kategori (kode)', 'Fra dato', 'Til dato', 'Gentagelse', 'Gentagelse (kode)', 'Kendte datoer', 'Sted', 'Kommune', 'Flere steder', 'Links', 'Første gang', 'Beskrivelse'];
+    const eks = A.gemSamling({ navn: 'Haslev Festdage', type: 'begivenhed', fra_dato: '2025-08-08', til_dato: '2025-08-10', gentagelse: 'aarlig_ugedag', kommune: 'Faxe', beskrivelse: 'Min egen tekst' });
+    const tabel = [H,
+      ['AAR-1', 'Haslev Festdage', 'Begivenhed', '', '2024-08-09', '2024-08-11', 'Hvert år, samme ugedag', 'aarlig_ugedag', '2027-08-13/2027-08-15', 'Haslev', 'Faxe', '', 'https://haslevfestdage.dk Arrangør', '1976', 'Fra årshjulet'],
+      ['MRK-1', 'Befrielsen', 'Historisk mærkedag', 'maerkedag', '2026-05-05', '', 'Hvert år', 'aarlig', '', '', '', 'Ja', '', '1945-05-05', ''],
+      ['POL-1;POL-2', 'Byrådsmøde', 'Byråd', 'politik', '2027-01-26', '', 'Uregelmæssigt', 'datoer', '2027-02-23', '', 'Næstved', '', '', '', ''],
+      ['X', 'Uden dato', '', '', '', '', '', '', '', '', '', '', '', '', '']];
+    const plan = A.planBegivenhedsimport(tabel);
+    eq(plan.map((p) => [p.status, p.navn]), [['opdater', 'Haslev Festdage'], ['ny', 'Befrielsen'], ['ny', 'Byrådsmøde'], ['fejl', 'Uden dato']]);
+    const r = A.udfoerBegivenhedsimport(plan); eq(r, { ny: 2, opd: 1 });
+    const h = store.hent('Artikelsamlinger', eks.id);
+    eq(h.beskrivelse, 'Min egen tekst', 'Egen beskrivelse overskrives ikke');
+    ok(A.kendteUdgaver(h).some((u) => u.fra === '2027-08-13') && A.kendteUdgaver(h).some((u) => u.fra === '2024-08-09'), 'Nye datoer lagt til');
+    eq([h.sted, h.foerste_gang, A.samlingLinks(h).length], ['Haslev', '1976', 1], 'Tomme felter udfyldt');
+    const b = A.findSamling('Befrielsen'); eq([b.kommune, b.kategori, b.gentagelse, b.foerste_gang], [A.FLERE_STEDER, 'maerkedag', 'aarlig', '1945-05-05']);
+    const m = A.findSamling('Byrådsmøde'); eq([m.kommune, m.gentagelse, A.kendteUdgaver(m).length], ['Næstved', 'datoer', 2]);
+    eq(A.planBegivenhedsimport(tabel).filter((p) => p.status !== 'fejl').map((p) => p.status), ['uaendret', 'uaendret', 'uaendret'], 'Anden import ændrer intet');
+    // Byrådsmøde i en anden kommune bliver en ny begivenhed med kommunen i navnet
+    const p2 = A.planBegivenhedsimport([H, ['P', 'Byrådsmøde', 'Byråd', 'politik', '2027-01-28', '', 'Uregelmæssigt', 'datoer', '', '', 'Faxe', '', '', '', '']]);
+    eq([p2[0].status, p2[0].navn], ['ny', 'Byrådsmøde i Faxe']);
+    let fejlet = false; try { A.planBegivenhedsimport([['Noget', 'Andet']]); } catch { fejlet = true; } ok(fejlet, 'Forkert fil afvises');
+  });
+
   test('Dokumenter tæller med i kildetal og kilder pr. artikel', () => {
     demoKartotek();
     const A = KK.arbejde;

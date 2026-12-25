@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.73.0 – 25. december 2026
+
+- Artikelbank › Begivenheder: ny knap, **Importér fra Årshjul**. Den læser en fil lavet med knappen *Til Kildekartotek* i Redaktionelt Årshjul (version 2.32), dvs. begivenheder, politiske møder og historiske mærkedage, og viser først, hvad der sker:
+  - **Nye begivenheder** oprettes med type, gentagelse, datoer, sted, kommune eller *Flere steder*, links og første gang.
+  - **Eksisterende begivenheder** (samme navn, eller fx "Byrådsmøde i Næstved") overskrives aldrig. De får kun nye datoer, og tomme felter bliver udfyldt.
+  - Importerer du samme fil igen, sker der ingenting. Der tages en sikkerhedskopi før importen.
+
 ## 1.72.0 – 25. december 2026
 
 - Dokumenter og hjemmesider (fx en dagsorden) tæller nu med som kilder:
