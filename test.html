@@ -2714,6 +2714,17 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(st.koen.reduce((n, x) => n + x.antal, 0), 0, 'Dokumenter indgår ikke i køn');
   });
 
+  test('Kilkaya-links: ID fra sn.dk-adressen, to links før 20. oktober 2026', () => {
+    const A = KK.arbejde;
+    eq(A.snArtikelId('https://sjaellandske.sn.dk/article/6696921/titel'), '6696921');
+    eq(A.snArtikelId('https://www.sn.dk/naestved-kommune/titel/art1234567/'), '1234567');
+    eq(A.snArtikelId('https://example.dk/article/6696921'), '');
+    const ny = A.kilkayaLinks({ url: 'https://sjaellandske.sn.dk/article/6696921', publiceringsdato: '2026-11-02' });
+    eq(ny.length, 1); eq(ny[0][1], 'https://app.kilkaya.com/#/sn.dk/dashboard/pagereport?url=sjaellandske.sn.dk/article/6696921&nf=true&sn=pageview');
+    const gl = A.kilkayaLinks({ url: 'https://sjaellandske.sn.dk/article/6696921', publiceringsdato: '2026-10-19' });
+    eq(gl.length, 2); eq(gl[0][1], 'https://app.kilkaya.com/#/sn.dk/dashboard/pagereport?url=www.sn.dk/art6696921&nf=true&sn=pageview');
+    eq(A.kilkayaLinks({ url: 'https://example.dk/x' }).length, 0);
+  });
   test('Læsertal gemmes med dato', () => {
     demoKartotek();
     const A = KK.arbejde;

@@ -893,12 +893,12 @@ h2.rod { color: var(--danger); }
 .stat-kort { padding: 14px 16px; }
 .stat-kort > .h2 { margin: 0 0 10px; font-size: 14px; }
 .stat-gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.hb { display: grid; grid-template-columns: minmax(90px, 38%) 1fr 40px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; position: relative; }
+.hb { display: grid; grid-template-columns: minmax(90px, 38%) minmax(0, 1fr) minmax(40px, max-content); gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; position: relative; }
 .hb-navn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-spor { height: 10px; border-radius: 0 4px 4px 0; display: block; }
 .hb-fyld { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
 .hb:hover .hb-fyld { filter: brightness(1.12); }
-.hb-tal { text-align: right; color: var(--text-2); }
+.hb-tal { text-align: right; color: var(--text-2); white-space: nowrap; }
 .hb-liste details summary { cursor: pointer; padding: 6px 0 2px; }
 [data-tip] { position: relative; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); background: var(--text); color: var(--surface); font-size: 12px; padding: 5px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 5; }
@@ -1293,7 +1293,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.74.0';
+KK.VERSION = '1.74.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -6685,6 +6685,13 @@ KK.arbejde = (() => {
   }
   // Læsertal: sidevisninger og konverteringer gemmes med datoen for seneste opdatering
   const LAESERTAL = [['sidevisninger', 'Sidevisninger'], ['konverteringer', 'Konverteringer']];
+  /** Artikel-ID fra en sn.dk-adresse: sjaellandske.sn.dk/article/6696921 eller www.sn.dk/…/art6696921/ */
+  const snArtikelId = (url) => { const u = String(url || '').trim(); const host = (u.match(/^(?:https?:\/\/)?([^/?#:]+)/i) || [])[1] || ''; if (!/(^|\.)sn\.dk$/i.test(host)) return ''; const m = u.match(/\/article\/(\d{4,})/i) || u.match(/\/art(\d{4,})(?=[/?#.]|$)/i); return m ? m[1] : ''; };
+  /** Links til ekstern statistik i Kilkaya. Artikler fra før 20. oktober 2026 får også et link til den gamle adresse. */
+  const KILKAYA_SKIFT = '2026-10-20';
+  const kilkayaLinks = (a) => { const id = snArtikelId(a?.url); if (!id) return []; const lnk = (sti) => `https://app.kilkaya.com/#/sn.dk/dashboard/pagereport?url=${sti}&nf=true&sn=pageview`;
+    const nyt = ['Kilkaya', lnk(`sjaellandske.sn.dk/article/${id}`)]; const d = artikelDato(a);
+    return d && d < KILKAYA_SKIFT ? [['Kilkaya (gammel adresse)', lnk(`www.sn.dk/art${id}`)], ['Kilkaya (ny adresse)', nyt[1]]] : [nyt]; };
   function tolkAntal(x, navn) {
     const t = String(x ?? '').trim().replace(/[\s.]/g, ''); if (!t) return '';
     krav(/^\d+$/.test(t), `${navn} skal være et helt tal, fx 12.500.`); return String(Number(t));
@@ -8005,7 +8012,7 @@ KK.arbejde = (() => {
     FLERE_STEDER, erFlereSteder, artikelStyret, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
     ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, BEGIVENHEDSTYPER, begivenhedstypeNavn, gaetBegivenhedstype, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    LAESERTAL, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    LAESERTAL, snArtikelId, kilkayaLinks, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -11874,7 +11881,9 @@ KK.artikelUI = (() => {
               (() => { const i = kui().inp(o, f, { id: `laes-${f}`, inputmode: 'numeric', placeholder: '0' }); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); gem(); } }); return i; })(),
               h('div', { class: 'hint' }, a[f] !== undefined && a[f] !== '' ? `${fmt(a[f])} · opdateret ${a[`${f}_dato`] ? U.fmtDato(a[`${f}_dato`]) : 'ukendt dato'}` : 'Ikke registreret'));
             return kui().kortSek('Læsertal', h('div', { class: 'beskr-sek' }, h('div', { class: 'laes-rk' }, ...A.LAESERTAL.map(([f, navn]) => felt(f, navn))),
-              h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem læsertal')),
+              h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem læsertal'),
+                ...A.kilkayaLinks(a).map(([navn, url]) => h('a', { class: 'btn sm', href: url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklens statistik i Kilkaya' }, ic('chart'), navn))),
+              A.kilkayaLinks(a).length > 1 && h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Artiklen er fra før 20. oktober 2026, hvor adresserne skiftede. Tallene kan derfor ligge under begge adresser.'),
               h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Skriv de seneste tal, fx fra jeres analyseværktøj. Hvert tal gemmes med den dato, det blev opdateret. Et tomt felt fjerner tallet.'))); })(),
           kui().kortSek(`Medvirkende kilder (${kilder.length})`, h('div', null, kilder.length ? h('div', null, kilder.map(({ kilde: k, anvendelser }) => h('div', { class: 'funk-raekke art-kilde-r' },
             h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), k.kildeart === 'funktion' && !k.funktion ? 'Organisationen som kilde' : kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),

@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.74.1 – 25. december 2026
+
+- Læsertal på artiklens side har fået links til artiklens statistik i Kilkaya. ID'et findes i sn.dk-adressen. Artikler fra før 20. oktober 2026 får to links, ét til den gamle adresse og ét til den nye. Nyere artikler får kun det nye link.
+- Statistik: store tal i bjælkediagrammerne brydes ikke længere over to linjer.
+
 ## 1.74.0 – 25. december 2026
 
 - Artikelbank har fået en *Statistik*-visning. Den bygger på de artikler, der matcher filtrene, og viser nøgletal (sidevisninger, konverteringer, konverteringsrate, kilder pr. artikel og andel kvinder), artikler og sidevisninger pr. måned, historietyper, stofområder, geografi (kommuner og steder), medier samt topti over flest sidevisninger og konverteringer.

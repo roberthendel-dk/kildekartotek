@@ -41,7 +41,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Ret flere artikler på én gang.** Klik *Markér* i Artikelbanken, markér artiklerne, og vælg *Ret felter …* for at sætte fx sted, kommune og stofområde på dem alle.
 
-**Læsertal.** På en artikels side kan du skrive sidevisninger og konverteringer under *Læsertal*. Hvert tal gemmes med datoen for opdateringen.
+**Læsertal.** På en artikels side kan du skrive sidevisninger og konverteringer under *Læsertal*. Hvert tal gemmes med datoen for opdateringen. Er artiklen fra sn.dk, er der også links til artiklens statistik i Kilkaya: ét link for artikler fra 20. oktober 2026 og frem, og to links (gammel og ny adresse) for ældre artikler.
 
 **Statistik i Artikelbanken.** Vælg *Statistik* ved siden af Artikler, Artikelsamlinger og Begivenheder. Statistikken bruger de samme filtre (periode, medie, stofområde, historietype, samling og sted). Den viser nøgletal for sidevisninger, konverteringer, konverteringsrate og kilder, artikler og sidevisninger pr. måned, fordelingen på historietyper, stofområder, kommuner, steder og medier, og topti over de artikler, der har flest sidevisninger og konverteringer. Snit for sidevisninger regnes kun på artikler, der har et tal.
 
