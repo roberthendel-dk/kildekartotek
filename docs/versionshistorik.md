@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.68.0 – 25. december 2026
+
+- Begivenheder har fået feltet **Første gang**, et år eller en dato, fx 1945 for Danmarks Befrielse. Det bruges til at vise jubilæer:
+  - I Årshjulet står antallet af år ved hver udgave, og runde (10, 20, 30 …) og halvrunde (5, 15, 25 …) jubilæer er fremhævet, fx *80-års jubilæum*.
+  - Ny fane i Årshjulet: **Jubilæer** viser årets runde og halvrunde jubilæer.
+  - På begivenhedens side står "første gang 1945", og ved hver dato står fx "80 år – rundt jubilæum".
+  - Jubilæet kommer også med i Print / PDF og Generer overblik.
+- Skema 29: ny kolonne `Artikelsamlinger.foerste_gang`. Ældre filer får den tom ved opgradering, og der tages sikkerhedskopi først.
+
 ## 1.67.0 – 25. december 2026
 
 - Begivenheder og samlinger har fået feltet **Links**, fx arrangørens hjemmeside eller programmet. Skriv ét link pr. linje, eventuelt med en tekst efter adressen, fx `https://streetcut.dk Arrangørens side`. Linkene står under beskrivelsen på begivenhedens side og åbner i en ny fane.
