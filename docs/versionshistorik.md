@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.70.3 – 25. december 2026
+
+- Rettet: en enkeltstående begivenhed stod under Begivenheder én gang for hvert år, den havde artikler fra, fx både 2026 og 2027. Nu står den kun under begivenhedens eget år med alle artiklerne. Har den ingen dato, bruges året for den første artikel.
+
 ## 1.70.2 – 25. december 2026
 
 - Begivenheder og samlinger: hver artikel har nu et linkikon, der åbner selve artiklen i en ny fane, ligesom i Artikelbanken. Det gælder også artiklerne under hvert punkt i Årshjulet.

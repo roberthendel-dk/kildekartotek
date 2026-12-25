@@ -1284,7 +1284,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.70.2';
+KK.VERSION = '1.70.3';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -7038,12 +7038,14 @@ KK.arbejde = (() => {
     const pr = new Map(); const put = (aar, x) => { if (!pr.has(aar)) pr.set(aar, []); pr.get(aar).push(x); };
     for (const s of store.raekker('Artikelsamlinger').filter((x) => levendeSamling(x) && x.type === 'begivenhed')) {
       const arts = samlingArtikler(s.id).map((x) => x.artikel); const aarene = new Map(); const gent = erGentaget(s);
-      const aarAf = (a) => (gent ? udgaveFor(s, artikelDato(a), a.id)?.fra.slice(0, 4) : String(artikelDato(a)).slice(0, 4)) || '';
+      // Enkeltstående begivenhed: én linje i begivenhedens eget år (uden dato: året for den første artikel)
+      const egetAar = !gent && (String(s.fra_dato || '').slice(0, 4) || arts.map((a) => artikelDato(a) || a.planlagt_dato).filter(Boolean).sort()[0]?.slice(0, 4) || '');
+      const aarAf = (a) => (gent ? udgaveFor(s, artikelDato(a), a.id)?.fra.slice(0, 4) : egetAar) || '';
       for (const a of arts) { const y = aarAf(a); if (!aarene.has(y)) aarene.set(y, []); aarene.get(y).push(a); }
       const idag = U.datoISO(); const udgAar = gent ? kendteUdgaver(s).filter((u) => u.fra <= `${Number(idag.slice(0, 4)) + 1}-12-31`).map((u) => u.fra.slice(0, 4)) : [String(s.fra_dato || '').slice(0, 4)];
       for (const y of udgAar) if (y && !aarene.has(y)) aarene.set(y, []);
       if (!aarene.size) aarene.set('', []);
-      for (const [y, xs] of aarene) { const u = gent ? udgaver(s).find((x) => x.fra.slice(0, 4) === y) : null; const d = xs.map((a) => artikelDato(a)).filter(Boolean).sort(); put(y, { samling: s, artikler: xs, antal: xs.length, fra: u?.fra || d[0] || '', til: u?.til || d[d.length - 1] || '', udgave: u }); }
+      for (const [y, xs] of aarene) { const u = gent ? udgaver(s).find((x) => x.fra.slice(0, 4) === y) : null; const d = xs.map((a) => artikelDato(a)).filter(Boolean).sort(); put(y, { samling: s, artikler: xs, antal: xs.length, fra: u?.fra || (!gent && s.fra_dato) || d[0] || '', til: u?.til || (!gent && s.fra_dato && (s.til_dato || s.fra_dato)) || d[d.length - 1] || '', udgave: u }); }
     }
     return [...pr].map(([aar, poster]) => ({ aar, poster: poster.sort((a, b) => String(a.samling.fra_dato || a.fra).localeCompare(String(b.samling.fra_dato || b.fra)) || a.samling.navn.localeCompare(b.samling.navn, 'da')) }))
       .sort((a, b) => (b.aar || '0').localeCompare(a.aar || '0'));

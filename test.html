@@ -2239,8 +2239,14 @@ document.getElementById('app').addEventListener('load', async () => {
     A.foejTilSamling(s.id, arts.map((a) => a.id));
     const pr = A.begivenhederPrAar();
     const i = (y) => pr.find((x) => x.aar === y)?.poster.find((p) => p.samling.id === s.id);
-    eq(i('2026')?.antal, 2, '2026'); eq(i('2025')?.antal, 1, '2025');
-    ok(pr.findIndex((x) => x.aar === '2026') < pr.findIndex((x) => x.aar === '2025'), 'Nyeste år først');
+    // Enkeltstående: alt står under begivenhedens eget år (1.70.3)
+    eq(i('2026')?.antal, 3, '2026'); eq(i('2025'), undefined, 'Ikke også under 2025');
+    store.aendr('Artikler', arts[0].id, { publiceringsdato: '2025-06-10' });
+    const g = A.gemSamling({ navn: 'Sankt Hans', type: 'begivenhed', fra_dato: '2026-06-23', gentagelse: 'aarlig', udgaver: '2025-06-23' });
+    A.foejTilSamling(g.id, arts.map((a) => a.id));
+    const pr2 = A.begivenhederPrAar(); const j = (y) => pr2.find((x) => x.aar === y)?.poster.find((p) => p.samling.id === g.id);
+    eq(j('2026')?.antal, 2, 'Tilbagevendende 2026'); eq(j('2025')?.antal, 1, 'Tilbagevendende 2025');
+    ok(pr2.findIndex((x) => x.aar === '2026') < pr2.findIndex((x) => x.aar === '2025'), 'Nyeste år først');
     const tom = A.gemSamling({ navn: 'Juletræstænding', type: 'begivenhed', fra_dato: '2027-11-28' });
     eq(A.begivenhederPrAar().find((x) => x.aar === '2027')?.poster[0].samling.id, tom.id, 'Begivenhed uden artikler står under sin dato');
   });
@@ -2668,6 +2674,17 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(s.kategori, 'politik');
     eq(A.gemSamling({ navn: 'X', type: 'begivenhed', kategori: 'noget' }).kategori || '', '', 'Ukendt type gemmes ikke');
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
+  });
+
+  test('Enkeltstående begivenhed står kun i sit eget år', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const s = A.gemSamling({ navn: 'Indsættelse i Rønnebæk Kirke', type: 'begivenhed', fra_dato: '2026-12-10' });
+    const [a1, a2] = store.raekker('Artikler').filter((a) => !a.slettet);
+    store.aendr('Artikler', a1.id, { publiceringsdato: '2026-12-11' }); store.aendr('Artikler', a2.id, { publiceringsdato: '2027-01-10' });
+    A.foejTilSamling(s.id, [a1.id, a2.id]);
+    const linjer = A.begivenhederPrAar().flatMap((x) => x.poster.filter((p) => p.samling.id === s.id).map((p) => [x.aar, p.antal, p.fra]));
+    eq(linjer, [['2026', 2, '2026-12-10']], 'Én linje i 2026 med begge artikler');
   });
 
   test('Overlappende emneord kan afvises', () => {
