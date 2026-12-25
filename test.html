@@ -2670,6 +2670,17 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.gemSamling({ navn: 'Emne', type: 'emne', kategori: 'kultur' }).kategori || '', '', 'Kun begivenheder har type');
   });
 
+  test('Overlappende emneord kan afvises', () => {
+    demoKartotek();
+    const SG = KK.soeg;
+    const a = store.opret('Emneord', { navn: 'Fodbold', aktiv: 'ja' }); const b = store.opret('Emneord', { navn: 'Fodboldekspert', aktiv: 'ja' });
+    const har = () => SG.lignendeEmneord().some(([x, y]) => [x.id, y.id].sort().join() === [a.id, b.id].sort().join());
+    ok(har(), 'Parret foreslås');
+    SG.afvisEmnePar(b.id, a.id);
+    ok(!har(), 'Afvist par vises ikke');
+    ok(/Fodbold|emk_|emn_|[a-z]/.test(store.hentKV('Indstillinger', 'ikke_overlappende_emneord')), 'Gemt i filen');
+  });
+
   test('Stofområde på artikel med ét klik', () => {
     demoKartotek();
     const A = KK.arbejde;

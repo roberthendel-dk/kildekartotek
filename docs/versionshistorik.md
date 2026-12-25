@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.69.1 – 25. december 2026
+
+- Vedligeholdelse: et par under *Overlappende emneord* kan afvises med **Ikke overlappende**, fx Fodbold / Fodboldekspert. Parret vises så ikke igen, heller ikke under Emneord i Indstillinger, hvor det kan afvises med *(afvis)*. Afvisningerne gemmes i Excel-filen.
+
 ## 1.69.0 – 25. december 2026
 
 - Artikelsiden har fået kortet **Stofområde** over Historietype. Ét klik slår et stofområde til eller fra. En artikel kan have flere stofområder, og det første er det primære. Fjernes det primære, rykker det næste op.

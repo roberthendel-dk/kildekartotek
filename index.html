@@ -1284,7 +1284,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.69.0';
+KK.VERSION = '1.69.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -4976,10 +4976,16 @@ KK.soeg = (() => {
     });
   }
   /** Emneord, der ligner hinanden (til Vedligeholdelse og indstillinger). */
+  // Emneordpar, brugeren har afvist som overlappende (fx Fodbold / Fodboldekspert). Gemmes i filen under Indstillinger.
+  const IKKE_OVERLAP = 'ikke_overlappende_emneord';
+  const emneParNoegle = (a, b) => [a, b].sort().join('|');
+  function afvisteEmnePar() { try { return new Set(JSON.parse(store.hentKV('Indstillinger', IKKE_OVERLAP) || '[]')); } catch { return new Set(); } }
+  function afvisEmnePar(a, b) { const s = afvisteEmnePar(); s.add(emneParNoegle(a, b)); store.saetKV('Indstillinger', IKKE_OVERLAP, JSON.stringify([...s]), 'Emneordpar, der er markeret som ikke-overlappende'); }
   function lignendeEmneord() {
     const e = store.raekker('Emneord').filter((x) => !x.sammenflettet_til_id);
-    const par = [];
+    const par = []; const afviste = afvisteEmnePar();
     for (let i = 0; i < e.length; i++) for (let j = i + 1; j < e.length; j++) {
+      if (afviste.has(emneParNoegle(e[i].id, e[j].id))) continue;
       const a = U.normaliser(e[i].navn), b = U.normaliser(e[j].navn);
       if (a === b || a.startsWith(b) || b.startsWith(a) || afstand(a, b, 2) <= (Math.min(a.length, b.length) >= 8 ? 2 : 1)) par.push([e[i], e[j]]);
     }
@@ -5033,7 +5039,7 @@ KK.soeg = (() => {
   }
   const KOLL = new Intl.Collator('da');
 
-  return { tokens, afstand, byg, soeg, uddrag, TOMME_FILTRE, aktiveFiltre, filtrer, gemSoegning, laesSoegning, medlemmer, opretSamling, tilfoejTilSamling, fjernFraSamling, sletSamling, emneordBrug, flet, lignendeEmneord, lignende, get indeks() { return idx; } };
+  return { tokens, afstand, byg, soeg, uddrag, TOMME_FILTRE, aktiveFiltre, filtrer, gemSoegning, laesSoegning, medlemmer, opretSamling, tilfoejTilSamling, fjernFraSamling, sletSamling, emneordBrug, flet, afvisEmnePar, lignendeEmneord, lignende, get indeks() { return idx; } };
 })();
 
 /* ── KK.kildeUI: kildeoversigt, profiler, oprettelse og redigering (fase 2) ── */
@@ -6347,7 +6353,7 @@ KK.soegUI = (() => {
     const ny = { udtryk: '', synonymer: '' };
     return h('div', null,
       h('div', { class: 'sek' }, h('h2', null, 'Emneord og stofområder'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, 'Emneord er specifikke søgeord. Knyttes et emneord til et stofområde, findes kilden også ved filtrering på stofområdet.'),
-        par.length > 0 && h('div', { class: 'banner info' }, ic('info', 'l'), h('div', { class: 't' }, h('strong', null, 'Emneord, der ligner hinanden: '), par.map(([a, b], i) => [i ? ' · ' : '', h('button', { class: 'linkknap', onclick: () => flet((brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? a : b, (brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? b : a) }, `${a.navn} / ${b.navn}`)]))),
+        par.length > 0 && h('div', { class: 'banner info' }, ic('info', 'l'), h('div', { class: 't' }, h('strong', null, 'Emneord, der ligner hinanden: '), par.map(([a, b], i) => [i ? ' · ' : '', h('button', { class: 'linkknap', onclick: () => flet((brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? a : b, (brug.get(a.id) || 0) <= (brug.get(b.id) || 0) ? b : a) }, `${a.navn} / ${b.navn}`), ' ', h('button', { class: 'linkknap muted', title: 'Ikke overlappende – vis ikke igen', 'aria-label': `Afvis ${a.navn} / ${b.navn}`, onclick: () => { SG.afvisEmnePar(a.id, b.id); ui().toast('Vises ikke igen'); } }, '(afvis)')]), h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'Klik på et par for at flette, eller afvis det, hvis de ikke betyder det samme.'))),
         h('div', { class: 'card', style: { overflow: 'hidden' } }, emner.length ? h('div', { class: 'tabel-wrap', style: { maxHeight: '420px' } }, h('table', { class: 'table' }, h('thead', null, h('tr', null, h('th', null, 'Emneord'), h('th', null, 'Brugt'), h('th', null, 'Stofområde'), h('th', null, ''))), h('tbody', null, emner.map(rk)))) : h('div', { class: 'tom' }, 'Ingen emneord endnu. De oprettes, når du giver kilder emneord.'))),
       h('div', { class: 'sek' }, h('h2', null, 'Synonymer og forkortelser'), h('p', { class: 'muted small', style: { marginTop: '-4px' } }, 'Søgningen finder også synonymerne. Fx finder "skolelukning" også "skolestruktur".'),
         h('div', { class: 'card' },
@@ -10670,7 +10676,7 @@ KK.fase6UI = (() => {
       blok('gamle', 'Kilder, der ikke er opdateret længe', L.ikkeOpdateret, 'Uændret i over to år', (k) => h('div', { class: 'kv-rad' }, kildeLink(k, `Senest ændret ${U.fmtDato(String(k.aendret || k.oprettet).slice(0, 10))}`), handl(knap('Gennemse', () => kui().redigerKilde(k.id))))),
       blok('emne', 'Ubrugte emneord', L.ubrugteEmneord, 'Emneord, ingen kilde, case eller organisation bruger', (e) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, e.navn)), handl(knap('Slet', () => KV.sletUbrugteEmneord([e.id]), { toast: 'Emneordet er slettet' }))),
         h('div', { class: 'kv-rad', style: { justifyContent: 'flex-end' } }, h('button', { class: 'btn sm', onclick: async () => { if (await ui().bekraeft('Slet ubrugte emneord?', `${L.ubrugteEmneord.length} emneord, der ikke bruges, lægges i papirkurven.`, { ja: 'Slet' })) { KV.sletUbrugteEmneord(L.ubrugteEmneord.map((e) => e.id)); ui().toast('Ubrugte emneord er slettet'); } } }, 'Slet alle ubrugte …'))),
-      blok('overlap', 'Overlappende emneord', L.overlappendeEmneord, 'Emneord, der staves næsten ens og måske bør flettes', ([a, b]) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, `${a.navn} / ${b.navn}`)), handl(knap('Flet i indstillinger', () => ui().gaaTil('indstillinger'))))),
+      blok('overlap', 'Overlappende emneord', L.overlappendeEmneord, 'Emneord, der staves næsten ens og måske bør flettes', ([a, b]) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, `${a.navn} / ${b.navn}`)), handl(knap('Ikke overlappende', () => KK.soeg.afvisEmnePar(a.id, b.id), { toast: `${a.navn} og ${b.navn} vises ikke længere som overlappende` }), knap('Flet i indstillinger', () => ui().gaaTil('indstillinger'))))),
       blok('brudt', 'Brudte relationer og henvisninger', L.brudteRelationer, 'Peger på en kilde, organisation eller case, der er slettet', (b) => h('div', { class: 'kv-rad' }, h('div', { class: 'who', style: { padding: '8px 14px' } }, h('div', { class: 'name' }, { relation: 'Relation', tilknytning: 'Titel/organisation', casekilde: 'Kilde i case' }[b.type]), h('div', { class: 'sub' }, b.type === 'relation' ? `${KK.arbejde.objektNavn(b.raekke.fra_type, b.raekke.fra_id)} → ${KK.arbejde.objektNavn(b.raekke.til_type, b.raekke.til_id)}` : b.type === 'tilknytning' ? `${M.visningsnavn(store.hent('Kilder', b.raekke.kilde_id) || {})} · ${b.raekke.titel || ''}` : `${KK.arbejde.objektNavn('case', b.raekke.case_id)} · ${KK.arbejde.objektNavn('kilde', b.raekke.kilde_id)}`)),
         handl(knap(b.type === 'tilknytning' ? 'Behold som tekst' : 'Fjern', () => KV.retBrudt(b), { toast: 'Rettet' })))));
   }
