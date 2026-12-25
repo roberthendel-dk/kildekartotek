@@ -43,6 +43,8 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Læsertal.** På en artikels side kan du skrive sidevisninger og konverteringer under *Læsertal*. Hvert tal gemmes med datoen for opdateringen.
 
+**Statistik i Artikelbanken.** Vælg *Statistik* ved siden af Artikler, Artikelsamlinger og Begivenheder. Statistikken bruger de samme filtre (periode, medie, stofområde, historietype, samling og sted). Den viser nøgletal for sidevisninger, konverteringer, konverteringsrate og kilder, artikler og sidevisninger pr. måned, fordelingen på historietyper, stofområder, kommuner, steder og medier, og topti over de artikler, der har flest sidevisninger og konverteringer. Snit for sidevisninger regnes kun på artikler, der har et tal.
+
 På en artikels side kan du trykke **Føj til begivenhed** for at lægge artiklen på en begivenhed. Er begivenheden tilbagevendende, vælger du udgave.
 
 **Pressekontakter på en organisation.** Tryk på **+** i kortet *Pressekontakter* på organisationens side, og vælg en person fra kildelisten. Med pilene ved siden af **+** bestemmer du, hvilken rækkefølge pressekontakterne står i. Kontaktpersonerne har en tilsvarende knap, og her gælder rækkefølgen inden for hver gruppe.

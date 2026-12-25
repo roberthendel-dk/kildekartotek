@@ -985,6 +985,11 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .laes-felt label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
 .laes-felt .hint { margin-top: 4px; }
 @media (max-width: 480px) { .laes-rk { grid-template-columns: 1fr; } }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin: 14px 0; }
+.stat-grid .stat-bred { grid-column: 1 / -1; }
+.stat-grid .stat-kort { margin: 0; min-width: 0; }
+.stat-top { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.stat-top a { font-weight: 600; }
 .steder-bjaelke { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
 .steder-bjaelke .chip { cursor: pointer; font: inherit; font-size: 12.5px; }
 .steder-bjaelke .chip.on { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
@@ -1288,7 +1293,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.73.2';
+KK.VERSION = '1.74.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -10662,16 +10667,16 @@ KK.fase6UI = (() => {
   const gemFilt = () => { try { localStorage.setItem('kk-statistik', JSON.stringify(filt)); } catch { /* */ } ui().render(); };
   const MDR = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
   const mdrNavn = (n, lang = false) => { const [y, m] = n.split('-').map(Number); return lang ? `${['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'][m - 1]} ${y}` : MDR[m - 1]; };
-  function soejler(data) {
+  function soejler(data, { label = 'Nye kilder pr. måned', ental = 'ny kilde', flertal = 'nye kilder' } = {}) {
     const max = Math.max(1, ...data.map((d) => d.antal));
     const trin = max <= 4 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5 / 5) * 5;
     const top = Math.ceil(max / trin) * trin;
     const linjer = []; for (let v = 0; v <= top; v += trin) linjer.push(v);
     const visEtiket = (i) => data.length <= 12 || i % Math.ceil(data.length / 12) === 0 || i === data.length - 1;
-    return h('figure', { class: 'soejle-diagram', role: 'img', 'aria-label': `Nye kilder pr. måned: ${data.map((d) => `${mdrNavn(d.maaned, true)} ${d.antal}`).join(', ')}` },
+    return h('figure', { class: 'soejle-diagram', role: 'img', 'aria-label': `${label}: ${data.map((d) => `${mdrNavn(d.maaned, true)} ${d.antal}`).join(', ')}` },
       h('div', { class: 'sd-plot' },
         h('div', { class: 'sd-gitter', 'aria-hidden': 'true' }, linjer.map((v) => h('div', { class: 'sd-linje', style: { bottom: `${(v / top) * 100}%` } }, h('span', null, v)))),
-        h('div', { class: 'sd-soejler' }, data.map((d, i) => h('div', { class: 'sd-kol', tabindex: '0', 'data-tip': `${mdrNavn(d.maaned, true)}: ${tal(d.antal, 'ny kilde', 'nye kilder')}`, 'aria-label': `${mdrNavn(d.maaned, true)}: ${d.antal}` },
+        h('div', { class: 'sd-soejler' }, data.map((d, i) => h('div', { class: 'sd-kol', tabindex: '0', 'data-tip': `${mdrNavn(d.maaned, true)}: ${tal(d.antal, ental, flertal)}`, 'aria-label': `${mdrNavn(d.maaned, true)}: ${d.antal}` },
           h('div', { class: 'sd-soejle', style: { height: d.antal ? `max(3px, ${(d.antal / top) * 100}%)` : '0' } }),
           h('span', { class: 'sd-x' + (visEtiket(i) ? '' : ' skjult') }, mdrNavn(d.maaned) + (d.maaned.endsWith('-01') || i === 0 ? ` ${d.maaned.slice(2, 4)}` : '')))))));
   }
@@ -10842,7 +10847,7 @@ KK.fase6UI = (() => {
   document.addEventListener('DOMContentLoaded', start);
   /** Skifter statistikkens grundlag, fx fra artikelbanken. */
   function visGrundlag(g) { filt.grundlag = g; try { localStorage.setItem('kk-statistik', JSON.stringify(filt)); } catch { /* ingen lagring */ } }
-  return { bjaelker, toneKryds, toneKort, visGrundlag, sideStatistik, kvalitetSektion, tastaturoversigt, installationsRaekke, installationsStatus, GENVEJE };
+  return { bjaelker, soejler, toneKryds, toneKort, visGrundlag, sideStatistik, kvalitetSektion, tastaturoversigt, installationsRaekke, installationsStatus, GENVEJE };
 })();
 /* ── KK.artikelUI: artikelbank – publicerede artikler, deres kilder og cases, og hvem der fik ordet ── */
 KK.artikelUI = (() => {
@@ -10946,14 +10951,7 @@ KK.artikelUI = (() => {
     const stof = store.raekker('Stofområder').sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
     const genTegn = U.debounce(() => ui().render(), 200);
     const vaelg = (navn, valg, label) => h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': label, onchange: (e) => { filt[navn] = e.target.value; ui().render(); } }, valg.map(([v, t]) => h('option', { value: v, selected: filt[navn] === v }, t)));
-    const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
-    return h('div', { class: 'side' },
-      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
-        h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('a', { class: 'btn ghost sm', href: '#/papirkurv' }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
-          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
-      visningsvalg(),
-      dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
-      h('div', { class: 'knaprk' },
+    const filterRk = h('div', { class: 'knaprk' },
         h('div', { class: 'filterfelt', style: { flex: '1', minWidth: '200px', marginTop: 0 } }, ic('search'), h('input', { class: 'input', type: 'search', id: 'art-filter', placeholder: 'Søg i titel, kilder, organisationer, steder og samlinger', 'aria-label': 'Søg i artikler', value: filt.tekst, oninput: (e) => { filt.tekst = e.target.value; genTegn(); } })),
         vaelg('periode', [...PERIODER, ...aarMedArtikler().map((y) => [`y:${y}`, y]), ['egen', 'Vælg periode …']], 'Periode'),
         filt.periode === 'egen' && h('div', { class: 'periode-egen', role: 'group', 'aria-label': 'Selvvalgt periode' },
@@ -10965,7 +10963,16 @@ KK.artikelUI = (() => {
         vaelg('vinkel', [['', 'Alle historietyper'], ...A.historietyper().map(([v, t]) => [`type:${v}`, t]), ['type:', 'Uden historietype']], 'Historietype'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
         geoKnap(),
-        h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér')),
+        visning !== 'statistik' && h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér'));
+    if (visning === 'statistik') return artikelStatistik(liste, s, filterRk);
+    const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : Array.isArray(v) ? v.length : !!v));
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
+        h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('a', { class: 'btn ghost sm', href: '#/papirkurv' }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
+          h('button', { class: 'icon-btn', 'aria-label': 'Flere handlinger i Artikelbanken', onclick: (e) => ui().flydendeMenu(e.currentTarget, [{ tekst: 'Ret stofområder …', handling: stofomraadeDialog }]) }, ic('more')))),
+      visningsvalg(),
+      dub.length > 0 && h('div', { class: 'banner' }, ic('alert'), h('div', { class: 't' }, h('strong', null, `${tal(dub.length, 'mulig dublet', 'mulige dubletter')}. `), 'Samme artikel er registreret flere gange, fx med og uden "www" i linket.'), h('button', { class: 'btn sm', onclick: dubletDialog }, 'Gennemgå')),
+      filterRk,
       geoMaerker(),
       filt.emneord && store.hent('Emneord', filt.emneord) && h('div', { class: 'chips geo-maerker' }, h('button', { class: 'chip active', 'aria-label': `Fjern emneordet ${store.hent('Emneord', filt.emneord).navn} fra filteret`, onclick: () => { filt.emneord = ''; ui().render(); } }, `Emneord: ${store.hent('Emneord', filt.emneord).navn}`, ' ', ic('x'))),
       markerTilstand && artikelMasseBjaelke(liste),
@@ -11219,9 +11226,65 @@ KK.artikelUI = (() => {
     ui().render();
   }
   /* ── Samlinger: artikler grupperet under et emne eller en sag ── */
+  /** Statistik over de artikler, der matcher filtrene: læsertal, historietyper, stofområder, geografi og medier. */
+  function artikelStatistik(liste, s, filterRk) {
+    const F = KK.fase6UI; const tl = (x) => Number(x).toLocaleString('da-DK', { maximumFractionDigits: 1 });
+    const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
+    const medSv = liste.filter((a) => num(a.sidevisninger) !== null), medKv = liste.filter((a) => num(a.konverteringer) !== null);
+    const sumSv = medSv.reduce((n, a) => n + num(a.sidevisninger), 0), sumKv = medKv.reduce((n, a) => n + num(a.konverteringer), 0);
+    const begge = liste.filter((a) => num(a.sidevisninger) > 0 && num(a.konverteringer) !== null);
+    const rate = begge.length ? begge.reduce((n, a) => n + num(a.konverteringer), 0) / begge.reduce((n, a) => n + num(a.sidevisninger), 0) : null;
+    const uden = liste.filter((a) => !A.artikelKilder(a.id).length && !store.raekker('Dokumentkilder').some((d) => d.artikel_id === a.id)).length;
+    // Fordeling: tæl artikler (eller summér et tal) pr. værdi; en artikel kan have flere værdier
+    const fordel = (noegler, vaerdi = () => 1, gns = false) => { const m = new Map(); for (const a of liste) { const v = vaerdi(a); if (v === null) continue; for (const k of new Set(noegler(a))) { const x = m.get(k) || { sum: 0, n: 0 }; x.sum += v; x.n++; m.set(k, x); } }
+      return [...m].map(([navn, x]) => ({ navn, antal: gns ? Math.round(x.sum / x.n) : x.sum, n: x.n })).filter((d) => d.antal > 0 || !gns).sort((a, b) => b.antal - a.antal || a.navn.localeCompare(b.navn, 'da')); };
+    const typer = (a) => { const t = A.historietypeListe(a.historietype).map((x) => A.historietypeNavn(x)).filter(Boolean); return t.length ? t : ['Uden historietype']; };
+    const stofN = (a) => { const xs = A.artikelStofomraader(a).map((id) => store.hent('Stofområder', id)?.navn).filter(Boolean); return xs.length ? xs : ['Uden stofområde']; };
+    const kom = (a) => { const xs = A.artikelKommuner(a); return xs.length ? xs : ['Uden kommune']; };
+    const steder = (a) => [a.sted, ...String(a.ekstra_steder || '').split(';')].map((x) => String(x || '').trim()).filter(Boolean);
+    const medie = (a) => { const xs = A.medieListe(a); return xs.length ? xs : ['Uden medie']; };
+    const sv = (a) => num(a.sidevisninger), kv = (a) => num(a.konverteringer);
+    // Pr. måned (fra første til sidste måned i udvalget, højst 36 måneder)
+    const mdr = (vaerdi) => { const m = new Map(); for (const a of liste) { const d = A.artikelDato(a); const v = vaerdi(a); if (!d || v === null) continue; const k = d.slice(0, 7); m.set(k, (m.get(k) || 0) + v); }
+      const ks = [...m.keys()].sort(); if (!ks.length) return []; const ud = []; let [y, mm] = ks[0].split('-').map(Number); const [y2, m2] = ks[ks.length - 1].split('-').map(Number);
+      while (y < y2 || (y === y2 && mm <= m2)) { const k = `${y}-${String(mm).padStart(2, '0')}`; ud.push({ maaned: k, antal: m.get(k) || 0 }); mm++; if (mm > 12) { mm = 1; y++; } } return ud.slice(-36); };
+    const top = (felt, n = 10) => liste.filter((a) => num(a[felt]) > 0).sort((a, b) => num(b[felt]) - num(a[felt])).slice(0, n);
+    const topKort = (titel, felt, enhed) => { const xs = top(felt); return h('div', { class: 'card stat-kort' }, h('h3', { class: 'h2' }, titel), xs.length ? h('ol', { class: 'stat-top' }, xs.map((a) => h('li', null, h('a', { href: href('artikler', a.id) }, a.titel || 'Uden titel'), h('span', { class: 'muted small tnum' }, ` ${tl(num(a[felt]))} ${enhed}${a[`${felt}_dato`] ? ` · opdateret ${U.fmtDato(a[`${felt}_dato`])}` : ''}`)))) : h('div', { class: 'tom' }, `Ingen artikler har ${enhed} endnu. Skriv dem under Læsertal på artiklens side.`)); };
+    const am = mdr(() => 1), svm = mdr(sv);
+    const harLaes = medSv.length || medKv.length;
+    return h('div', { class: 'side' },
+      h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Statistik over de artikler, der matcher filtrene.'))),
+      visningsvalg(), filterRk, geoMaerker(),
+      !liste.length ? h('div', { class: 'card tom' }, 'Ingen artikler matcher filtrene.') : h('div', null,
+        h('div', { class: 'art-noegletal' },
+          noegletal(liste.length, liste.length === 1 ? 'artikel' : 'artikler'),
+          noegletal(medSv.length ? tl(sumSv) : '–', 'sidevisninger', medSv.length ? `For ${tal(medSv.length, 'artikel', 'artikler')} med registrerede sidevisninger` : 'Ingen sidevisninger registreret'),
+          medSv.length > 0 && noegletal(tl(Math.round(sumSv / medSv.length)), 'sidevisninger pr. artikel', 'Gennemsnit for artikler med registrerede sidevisninger'),
+          noegletal(medKv.length ? tl(sumKv) : '–', 'konverteringer', medKv.length ? `For ${tal(medKv.length, 'artikel', 'artikler')} med registrerede konverteringer` : 'Ingen konverteringer registreret'),
+          rate !== null && noegletal(`${(rate * 100).toLocaleString('da-DK', { maximumFractionDigits: 2 })} %`, 'konverteringsrate', 'Konverteringer delt med sidevisninger for artikler, der har begge tal'),
+          noegletal(tl(s.snit), 'kilder pr. artikel'),
+          noegletal(s.andelKvinder === null ? '–' : procent(s.andelKvinder), 'kvinder blandt kilderne'),
+          uden > 0 && noegletal(uden, uden === 1 ? 'artikel uden kilder' : 'artikler uden kilder', 'Hverken personer eller dokumenter registreret')),
+        h('div', { class: 'stat-grid' },
+          am.length > 1 && h('div', { class: 'card stat-kort stat-bred' }, h('h3', { class: 'h2' }, 'Artikler pr. måned'), F.soejler(am, { label: 'Artikler pr. måned', ental: 'artikel', flertal: 'artikler' })),
+          svm.some((d) => d.antal) && h('div', { class: 'card stat-kort stat-bred' }, h('h3', { class: 'h2' }, 'Sidevisninger pr. måned'), F.soejler(svm, { label: 'Sidevisninger pr. måned', ental: 'sidevisning', flertal: 'sidevisninger' }), h('p', { class: 'hint' }, 'Efter artiklernes udgivelsesmåned.')),
+          F.bjaelker('Historietyper', fordel(typer), { enhed: 'artikler', ental: 'artikel' }),
+          harLaes && F.bjaelker('Sidevisninger pr. artikel efter historietype', fordel(typer, sv, true), { enhed: 'sidevisninger i snit', ental: 'sidevisning i snit' }),
+          harLaes && F.bjaelker('Konverteringer efter historietype', fordel(typer, kv), { enhed: 'konverteringer', ental: 'konvertering' }),
+          F.bjaelker('Stofområder', fordel(stofN), { enhed: 'artikler', ental: 'artikel' }),
+          harLaes && F.bjaelker('Sidevisninger pr. artikel efter stofområde', fordel(stofN, sv, true), { enhed: 'sidevisninger i snit', ental: 'sidevisning i snit' }),
+          F.bjaelker('Geografi: kommuner', fordel(kom), { maks: 10, enhed: 'artikler', ental: 'artikel' }),
+          F.bjaelker('Geografi: steder', fordel(steder), { maks: 10, enhed: 'artikler', ental: 'artikel' }),
+          harLaes && F.bjaelker('Sidevisninger pr. artikel efter kommune', fordel(kom, sv, true), { maks: 10, enhed: 'sidevisninger i snit', ental: 'sidevisning i snit' }),
+          harLaes && F.bjaelker('Konverteringer efter kommune', fordel(kom, kv), { maks: 10, enhed: 'konverteringer', ental: 'konvertering' }),
+          F.bjaelker('Medier', fordel(medie), { enhed: 'artikler', ental: 'artikel' }),
+          topKort('Flest sidevisninger', 'sidevisninger', 'sidevisninger'),
+          topKort('Flest konverteringer', 'konverteringer', 'konverteringer')),
+        h('p', { class: 'hint' }, 'En artikel med flere historietyper, stofområder eller kommuner tæller med under hver af dem. Snit for sidevisninger regnes kun på artikler, der har et tal. Kildestatistik (køn, alder, kildetyper) findes under Statistik i menuen.')));
+  }
   function visningsvalg() {
     const nA = store.raekker('Artikler').length; const sl = store.raekker('Artikelsamlinger'); const nB = sl.filter((s) => s.type === 'begivenhed').length; const nS = sl.length - nB;
-    return U.segMenu({ label: 'Vis', style: { marginBottom: '12px' }, valg: [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`], ['begivenheder', `Begivenheder (${nB})`]], valgt: visning, vaelg: (v) => { visning = v; ui().render(); } });
+    return U.segMenu({ label: 'Vis', style: { marginBottom: '12px' }, valg: [['artikler', `Artikler (${nA})`], ['samlinger', `Artikelsamlinger (${nS})`], ['begivenheder', `Begivenheder (${nB})`], ['statistik', 'Statistik']], valgt: visning, vaelg: (v) => { visning = v; ui().render(); } });
   }
   const periodeTekst = (fra, til) => (fra ? (fra === til ? U.fmtDato(fra) : `${U.fmtDato(fra)} – ${U.fmtDato(til)}`) : '');
   function samlingOversigt() {

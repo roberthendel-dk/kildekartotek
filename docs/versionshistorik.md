@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.74.0 – 25. december 2026
+
+- Artikelbank har fået en *Statistik*-visning. Den bygger på de artikler, der matcher filtrene, og viser nøgletal (sidevisninger, konverteringer, konverteringsrate, kilder pr. artikel og andel kvinder), artikler og sidevisninger pr. måned, historietyper, stofområder, geografi (kommuner og steder), medier samt topti over flest sidevisninger og konverteringer.
+
 ## 1.73.2 – 25. december 2026
 
 - Artikelbank › Begivenheder: knapperne står nu på titellinjen til højre, ligesom under Artikler, med *Ny begivenhed* yderst til højre. Underteksten er gjort kortere.
