@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.73.1 – 25. december 2026
+
+- Artikelbank › Begivenheder: *Ny begivenhed* står nu først og *Importér fra Årshjul* bagefter.
+
 ## 1.73.0 – 25. december 2026
 
 - Artikelbank › Begivenheder: ny knap, **Importér fra Årshjul**. Den læser en fil lavet med knappen *Til Kildekartotek* i Redaktionelt Årshjul (version 2.32), dvs. begivenheder, politiske møder og historiske mærkedage, og viser først, hvad der sker:
