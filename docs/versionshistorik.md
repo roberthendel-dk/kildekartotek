@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.75.0 – 26. december 2026
+
+- Begivenheder kan have start- og sluttidspunkt. Felterne er valgfrie og vises kun, når de er udfyldt, fx *kl. 19.30–22.00*: i Årshjulet (også når kortet er foldet sammen), på listen over begivenheder og på begivenhedens side.
+- Skemaversion 31: kolonnerne `fra_tid` og `til_tid` på Artikelsamlinger. Der tages backup før migreringen, og intet eksisterende ændres.
+
 ## 1.74.1 – 25. december 2026
 
 - Læsertal på artiklens side har fået links til artiklens statistik i Kilkaya. ID'et findes i sn.dk-adressen. Artikler fra før 20. oktober 2026 får to links, ét til den gamle adresse og ét til den nye. Nyere artikler får kun det nye link.

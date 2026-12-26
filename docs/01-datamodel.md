@@ -586,6 +586,11 @@ Links til fx arrangøren, ét pr. linje i formatet `https://adresse | tekst` (te
 
 Hvornår begivenheden blev holdt første gang: et årstal (`1945`) eller en dato (`1945-05-05`). Bruges til jubilæer: rund = hvert 10. år, halvrund = 5, 15, 25 …
 
+
+### Artikelsamlinger.fra_tid og til_tid (skema 31)
+
+Valgfrit start- og sluttidspunkt på en begivenhed, gemt som `TT:MM` (fx `19:30`). Tidspunktet gælder alle begivenhedens datoer og vises kun, når det er udfyldt: `kl. 19.30–22.00`, `kl. 19.30` eller `til kl. 22.00`. Migreringen fra skema 30 tilføjer kolonnerne tomme; der tages backup først, og intet eksisterende ændres. Importen fra Årshjulet udfylder dem fra kolonnerne Starttidspunkt/Sluttidspunkt (eller Tidspunkt), hvis de findes, og kun når feltet er tomt.
+
 ### Artikler: læsertal (skema 30)
 
 `sidevisninger` og `konverteringer` er hele tal. `sidevisninger_dato` og `konverteringer_dato` er datoen for seneste opdatering af hvert tal.
