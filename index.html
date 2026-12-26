@@ -1325,7 +1325,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.81.2';
+KK.VERSION = '1.82.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -3598,6 +3598,7 @@ KK.ui = (() => {
       KK.telefonbog.indstilling(),
       KK.kildeUI.indstillingKopiformater(),
       KK.soegUI.indstillingEmneord(),
+      KK.soegUI.indstillingStofomraader(),
       KK.soegUI.indstillingHistorietyper(),
       h('div', { class: 'sek' }, h('h2', null, 'Papirkurv'), h('div', { class: 'card' },
         h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, 'Slettefrist'), h('span', null, 'Kilder i papirkurven slettes permanent efter dette antal dage. Der tages en backup først.')),
@@ -6394,6 +6395,16 @@ KK.soegUI = (() => {
   }
 
   /* ── Emneord, stofområder og synonymer under Indstillinger ── */
+  /** Indstillinger: stofområder til artikler, kilder og emneord. */
+  function indstillingStofomraader() {
+    const A = KK.arbejde; const l = A.stofomraader();
+    const aktive = l.filter((x) => x.stof.aktiv !== 'nej'); const skjulte = l.length - aktive.length;
+    return h('div', { class: 'sek' }, h('h2', null, 'Stofområder'),
+      h('p', { class: 'muted small', style: { marginTop: '-4px' } }, 'Stofområder bruges på artikler, kilder og emneord og i statistikken.'),
+      h('div', { class: 'card' },
+        h('div', { class: 'indstilling' }, h('div', { class: 't' }, h('strong', null, `${aktive.length} stofområder${skjulte ? ` (+ ${skjulte} skjult${skjulte === 1 ? '' : 'e'})` : ''}`), h('span', null, aktive.map((x) => x.stof.navn).join(', ') || 'Ingen endnu.')),
+          h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: () => KK.artikelUI.stofomraadeDialog() }, ic('pencil'), 'Tilføj og ret …')))));
+  }
   /** Indstillinger: dine egne historietyper til artikler. */
   function indstillingHistorietyper() {
     const A = KK.arbejde; const egne = A.egneHistorietyper(); const brug = A.historietypeBrug();
@@ -6432,7 +6443,7 @@ KK.soegUI = (() => {
             h('div', { class: 'k' }, h('button', { class: 'btn sm', onclick: () => { if (!ny.udtryk.trim() || !ny.synonymer.trim()) return; store.opret('Synonymer', { udtryk: ny.udtryk.trim(), synonymer: ny.synonymer.trim(), type: 'synonym' }); ui().toast('Synonymet er tilføjet'); } }, ic('plus'), 'Tilføj'))))));
   }
 
-  return { palet, fremhaev, grundLinje, visCase, visOrganisation, visArtikel, filterPanel, filterEtiketter, gemteMenu, samlingMenu, samlingerSide, lignende, indstillingEmneord, spoergNavn, indstillingHistorietyper };
+  return { palet, fremhaev, grundLinje, visCase, visOrganisation, visArtikel, filterPanel, filterEtiketter, gemteMenu, samlingMenu, samlingerSide, lignende, indstillingEmneord, spoergNavn, indstillingHistorietyper, indstillingStofomraader };
 })();
 
 /* ── KK.arbejde: kontaktlog, anvendelse, cases, organisationer, relationer, opfølgninger, indbakke (fase 4) ── */
@@ -12144,7 +12155,7 @@ KK.artikelUI = (() => {
   }
   const kv = (par) => h('dl', { class: 'kv', style: { padding: '0 14px 14px' } }, par.filter(([, v]) => v).flatMap(([t, v]) => [h('dt', null, t), h('dd', null, v)]));
 
-  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, laegPaaBegivenhed, udgaveKnap, foejArtikelTilSamling, emailListeTekst };
+  return { side, nyArtikel, dubletDialog, importPanel, samlingDialog, vaelgArtikler, laegPaaBegivenhed, udgaveKnap, foejArtikelTilSamling, emailListeTekst, stofomraadeDialog };
 })();
 /* ── KK.telefonbog: kilderne i Kontakter på iPhone via en skrivebeskyttet CardDAV-server ──
    Webappen laver en telefonbog med navn, numre, mails, organisation og stilling, krypterer den

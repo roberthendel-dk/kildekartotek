@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.82.0 – 26. december 2026
+
+- *Indstillinger* har fået afsnittet **Stofområder**. Det viser de stofområder, du har, og knappen **Tilføj og ret …** åbner samme vindue som i Artikelbanken. Her kan du tilføje, omdøbe, flytte, skjule og slette stofområder. Hidtil lå det kun i menuen *…* i Artikelbanken.
+
 ## 1.81.2 – 26. december 2026
 
 - Ikonerne for billedserie og liveblog i artikellisten er nu lige så tydelige som video: billedserie er hvid på grøn, og liveblog er hvid på rød. Video er stadig hvid på blå.
