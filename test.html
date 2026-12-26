@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 32, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 33, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2898,6 +2898,22 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(r.find((x) => x.dok.type === 'dagsorden').antal, 2, 'Tæller artiklerne');
     eq(A.tidligereDokumenter('byrådet', { udenArtikel: c.id }).length, 1, 'Søgning');
     eq(A.tidligereDokumenter('', { udenArtikel: a.id }).map((x) => x.dok.type), ['hjemmeside'], 'Dokumenter, artiklen allerede har, vises ikke');
+  });
+
+  test('Indhold i artiklen: video kan markeres, filtreres og tælles', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b, c] = store.raekker('Artikler');
+    eq(A.saetIndhold([a.id], 'video'), 1, 'Skift til');
+    eq(A.saetIndhold([a.id, b.id], 'video', true), 1, 'Kun b ændres');
+    A.saetIndhold([b.id], 'billedserie', true);
+    eq(store.hent('Artikler', b.id).indhold, 'video;billedserie');
+    ok(A.artikelOversigt({ indhold: 'video' }).some((x) => x.id === a.id) && !A.artikelOversigt({ indhold: 'video' }).some((x) => x.id === c.id), 'Filter');
+    ok(A.artikelOversigt({ indhold: 'ingen' }).every((x) => !A.indholdListe(x).length), 'Uden indhold');
+    const st = KK.statistik.artikler([a.id, b.id, c.id]);
+    eq(st.medVideo, 2); eq(st.indhold.find((x) => x.navn === 'Video').antal, 2);
+    eq(A.saetIndhold([a.id], 'video', false), 1); eq(A.indholdListe(store.hent('Artikler', a.id)), []);
+    let fejl = ''; try { A.saetIndhold([a.id], 'film'); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl));
   });
 
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {

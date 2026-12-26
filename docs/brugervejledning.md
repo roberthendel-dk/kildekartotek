@@ -69,6 +69,8 @@ På en artikels side kan du trykke **Føj til begivenhed** for at lægge artikle
 
 **Samling og case.** Vælg *Knyt til case* på en artikelsamling. Så hører artiklerne til begge steder, og du skal kun tilføje dem én gang.
 
+**Video og andet indhold.** Marker i kortet *Indhold* på artiklens side, om artiklen har video, billedserie, grafik, lyd eller er en liveblog. Filtrér på det i Artikelbanken med *Indhold*.
+
 **Relaterede artikler.** Tryk på **+** i kortet *Relaterede artikler* på artiklens side, og vælg artikler fra Artikelbanken eller indsæt et link.
 
 **Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den. Har du brugt dokumentet før, så find det under *Brug et dokument, du har brugt før*, så slipper du for at taste det igen.

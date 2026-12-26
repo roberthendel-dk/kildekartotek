@@ -602,3 +602,8 @@ Valgfrit start- og sluttidspunkt på en begivenhed, gemt som `TT:MM` (fx `19:30`
 ### Artikelsamlinger.praecision (skema 33)
 
 Omtrentlig tid på en begivenhed. Tom betyder fast dato. `uge` betyder hele ugen omkring fra_dato (mandag–søndag). `maaned` betyder hele måneden, eller månederne fra fra_dato til til_dato. `periode` betyder, at fra_dato og til_dato er omtrentlige yderpunkter. `ukendt` betyder endnu uden tidspunkt: begivenheden har ingen udgaver og står under fanen *Uden dato* i Årshjulet. Udgaverne udvides til hele ugen eller måneden, når de beregnes. De gemte datoer ændres ikke, og en tilbagevendende begivenhed gentages som før. Migreringen fra skema 32 tilføjer kolonnen tom (backup først; intet ændres). Importen fra Årshjul-appen læser kolonnen *Præcision*.
+
+
+## Artikler: indhold (skemaversion 34)
+
+Særligt indhold i artiklen, adskilt af semikolon: `video`, `billedserie`, `grafik`, `lyd`, `liveblog`.

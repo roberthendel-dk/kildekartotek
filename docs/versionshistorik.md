@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.81.0 – 26. december 2026
+
+- Artiklens side har fået kortet **Indhold**. Her markerer du med et klik, om artiklen har **video**, billedserie, grafik eller kort, lyd eller podcast eller er en liveblog. Klik igen for at fjerne markeringen.
+- I artikellisten har artikler med video et udfyldt afspil-ikon i stedet for dokumentikonet, og indholdet står under rubrikken.
+- Artikelbanken har fået filteret **Indhold**, fx *Med video* eller *Uden video m.m.*
+- Statistikken viser fordelingen under *Indhold i artiklerne*.
+- I masseredigering kan knappen **Indhold** markere eller fjerne fx video på alle markerede artikler.
+- Markeringen gemmes i den nye kolonne `indhold` i arket *Artikler* (skemaversion 34). Ældre filer får kolonnen automatisk første gang, de åbnes.
+
 ## 1.80.0 – 26. december 2026
 
 - Dokumenter og hjemmesider kan genbruges. Når du tilføjer et dokument til en artikel, står **Brug et dokument, du har brugt før** øverst i vinduet. Søg i titel, link eller afsender, og klik på dokumentet. Så udfyldes type, titel, link, dato, afsender og note, og du kan rette det, der er anderledes. Hvert dokument står kun én gang, med antallet af artikler, det er brugt i. Dokumenter, artiklen allerede har, vises ikke.
