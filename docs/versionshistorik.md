@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.76.0 – 26. december 2026
+
+- Årshjul › Print / PDF har fået flere valg. Under *Hvad kommer med* kan du vælge periode (hele visningen eller kun fra i dag og frem). Du kan også vælge, hvilke artikler der står under punkterne: alle, kun planlagte (så tidligere dækning udelades), kun udgivne eller ingen. Begivenheder og fødselsdage uden artikler kan udelades. Under *Kolonner* kan du til- og fravælge tidspunkt, type, sted og antal artikler og få en tom kolonne til noter. Dialogen viser hele tiden, hvor mange punkter der kommer med.
+
 ## 1.75.2 – 26. december 2026
 
 - Årshjul: listen ligner nu visningen i Årshjul-appen. Titlen står stort og fedt; under den en linje med farveprik og type, ugedag og tidspunkt samt sted; og nederst små mærker for antal artikler, jubilæum og anslået dato. Kommende dage uden artikler får mærket *Ingen artikler planlagt*. Datoboksen viser også året, og månedsoverskrifterne har en farvet streg i årstidens farve.

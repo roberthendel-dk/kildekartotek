@@ -174,6 +174,8 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 **Fra det fælles Årshjul.** Tryk *Til Kildekartotek* i Redaktionelt Årshjul, og importér filen under Artikelbank › Begivenheder › *Importér fra Årshjul*. Dine egne begivenheder overskrives ikke, de får kun nye datoer og manglende oplysninger.
 
+**Print / PDF.** Under Årshjul › *Print / PDF* vælger du, hvad der kommer med. Det kan være kun fra i dag og frem, kun planlagte artikler (uden tidligere dækning) eller kun punkter med artikler. Du vælger også, hvilke kolonner der vises, og om der skal være en tom kolonne til noter.
+
 **Tidspunkt.** En begivenhed kan have et start- og sluttidspunkt. Det er valgfrit og vises kun, når det er udfyldt, fx *kl. 19.30–22.00*, både i Årshjulet, på listen over begivenheder og på begivenhedens side. Tidspunktet gælder alle begivenhedens datoer.
 
 **Jubilæer.** Skriv i *Første gang*, hvornår en begivenhed eller mærkedag blev holdt første gang, fx 1945 for Befrielsen. Så viser Årshjulet antal år og fremhæver runde og halvrunde jubilæer, og fanen *Jubilæer* samler årets jubilæer.

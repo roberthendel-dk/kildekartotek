@@ -835,6 +835,7 @@ h2.rod { color: var(--danger); }
   #printomraade td { border-bottom: .5pt solid #bbb; padding: 4pt 5pt; vertical-align: top; }
   #printomraade tr { break-inside: avoid; }
   #printomraade .p-sm { color: #555; font-size: 8pt; }
+  #printomraade .p-dato .p-sm { margin-top: 1pt; }
   #printomraade .p-mdr td { font-weight: 700; font-size: 9pt; padding-top: 10pt; border-bottom: 1pt solid #000; break-after: avoid; }
   #printomraade .p-dato { white-space: nowrap; }
   #printomraade .p-beskr { margin: 2pt 0; white-space: pre-line; }
@@ -1026,6 +1027,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-chip.mangler { border-color: transparent; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
 .aarshjul-chip.jub { border-color: transparent; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
 .aarshjul-pil { padding-top: 3px; }
+.p-valg { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px 6px; margin: 0 0 12px; min-width: 0; }
+.p-valg legend { font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 0 4px; }
+.p-valg-kol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
 .serie-r .sub { white-space: normal; overflow: visible; text-overflow: clip; }
 .aarshjul-fold:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 .aarshjul-fold .name { font-weight: 600; }
@@ -1304,7 +1308,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.75.2';
+KK.VERSION = '1.76.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12407,24 +12411,42 @@ KK.aarshjulUI = (() => {
   }
   async function printAarshjul() {
     const u = udsnit; if (!u || (!u.punkter.length && !u.udenDato?.length)) { ui().toast('Der er intet at printe i den nuværende visning.'); return; }
-    const o = { hjul: u.medHjul ? 'ja' : 'nej', artikler: 'ja', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
-    const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold: h('div', null,
-      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${u.titel}${u.filtre ? ` · ${u.filtre}` : ''} – ${tal(u.punkter.length, 'punkt', 'punkter')} kommer med, ordnet efter måned. Vælg Gem som PDF i udskriftsvinduet for at få en PDF.`),
-      u.medHjul && kui().afkryds(o, 'hjul', 'Selve årshjulet'), kui().afkryds(o, 'artikler', 'Artikler under hvert punkt'), u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato')),
+    const idag = U.datoISO();
+    const o = { hjul: u.medHjul ? 'ja' : 'nej', periode: 'alle', artikler: 'alle', udenArt: 'nej', type: 'ja', sted: 'ja', antal: 'ja', tid: 'ja', noter: 'nej', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
+    // Hvilke punkter og artikler kommer med, med de valg der er truffet
+    const filtArt = (arts) => (o.artikler === 'ingen' ? [] : o.artikler === 'planlagte' ? arts.filter((a) => !A.erUdgivet(a)) : o.artikler === 'udgivne' ? arts.filter((a) => A.erUdgivet(a)) : arts);
+    const medPunkt = (p) => (o.periode !== 'frem' || (p.til || p.dato) >= idag) && (o.udenArt !== 'ja' || p.type === 'artikel' || punktArtikler(p).length > 0);
+    const optalt = h('strong', null); const opdater = () => { optalt.textContent = tal(u.punkter.filter(medPunkt).length, 'punkt', 'punkter'); };
+    opdater();
+    const grp = (titel, ...x) => h('fieldset', { class: 'p-valg' }, h('legend', null, titel), ...x);
+    const indhold = h('div', { onchange: () => setTimeout(opdater, 0) },
+      h('p', { class: 'muted small', style: { marginTop: 0 } }, `${u.titel}${u.filtre ? ` · ${u.filtre}` : ''} – `, optalt, ' kommer med, ordnet efter måned. Vælg Gem som PDF i udskriftsvinduet for at få en PDF.'),
+      grp('Hvad kommer med',
+        h('div', { class: 'row' }, kui().felt('Periode', kui().sel(o, 'periode', [['alle', 'Hele visningen'], ['frem', 'Kun fra i dag og frem']], { id: 'p-periode' })),
+          kui().felt('Artikler under punkterne', kui().sel(o, 'artikler', [['alle', 'Alle artikler'], ['planlagte', 'Udelad tidligere dækning'], ['udgivne', 'Kun udgivne'], ['ingen', 'Ingen artikler']], { id: 'p-artikler' }))),
+        kui().afkryds(o, 'udenArt', 'Udelad begivenheder og fødselsdage uden artikler'),
+        u.medHjul && kui().afkryds(o, 'hjul', 'Selve årshjulet'),
+        u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato')),
+      grp('Kolonner',
+        h('div', { class: 'p-valg-kol' }, kui().afkryds(o, 'tid', 'Tidspunkt'), kui().afkryds(o, 'type', 'Type'), kui().afkryds(o, 'sted', 'Sted'), kui().afkryds(o, 'antal', 'Antal artikler'), kui().afkryds(o, 'noter', 'Tom kolonne til noter'))));
+    const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold,
       knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: 'Print', primaer: true, vaerdi: true }] });
     if (!v) return;
+    const punkter = u.punkter.filter(medPunkt);
+    if (!punkter.length && !(o.udenDato === 'ja' && u.udenDato?.length)) { ui().toast('Ingen punkter passer til valgene.'); return; }
     document.getElementById('printomraade')?.remove();
     const svg = o.hjul === 'ja' ? document.querySelector('.aarshjul-hjulkort svg') : null;
     const hjulBoks = svg ? h('div', { class: 'p-hjul' }) : null; if (hjulBoks) { const kopi = svg.cloneNode(true); kopi.removeAttribute('width'); kopi.removeAttribute('height'); hjulBoks.append(kopi); const fk = svg.closest('.aarshjul-hjulkort')?.querySelector(':scope > :not(svg)'); if (fk) hjulBoks.append(fk.cloneNode(true)); }
-    const flereAar = new Set(u.punkter.map((p) => p.dato.slice(0, 4))).size > 1;
-    const raekke = (p) => { const arts = punktArtikler(p);
-      return h('tr', null, h('td', { class: 'p-dato' }, punktDato(p)), h('td', null, h('strong', null, punktTitel(p)), o.artikler === 'ja' && arts.map((a) => h('div', { class: 'p-art' }, `– ${artTekst(a)}`))),
-        h('td', { class: 'p-sm' }, punktType(p)), h('td', { class: 'p-sm' }, punktSted(p)), h('td', { class: 'p-sm' }, p.type === 'artikel' ? '' : arts.length ? String(arts.length) : '–')); };
+    const flereAar = new Set(punkter.map((p) => p.dato.slice(0, 4))).size > 1;
+    const kol = [o.type === 'ja' && ['Type', '14%', (p) => punktType(p)], o.sted === 'ja' && ['Sted', '18%', (p) => punktSted(p)], o.antal === 'ja' && ['Artikler', '8%', (p) => { const a = punktArtikler(p); return p.type === 'artikel' ? '' : a.length ? String(a.length) : '–'; }], o.noter === 'ja' && ['Noter', '22%', () => '']].filter(Boolean);
+    const raekke = (p) => { const arts = filtArt(punktArtikler(p)); const tid = o.tid === 'ja' && p.samling && A.tidTekst(p.samling);
+      return h('tr', null, h('td', { class: 'p-dato' }, punktDato(p), tid && h('div', { class: 'p-sm' }, tid)), h('td', null, h('strong', null, punktTitel(p)), arts.map((a) => h('div', { class: 'p-art' }, `– ${artTekst(a)}`))),
+        kol.map(([, , f]) => h('td', { class: 'p-sm' }, f(p)))); };
     const omr = h('div', { id: 'printomraade' }, h('h1', null, u.titel),
-      h('p', { class: 'p-meta' }, [u.filtre, `Kildekartotek · ${U.fmtTidspunkt(U.nu())}`, tal(u.punkter.length, 'punkt', 'punkter')].filter(Boolean).join(' · ')),
+      h('p', { class: 'p-meta' }, [u.filtre, o.periode === 'frem' && `fra ${U.fmtDato(idag)}`, o.artikler === 'planlagte' && 'kun planlagte artikler', o.artikler === 'udgivne' && 'kun udgivne artikler', o.udenArt === 'ja' && 'kun punkter med artikler', `Kildekartotek · ${U.fmtTidspunkt(U.nu())}`, tal(punkter.length, 'punkt', 'punkter')].filter(Boolean).join(' · ')),
       hjulBoks,
-      u.punkter.length > 0 && h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '13%' } }, 'Dato'), h('th', null, 'Begivenhed / artikel'), h('th', { style: { width: '14%' } }, 'Type'), h('th', { style: { width: '18%' } }, 'Sted'), h('th', { style: { width: '8%' } }, 'Artikler'))),
-        grupperMdr(u.punkter).map(([ym, ps]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: 5 }, `${mdrOverskrift(ym, flereAar)} · ${tal(ps.length, 'punkt', 'punkter')}`)), ps.map(raekke)))),
+      punkter.length > 0 && h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '13%' } }, 'Dato'), h('th', null, o.artikler === 'ingen' ? 'Begivenhed' : 'Begivenhed / artikel'), kol.map(([t, b]) => h('th', { style: { width: b } }, t)))),
+        grupperMdr(punkter).map(([ym, ps]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: 2 + kol.length }, `${mdrOverskrift(ym, flereAar)} · ${tal(ps.length, 'punkt', 'punkter')}`)), ps.map(raekke)))),
       o.udenDato === 'ja' && u.udenDato?.length > 0 && h('div', null, h('h2', { style: { fontSize: '11pt', margin: '12pt 0 4pt' } }, 'Idéer uden dato'), u.udenDato.map((a) => h('div', { class: 'p-art', style: { marginLeft: 0 } }, `– ${a.titel || 'Uden titel'}`))));
     document.body.append(omr);
     const ryd = () => { omr.remove(); removeEventListener('afterprint', ryd); };
