@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.80.0 – 26. december 2026
+
+- Dokumenter og hjemmesider kan genbruges. Når du tilføjer et dokument til en artikel, står **Brug et dokument, du har brugt før** øverst i vinduet. Søg i titel, link eller afsender, og klik på dokumentet. Så udfyldes type, titel, link, dato, afsender og note, og du kan rette det, der er anderledes. Hvert dokument står kun én gang, med antallet af artikler, det er brugt i. Dokumenter, artiklen allerede har, vises ikke.
+
 ## 1.79.0 – 26. december 2026
 
 - Artikelbank: artiklerne kan sorteres på andet end dato. Mulighederne er nyeste eller ældste først, flest eller færrest sidevisninger, flest konverteringer, højest konverteringsrate, flest kilder og titel A–Å. Ved anden sortering end dato vises listen samlet i stedet for pr. måned.

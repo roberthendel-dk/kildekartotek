@@ -2886,6 +2886,20 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(!KK.kilder.rundeFoedselsdageIAar(2026).some((x) => x.kilde.id === k.id), 'Engangskilder tæller ikke');
   });
 
+  test('Tidligere dokumenter kan findes og genbruges', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b, c] = store.raekker('Artikler');
+    A.gemDokumentkilde({ artikel_id: a.id, type: 'dagsorden', titel: 'Dagsorden, Byrådet 3. december', url: 'https://naestved.dk/byraad/3-12' });
+    A.gemDokumentkilde({ artikel_id: b.id, type: 'dagsorden', titel: 'Dagsorden, Byrådet 3. december', url: 'https://naestved.dk/byraad/3-12' });
+    A.gemDokumentkilde({ artikel_id: b.id, type: 'hjemmeside', url: 'https://haslev.dk/festdage' });
+    const r = A.tidligereDokumenter('', { udenArtikel: c.id });
+    eq(r.length, 2, 'Ét pr. link');
+    eq(r.find((x) => x.dok.type === 'dagsorden').antal, 2, 'Tæller artiklerne');
+    eq(A.tidligereDokumenter('byrådet', { udenArtikel: c.id }).length, 1, 'Søgning');
+    eq(A.tidligereDokumenter('', { udenArtikel: a.id }).map((x) => x.dok.type), ['hjemmeside'], 'Dokumenter, artiklen allerede har, vises ikke');
+  });
+
   test('Ydeevne: søgning i 5.000 kilder og 20.000 registreringer', () => {
     const d = store.ny();
     const t = KK.util.nu();

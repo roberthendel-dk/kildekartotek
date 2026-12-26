@@ -1289,6 +1289,11 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .geo-ekstra-r { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; }
 .geo-ekstra > .btn { justify-self: start; }
 @media (max-width: 480px) { .geo-ekstra-r { grid-template-columns: 1fr 1fr auto; } .geo-ekstra-r .input { min-width: 0; } }
+
+.dok-forslag { margin-top: 6px; border: 1px solid var(--border); border-radius: 10px; max-height: 220px; overflow: auto; }
+.dok-forslag-r { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); font: inherit; color: inherit; cursor: pointer; }
+.dok-forslag-r:last-child { border-bottom: 0; }
+.dok-forslag-r:hover, .dok-forslag-r:focus-visible { background: var(--surface-2); }
 </style>
 </head>
 <body>
@@ -1314,7 +1319,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.79.0';
+KK.VERSION = '1.80.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -6801,6 +6806,19 @@ KK.arbejde = (() => {
     return id ? store.aendr('Dokumentkilder', id, r) : store.opret('Dokumentkilder', r);
   }
   const sletDokumentkilde = (id) => store.slet('Dokumentkilder', id);
+  /** Dokumenter og hjemmesider, der er brugt før – ét pr. link (eller titel), senest brugt først: [{ dok, antal }]. Søger i titel, link, afsender og note. */
+  function tidligereDokumenter(q = '', { udenArtikel = '' } = {}) {
+    const paaArtikel = new Set(store.raekker('Dokumentkilder').filter((d) => d.artikel_id === udenArtikel).map((d) => U.normaliser(d.url || d.titel)));
+    const m = new Map();
+    for (const d of store.raekker('Dokumentkilder')) {
+      const a = store.hent('Artikler', d.artikel_id); if (!a || a.slettet) continue;
+      const n = U.normaliser(d.url || d.titel); if (!n || paaArtikel.has(n)) continue;
+      const e = m.get(n); if (!e) m.set(n, { dok: d, antal: 1, sidst: d.aendret || d.oprettet || '' }); else { e.antal++; if ((d.aendret || d.oprettet || '') > e.sidst) { e.dok = d; e.sidst = d.aendret || d.oprettet || ''; } }
+    }
+    const ord = U.normaliser(q).split(/\s+/).filter(Boolean);
+    return [...m.values()].filter(({ dok: d }) => { if (!ord.length) return true; const hay = U.normaliser([d.titel, d.url, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.note].filter(Boolean).join(' ')); return ord.every((o) => hay.includes(o)); })
+      .sort((a, b) => String(b.sidst).localeCompare(String(a.sidst)));
+  }
   /** Kildetal til lister: "2 kilder", eller "1 kilde · 2 dokumenter", når artiklen også bygger på dokumenter/hjemmesider. */
   function kildetalTekst(artikelId) {
     const n = artikelKilder(artikelId).length; const d = store.raekker('Dokumentkilder').filter((x) => x.artikel_id === artikelId).length;
@@ -8094,7 +8112,7 @@ KK.arbejde = (() => {
     PRAECISIONER, praecisionAf, erUdenTidspunkt, omtrentTekst, omtrentFor, ugeNr, FLERE_STEDER, erInaktiv, saetInaktiv, inaktiveFoedselsdage, saetFoedselsdagInaktiv, rensTid, tidTekst, erFlereSteder, artikelStyret, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
     ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, BEGIVENHEDSTYPER, begivenhedstypeNavn, gaetBegivenhedstype, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    LAESERTAL, snArtikelId, kilkayaLinks, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    LAESERTAL, snArtikelId, kilkayaLinks, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, artikelDokumenter, tidligereDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -11014,6 +11032,21 @@ KK.artikelUI = (() => {
     for (;;) {
       const indhold = h('div', null,
         fejltekst && h('div', { class: 'hint advar', role: 'alert', style: { marginBottom: '10px' } }, ic('alert'), ' ', fejltekst),
+        !d && (() => { // Find et dokument, der er brugt i en anden artikel, så det ikke skal tastes igen
+          const tidl = A.tidligereDokumenter('', { udenArtikel: artikelId }); if (!tidl.length) return null;
+          const liste = h('div', { class: 'dok-forslag', role: 'list' });
+          const fyld = (x) => { const k = x.dok; o.type = k.type || 'andet'; o.titel = k.titel || ''; o.url = k.url || ''; o.dato = k.dato ? k.dato.split('-').reverse().join('-') : ''; o.org = k.organisation_id ? store.hent('Organisationer', k.organisation_id)?.navn || '' : ''; o.note = k.note || '';
+            const boks = liste.closest('.dlg') || document; for (const [idf, v] of [['dok-type', o.type], ['dok-titel', o.titel], ['dok-url', o.url], ['dok-dato', o.dato], ['dok-org', o.org], ['dok-note', o.note]]) { const el = boks.querySelector(`#${idf}`); if (el) el.value = v; }
+            ui().toast('Dokumentet er udfyldt – ret det, hvis noget er anderledes'); };
+          const tegnL = (q) => { const r = A.tidligereDokumenter(q, { udenArtikel: artikelId }).slice(0, 6);
+            liste.replaceChildren(...(r.length ? r.map((x) => h('button', { type: 'button', role: 'listitem', class: 'lrow dok-forslag-r', onclick: () => fyld(x) }, h('div', { class: 'ic-rund', 'aria-hidden': 'true' }, ic(x.dok.type === 'hjemmeside' ? 'link' : 'file')),
+              h('div', { class: 'who' }, h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, x.dok.titel), h('div', { class: 'sub', style: { whiteSpace: 'normal' } }, [A.dokumenttypeNavn(x.dok.type), store.hent('Organisationer', x.dok.organisation_id)?.navn, x.antal > 1 ? `brugt i ${x.antal} artikler` : 'brugt i 1 artikel'].filter(Boolean).join(' · ')))))
+              : [h('div', { class: 'tom' }, 'Ingen tidligere dokumenter matcher.')])); };
+          tegnL('');
+          return h('div', { class: 'field' }, h('span', { class: 'label' }, 'Brug et dokument, du har brugt før'),
+            h('input', { class: 'input', type: 'search', placeholder: 'Søg i titel, link eller afsender', 'aria-label': 'Søg i tidligere dokumenter', oninput: U.debounce((e) => tegnL(e.target.value), 120) }), liste,
+            h('div', { class: 'hint', style: { marginTop: '4px' } }, 'Klik på et dokument for at udfylde felterne herunder. Eller udfyld dem selv.'));
+        })(),
         kui().felt('Type', kui().sel(o, 'type', A.DOKUMENTTYPER, { id: 'dok-type' })),
         kui().felt('Titel', kui().inp(o, 'titel', { id: 'dok-titel', placeholder: 'Fx Dagsorden, Teknik- og Miljøudvalget' })),
         kui().felt('Link', kui().inp(o, 'url', { id: 'dok-url', type: 'url', inputmode: 'url', placeholder: 'https://' })),
