@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.81.1 – 26. december 2026
+
+- I artikellisten viser ikonet nu også billedserier og liveblogs. Video trumfer billedserie, og billedserie trumfer liveblog. En artikel med både video og billedserie får altså video-ikonet.
+
 ## 1.81.0 – 26. december 2026
 
 - Artiklens side har fået kortet **Indhold**. Her markerer du med et klik, om artiklen har **video**, billedserie, grafik eller kort, lyd eller podcast eller er en liveblog. Klik igen for at fjerne markeringen.

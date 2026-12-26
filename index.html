@@ -1297,6 +1297,8 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 
 .ic-rund.ic-video { background: var(--accent); color: #fff; }
 .ic-rund.ic-video svg { fill: currentColor; }
+.ic-rund.ic-billedserie, .ic-rund.ic-liveblog { background: var(--accent-soft); color: var(--accent-text); }
+.ic-rund.ic-liveblog svg { stroke-width: 2.2; }
 </style>
 </head>
 <body>
@@ -1322,7 +1324,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.81.0';
+KK.VERSION = '1.81.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1514,6 +1516,8 @@ KK.ikon = (() => {
     cards: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
     pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    live: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>',
     sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
     pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
@@ -11836,7 +11840,8 @@ KK.artikelUI = (() => {
     const stof = A.artikelStofomraader(a).map((x) => store.hent('Stofområder', x)?.navn).filter(Boolean).join(', ');
     return h('div', { class: `funk-raekke${markeret.has(a.id) ? ' sel' : ''}` },
       markerTilstand && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: markeret.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) markeret.add(a.id); else markeret.delete(a.id); ui().render(); } })),
-      h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, A.indholdListe(a).includes('video') ? h('div', { class: 'ic-rund ic-video', title: 'Artiklen har video' }, ic('play'), h('span', { class: 'sr' }, 'Video: ')) : h('div', { class: 'ic-rund' }, ic('file')),
+      h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, (() => { const il = A.indholdListe(a); const m = il.includes('video') ? ['video', 'play', 'Video'] : il.includes('billedserie') ? ['billedserie', 'image', 'Billedserie'] : il.includes('liveblog') ? ['liveblog', 'live', 'Liveblog'] : null; // video trumfer billedserie, som trumfer liveblog
+        return m ? h('div', { class: `ic-rund ic-indhold ic-${m[0]}`, title: `Artiklen har ${m[2].toLowerCase()}` }, ic(m[1]), h('span', { class: 'sr' }, `${m[2]}: `)) : h('div', { class: 'ic-rund' }, ic('file')); })(),
         h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype), A.indholdListe(a).map(A.indholdNavn).join(', ')].filter(Boolean).join(' · ') || '—')),
         h('div', { class: 'meta muted small tnum' }, A.kildetalTekst(a.id), nC > 0 && h('div', null, tal(nC, 'case', 'cases')), laes && h('div', { class: fremhaevLaes || filt.laes ? 'laes-tal' : '' }, laes))),
       godtLink(a.url) ? h('a', { class: 'icon-btn', href: a.url, target: '_blank', rel: 'noopener noreferrer', title: 'Åbn artiklen', 'aria-label': `Åbn ${a.titel || 'artiklen'} i nyt vindue` }, ic('link')) : h('span', { class: 'icon-btn tom-knap', 'aria-hidden': 'true' }));
