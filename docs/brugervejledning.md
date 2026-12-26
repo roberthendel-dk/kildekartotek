@@ -63,7 +63,7 @@ Appen advarer, hvis kilden måske findes i forvejen.
 
 **Relaterede artikler.** Tryk på **+** i kortet *Relaterede artikler* på artiklens side, og vælg artikler fra Artikelbanken eller indsæt et link.
 
-**Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den.
+**Dokumenter og hjemmesider.** Bygger artiklen på en dagsorden, en rapport eller en hjemmeside, så tryk på **+** i kortet *Dokumenter og hjemmesider* på artiklens side. Myndighed eller afsender kan udfyldes, så du senere kan søge på den. Har du brugt dokumentet før, så find det under *Brug et dokument, du har brugt før*, så slipper du for at taste det igen.
 
 **Kort beskrivelse af artikler.** Skriv et par sætninger om, hvad artiklen handler om, i kortet *Kort beskrivelse* på artiklens side. Beskrivelsen står kun på artiklens side, men kan søges frem.
 

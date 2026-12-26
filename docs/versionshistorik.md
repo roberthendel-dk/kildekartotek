@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.50.0 – 26. december 2026
+
+### Genbrug dokumenter og hjemmesider
+- Når du tilføjer et dokument eller en hjemmeside til en artikel, viser vinduet nu øverst **Brug et dokument, du har brugt før**. Søg i titel, link eller afsender, og klik på dokumentet. Så udfyldes type, titel, link, dato, afsender og note, og du kan rette det, der er anderledes, fx noten.
+- Hvert dokument står én gang, også når det er brugt i flere artikler, og der står, hvor mange artikler det er brugt i. Dokumenter, artiklen allerede har, vises ikke.
+
 ## 1.49.2 – 23. december 2026
 
 ### Rettelser og forbedringer i casebanken
