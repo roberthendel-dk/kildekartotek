@@ -1297,8 +1297,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 
 .ic-rund.ic-video { background: var(--accent); color: #fff; }
 .ic-rund.ic-video svg { fill: currentColor; }
-.ic-rund.ic-billedserie, .ic-rund.ic-liveblog { background: var(--accent-soft); color: var(--accent-text); }
-.ic-rund.ic-liveblog svg { stroke-width: 2.2; }
+.ic-rund.ic-billedserie { background: #0f766e; color: #fff; }
+.ic-rund.ic-liveblog { background: #b91c1c; color: #fff; }
+.ic-rund.ic-billedserie svg, .ic-rund.ic-liveblog svg { stroke-width: 2.2; }
 </style>
 </head>
 <body>
@@ -1324,7 +1325,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.81.1';
+KK.VERSION = '1.81.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {

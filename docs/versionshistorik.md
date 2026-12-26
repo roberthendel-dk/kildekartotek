@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.81.2 – 26. december 2026
+
+- Ikonerne for billedserie og liveblog i artikellisten er nu lige så tydelige som video: billedserie er hvid på grøn, og liveblog er hvid på rød. Video er stadig hvid på blå.
+
 ## 1.81.1 – 26. december 2026
 
 - I artikellisten viser ikonet nu også billedserier og liveblogs. Video trumfer billedserie, og billedserie trumfer liveblog. En artikel med både video og billedserie får altså video-ikonet.
