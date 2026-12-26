@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.75.1 – 26. december 2026
+
+- Årshjul: rækkerne er ryddet op. Titlen står for sig, og tidspunkt, type og jubilæum står som små mærker på linjen under. Antal artikler står altid øverst til højre, også når titlen er lang.
+- Årshjul › Tilbagevendende begivenheder: hver række viser nu næste dato (med tidspunkt), gentagelse, type og sted samt antal artikler.
+
 ## 1.75.0 – 26. december 2026
 
 - Begivenheder kan have start- og sluttidspunkt. Felterne er valgfrie og vises kun, når de er udfyldt, fx *kl. 19.30–22.00*: i Årshjulet (også når kortet er foldet sammen), på listen over begivenheder og på begivenhedens side.

@@ -1014,13 +1014,19 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .aarshjul-p { align-items: flex-start; gap: 12px; }
 .aarshjul-p > .who { flex: 1; min-width: 0; }
 .funk-raekke.aarshjul-p { align-items: flex-start; padding-top: 7px; padding-bottom: 7px; }
-.aarshjul-fold { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; cursor: pointer; padding: 4px 0; border-radius: 6px; }
+.aarshjul-fold { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; width: 100%; cursor: pointer; padding: 4px 0; border-radius: 6px; }
+.aarshjul-hoved { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.aarshjul-hoved .name { line-height: 1.3; overflow-wrap: anywhere; }
+.aarshjul-maerker { display: flex; flex-wrap: wrap; gap: 6px; }
+.aarshjul-maerker .mini { margin-left: 0; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text-3) 13%, transparent); color: var(--text-2); font-size: 12px; line-height: 1.6; }
+.aarshjul-pil { padding-top: 2px; }
+.serie-r .sub { white-space: normal; overflow: visible; text-overflow: clip; }
+.aarshjul-antal { white-space: nowrap; padding-top: 2px; }
 .aarshjul-fold:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
 .aarshjul-fold .name { font-weight: 600; }
 .aarshjul-pil { display: inline-flex; color: var(--text-3); }
 .aarshjul-pil svg { width: 16px; height: 16px; }
 .aarshjul-mini { font-weight: 500; }
-.aarshjul-antal { margin-left: auto; }
 .aarshjul-detaljer { padding: 4px 0 6px 24px; }
 .aarshjul-knapper { margin-top: 8px; flex-wrap: wrap; }
 .aarshjul-dato { flex: none; width: 46px; text-align: center; border: 1px solid color-mix(in srgb, var(--season, var(--border)) 30%, transparent); background: color-mix(in srgb, var(--season, var(--surface)) 14%, var(--surface)); border-radius: 10px; padding: 4px 0; line-height: 1.1; }
@@ -1293,7 +1299,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.75.0';
+KK.VERSION = '1.75.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12477,7 +12483,9 @@ KK.aarshjulUI = (() => {
       datoBoks(iso),
       h('div', { class: 'who' },
         h('button', { type: 'button', class: 'aarshjul-fold', 'aria-expanded': String(aaben), 'aria-controls': rid, onclick: () => { if (aabne.has(noegle)) aabne.delete(noegle); else aabne.add(noegle); ui().render(); } },
-          h('span', { class: 'aarshjul-pil', 'aria-hidden': 'true' }, ic(aaben ? 'chevd' : 'chevr')), h('span', { class: 'name' }, titel), maerke, h('span', { class: 'muted small aarshjul-antal' }, resume)),
+          h('span', { class: 'aarshjul-pil', 'aria-hidden': 'true' }, ic(aaben ? 'chevd' : 'chevr')),
+          h('span', { class: 'aarshjul-hoved' }, h('span', { class: 'name' }, titel), (() => { const m = [maerke].flat().filter(Boolean); return m.length > 0 && h('span', { class: 'aarshjul-maerker' }, m); })()),
+          h('span', { class: 'muted small aarshjul-antal' }, resume)),
         aaben && h('div', { id: rid, class: 'aarshjul-detaljer' }, detaljer)));
   }
   function punktKort(p) {
@@ -12522,9 +12530,14 @@ KK.aarshjulUI = (() => {
       h('div', { class: 'knaprk', style: { margin: '0 0 12px' } }, h('button', { class: 'btn sm', onclick: ny }, ic('plus'), 'Ny tilbagevendende begivenhed'),
         h('span', { class: 'muted small' }, 'En begivenhed, der vender tilbage, fx en festival eller et valg. Navnet behøver ikke årstal.')),
       serier.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, serier.map((x) => {
-        const nArt = A.samlingArtikler(x.id).length;
-        return h('div', { class: 'funk-raekke saml-r', style: { alignItems: 'center' } },
-          h('a', { class: 'name', href: `#/artikler/${encodeURIComponent(x.id)}`, style: { flex: 1, minWidth: 0, padding: '6px 0 6px 16px' } }, x.navn, h('span', { class: 'muted', style: { fontWeight: 400 } }, ` (${nArt})`)),
+        const nArt = A.samlingArtikler(x.id).length; const naeste = A.udgaver(x).find((u) => (u.til || u.fra) >= idag); const j = naeste && A.jubilaeum(x, naeste.fra);
+        const naesteT = naeste ? `Næste: ${U.fmtDato(naeste.fra)}${naeste.til && naeste.til !== naeste.fra ? ` – ${U.fmtDato(naeste.til)}` : ''}${A.tidTekst(x) ? ` ${A.tidTekst(x)}` : ''}${naeste.anslaaet ? ' (anslået)' : ''}` : 'Ingen kommende dato';
+        return h('div', { class: 'funk-raekke saml-r serie-r' },
+          h('a', { class: 'lrow', href: `#/artikler/${encodeURIComponent(x.id)}`, style: { color: 'inherit', textDecoration: 'none', flex: 1, minWidth: 0 } },
+            h('div', { class: 'ic-rund' }, ic('calendar')),
+            h('div', { class: 'who' }, h('div', { class: 'name' }, x.navn, j?.jubilaeum && h('span', { class: 'mini aarshjul-mini jub', style: { marginLeft: '8px' } }, `${j.n}-års jubilæum`)),
+              h('div', { class: 'sub' }, [naesteT, A.gentagelseNavn(x) !== 'Gentages' && A.gentagelseNavn(x), x.kategori && A.begivenhedstypeNavn(x.kategori), A.begivenhedStedTekst(x)].filter(Boolean).join(' · '))),
+            h('div', { class: 'meta muted small tnum' }, nArt === 1 ? '1 artikel' : `${nArt} artikler`)),
           h('button', { class: 'icon-btn', 'aria-label': `Ret ${x.navn}`, title: 'Ret begivenheden', onclick: () => KK.artikelUI.samlingDialog(x).then((r) => { if (r) ui().render(); }) }, ic('pencil')));
       })) : h('div', { class: 'card tom' }, 'Ingen tilbagevendende begivenheder endnu. Opret en, eller vælg Gentages under Ret begivenhed på en eksisterende.'));
   }
