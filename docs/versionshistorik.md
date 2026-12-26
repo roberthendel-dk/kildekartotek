@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.82.1 – 26. december 2026
+
+- Filteret *Stofområde* i Artikelbanken har fået valget **Uden stofområde**. Det viser de artikler, der hverken har et primært eller et sekundært stofområde, så du kan finde dem og give dem et.
+
 ## 1.82.0 – 26. december 2026
 
 - *Indstillinger* har fået afsnittet **Stofområder**. Det viser de stofområder, du har, og knappen **Tilføj og ret …** åbner samme vindue som i Artikelbanken. Her kan du tilføje, omdøbe, flytte, skjule og slette stofområder. Hidtil lå det kun i menuen *…* i Artikelbanken.

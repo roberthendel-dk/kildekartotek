@@ -1325,7 +1325,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.82.0';
+KK.VERSION = '1.82.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -7634,7 +7634,8 @@ KK.arbejde = (() => {
       if (f.medie && !medieListe(a).some((m) => U.normaliser(m) === U.normaliser(f.medie))) return false;
       if (f.fra && (!a.publiceringsdato || a.publiceringsdato < f.fra)) return false;
       if (f.til && (!a.publiceringsdato || a.publiceringsdato > f.til)) return false;
-      if (f.stof && a.stofomraade_id !== f.stof && !artikelEkstraStof(a.id).includes(f.stof)) return false;
+      if (f.stof === 'ingen') { if (a.stofomraade_id && store.hent('Stofområder', a.stofomraade_id) || artikelEkstraStof(a.id).length) return false; }
+      else if (f.stof && a.stofomraade_id !== f.stof && !artikelEkstraStof(a.id).includes(f.stof)) return false;
       if (f.indhold) { const l = indholdListe(a); if (f.indhold === 'ingen' ? l.length : !l.includes(f.indhold)) return false; }
       if (f.vinkel) { const [art, v] = String(f.vinkel).split(':'); if (art === 'tone' && (a.tone || '') !== v) return false; if (art === 'type' && (v ? !historietypeListe(a.historietype).includes(v) : !!a.historietype)) return false; }
       const geo = geoListe(f.geo); if (geo.length && !geo.some((v) => passerGeo(a, v))) return false;
@@ -11143,7 +11144,7 @@ KK.artikelUI = (() => {
           h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
           h('input', { class: 'input', type: 'date', value: filt.tilEgen, 'aria-label': 'Til dato', onchange: (e) => { filt.tilEgen = e.target.value; ui().render(); } })),
         medier.length > 1 && vaelg('medie', [['', 'Alle medier'], ...medier.map((m) => [m, m])], 'Medie'),
-        stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn])], 'Stofområde'),
+        stof.length > 0 && vaelg('stof', [['', 'Alle stofområder'], ...stof.map((x) => [x.id, x.navn]), ['ingen', 'Uden stofområde']], 'Stofområde'),
         vaelg('indhold', [['', 'Alt indhold'], ...A.INDHOLDSTYPER.map(([v, t]) => [v, `Med ${t.toLowerCase()}`]), ['ingen', 'Uden video m.m.']], 'Indhold'),
         vaelg('vinkel', [['', 'Alle historietyper'], ...A.historietyper().map(([v, t]) => [`type:${v}`, t]), ['type:', 'Uden historietype']], 'Historietype'),
         (() => { const sl = A.samlinger(); return (sl.length > 0 || filt.samling) && vaelg('samling', [['', 'Alle samlinger'], ...sl.map((x) => [x.samling.id, x.samling.navn])], 'Samling'); })(),
