@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.79.0 – 26. december 2026
+
+- Artikelbank: artiklerne kan sorteres på andet end dato. Mulighederne er nyeste eller ældste først, flest eller færrest sidevisninger, flest konverteringer, højest konverteringsrate, flest kilder og titel A–Å. Ved anden sortering end dato vises listen samlet i stedet for pr. måned.
+- Artikelbank: nyt filter for læsertal. Du kan vælge artikler, der har konverteret, artikler uden konverteringer, artikler med sidevisninger, sidevisninger fra–til (fx 4.000–7.500) eller artikler uden registrerede tal. Filteret gælder også nøgletal, Statistik, Print og e-mail-listen.
+- Sidevisninger og konverteringer står nu i artikelrækken, når de er registreret.
+
 ## 1.78.1 – 26. december 2026
 
 - Begivenhedstypen *Politisk møde* hedder nu *Politik*. Så passer den også til budgetforhandlinger, forlig og andre politiske begivenheder med omtrentlig tid. De filtreres sammen med byråds- og udvalgsmøderne. Koden (`politik`) er uændret, så ingen data ændres.
