@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.75.2 – 26. december 2026
+
+- Årshjul: listen ligner nu visningen i Årshjul-appen. Titlen står stort og fedt; under den en linje med farveprik og type, ugedag og tidspunkt samt sted; og nederst små mærker for antal artikler, jubilæum og anslået dato. Kommende dage uden artikler får mærket *Ingen artikler planlagt*. Datoboksen viser også året, og månedsoverskrifterne har en farvet streg i årstidens farve.
+
 ## 1.75.1 – 26. december 2026
 
 - Årshjul: rækkerne er ryddet op. Titlen står for sig, og tidspunkt, type og jubilæum står som små mærker på linjen under. Antal artikler står altid øverst til højre, også når titlen er lang.
