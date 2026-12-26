@@ -174,6 +174,15 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 **Fra det fælles Årshjul.** Tryk *Til Kildekartotek* i Redaktionelt Årshjul, og importér filen under Artikelbank › Begivenheder › *Importér fra Årshjul*. Dine egne begivenheder overskrives ikke, de får kun nye datoer og manglende oplysninger.
 
+**Omtrentlig tid.** Nogle begivenheder har ikke en fast dato, fx budgetforhandlinger. Vælg under *Hvornår*, når du opretter eller retter begivenheden:
+
+- *En uge* vises som fx uge 38.
+- *En måned* vises som i løbet af september, eller september–oktober, hvis til-datoen ligger i en senere måned.
+- *En omtrentlig periode* vises som fx ultimo aug. – medio okt.
+- *Endnu uden tidspunkt* placerer begivenheden under fanen *Uden dato*.
+
+De omtrentlige begivenheder vises som stiplede buer på hjulet og har mærket *Ikke fastlagt*. Når datoen kendes, retter du den til *Fast dato*.
+
 **Inaktive punkter.** Åbn et punkt i Årshjulet og vælg *Gør inaktiv*, hvis det ikke er relevant lige nu. Det skjules så i hjulet og listen, men intet slettes. Slå *Vis inaktive* til for at se dem igen, og vælg *Gør aktiv* for at vise punktet igen. For begivenheder kan du også sætte flueben i *Inaktiv* under Ret begivenhed. Det gælder alle begivenhedens datoer.
 
 **Print / PDF.** Under Årshjul › *Print / PDF* vælger du, hvad der kommer med. Det kan være kun fra i dag og frem, kun planlagte artikler (uden tidligere dækning) eller kun punkter med artikler. Du vælger også, hvilke kolonner der vises, og om der skal være en tom kolonne til noter.

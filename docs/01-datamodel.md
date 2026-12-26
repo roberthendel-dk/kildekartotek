@@ -598,3 +598,7 @@ Valgfrit start- og sluttidspunkt på en begivenhed, gemt som `TT:MM` (fx `19:30`
 ### Artikelsamlinger.inaktiv (skema 32)
 
 `ja` betyder, at begivenheden er inaktiv i Årshjulet: den skjules i hjul og liste, indtil den gøres aktiv igen, eller *Vis inaktive* slås til. Tom = aktiv. Gælder alle begivenhedens datoer. Migreringen fra skema 31 tilføjer kolonnen tom (backup først; intet ændres). Runde fødselsdage, der er gjort inaktive, gemmes i Indstillinger under nøglen `aarshjul_inaktive_foedselsdage` som en JSON-liste af `kilde-id|dato`. Importen fra Årshjul-appen læser kolonnen *Inaktiv* for nye begivenheder.
+
+### Artikelsamlinger.praecision (skema 33)
+
+Omtrentlig tid på en begivenhed. Tom betyder fast dato. `uge` betyder hele ugen omkring fra_dato (mandag–søndag). `maaned` betyder hele måneden, eller månederne fra fra_dato til til_dato. `periode` betyder, at fra_dato og til_dato er omtrentlige yderpunkter. `ukendt` betyder endnu uden tidspunkt: begivenheden har ingen udgaver og står under fanen *Uden dato* i Årshjulet. Udgaverne udvides til hele ugen eller måneden, når de beregnes. De gemte datoer ændres ikke, og en tilbagevendende begivenhed gentages som før. Migreringen fra skema 32 tilføjer kolonnen tom (backup først; intet ændres). Importen fra Årshjul-appen læser kolonnen *Præcision*.

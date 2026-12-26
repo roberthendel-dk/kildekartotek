@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.78.0 – 26. december 2026
+
+- Begivenheder kan have en omtrentlig tid. Under *Hvornår* kan du vælge fast dato, en uge, en måned, en omtrentlig periode eller *Endnu uden tidspunkt*. Omtrentlige begivenheder vises i Årshjulet med en stiplet datoboks (fx *uge 44*, *sep 2027* eller *ca. 25 sep*), en stiplet bue på hjulet og mærket *Ikke fastlagt*. De står øverst i den måned, hvor perioden begynder. Begivenheder endnu uden tidspunkt står under fanen *Uden dato* (tidligere *Idéer uden dato*) med knappen *Sæt tid*. En tilbagevendende begivenhed, fx budgetforhandlinger hvert år i september–oktober, kommer automatisk med hvert år.
+- Skemaversion 33: kolonnen `praecision` på Artikelsamlinger. Der tages backup først, og intet eksisterende ændres.
+
 ## 1.77.0 – 26. december 2026
 
 - Årshjul: et punkt kan gøres inaktivt med knappen *Gør inaktiv*, når det ikke er relevant lige nu. Det gælder både begivenheder og runde fødselsdage. Inaktive punkter skjules i hjul, liste og print, indtil du slår *Vis inaktive* til eller vælger *Gør aktiv*. Når de vises, er de nedtonede og har mærket *Inaktiv*. Begivenheder kan også gøres inaktive under Ret begivenhed. På en tilbagevendende begivenhed gælder det alle datoer.

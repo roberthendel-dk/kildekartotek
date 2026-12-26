@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 31, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 32, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2742,6 +2742,23 @@ document.getElementById('app').addEventListener('load', async () => {
     const c = A.gemSamling({ navn: 'Inaktivtest2 ' + Date.now(), type: 'begivenhed', fra_dato: '2026-06-02', inaktiv: 'ja' }); ok(A.erInaktiv(c));
     A.saetFoedselsdagInaktiv('k1', '2027-01-05', true); ok(A.inaktiveFoedselsdage().has('k1|2027-01-05'));
     A.saetFoedselsdagInaktiv('k1', '2027-01-05', false); ok(!A.inaktiveFoedselsdage().has('k1|2027-01-05'));
+  });
+  test('Omtrentlig tid: uge, måned, periode og endnu uden tidspunkt', () => {
+    const A = KK.arbejde; const t = Date.now();
+    const m = A.gemSamling({ navn: 'Budgetforhandlinger ' + t, type: 'begivenhed', fra_dato: '2027-09-14', til_dato: '2027-10-03', praecision: 'maaned', gentagelse: 'aarlig' });
+    const u = A.udgaver(m); eq(u[0].fra, '2027-09-01'); eq(u[0].til, '2027-10-31'); eq(u[0].omtrent, 'maaned');
+    eq(A.omtrentFor(m, '2027-09-14', '2027-10-03'), 'september–oktober 2027');
+    ok(A.udgaver(m).some((x) => x.fra === '2028-09-01' && x.anslaaet), 'gentages hvert år');
+    const w = A.gemSamling({ navn: 'Ugetest ' + t, type: 'begivenhed', fra_dato: '2027-09-22', praecision: 'uge' });
+    eq(A.udgaver(w)[0].fra, '2027-09-20'); eq(A.udgaver(w)[0].til, '2027-09-26'); eq(A.omtrentFor(w, '2027-09-22'), 'uge 38 2027');
+    const p = A.gemSamling({ navn: 'Periodetest ' + t, type: 'begivenhed', fra_dato: '2027-08-25', til_dato: '2027-10-12', praecision: 'periode' });
+    eq(A.omtrentFor(p, '2027-08-25', '2027-10-12'), 'ultimo aug. – medio okt. 2027');
+    eq(A.omtrentFor(A.gemSamling({ navn: 'Md ' + t, type: 'begivenhed', fra_dato: '2027-09-05', praecision: 'maaned' }), '2027-09-05'), 'i løbet af september 2027');
+    const k = A.gemSamling({ navn: 'Ukendt ' + t, type: 'begivenhed', praecision: 'ukendt' });
+    ok(A.erUdenTidspunkt(k)); eq(A.udgaver(k).length, 0);
+    ok(A.aarshjul(2027).udenDatoBeg.some((x) => x.id === k.id), 'står under Uden dato');
+    ok(A.aarshjul(2027).punkter.some((x) => x.samling?.id === m.id && x.omtrent === 'maaned'), 'måned i Årshjulet');
+    let fejl = false; try { A.gemSamling({ navn: 'Uge uden dato ' + t, type: 'begivenhed', praecision: 'uge' }); } catch { fejl = true; } ok(fejl, 'uge kræver en dato');
   });
   test('Læsertal gemmes med dato', () => {
     demoKartotek();
