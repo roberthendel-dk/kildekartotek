@@ -174,6 +174,8 @@ Søg efter navn, nummer (med eller uden mellemrum), e-mail, titel, organisation,
 
 **Fra det fælles Årshjul.** Tryk *Til Kildekartotek* i Redaktionelt Årshjul, og importér filen under Artikelbank › Begivenheder › *Importér fra Årshjul*. Dine egne begivenheder overskrives ikke, de får kun nye datoer og manglende oplysninger.
 
+**Inaktive punkter.** Åbn et punkt i Årshjulet og vælg *Gør inaktiv*, hvis det ikke er relevant lige nu. Det skjules så i hjulet og listen, men intet slettes. Slå *Vis inaktive* til for at se dem igen, og vælg *Gør aktiv* for at vise punktet igen. For begivenheder kan du også sætte flueben i *Inaktiv* under Ret begivenhed. Det gælder alle begivenhedens datoer.
+
 **Print / PDF.** Under Årshjul › *Print / PDF* vælger du, hvad der kommer med. Det kan være kun fra i dag og frem, kun planlagte artikler (uden tidligere dækning) eller kun punkter med artikler. Du vælger også, hvilke kolonner der vises, og om der skal være en tom kolonne til noter.
 
 **Tidspunkt.** En begivenhed kan have et start- og sluttidspunkt. Det er valgfrit og vises kun, når det er udfyldt, fx *kl. 19.30–22.00*, både i Årshjulet, på listen over begivenheder og på begivenhedens side. Tidspunktet gælder alle begivenhedens datoer.

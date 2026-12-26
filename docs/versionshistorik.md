@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.77.0 – 26. december 2026
+
+- Årshjul: et punkt kan gøres inaktivt med knappen *Gør inaktiv*, når det ikke er relevant lige nu. Det gælder både begivenheder og runde fødselsdage. Inaktive punkter skjules i hjul, liste og print, indtil du slår *Vis inaktive* til eller vælger *Gør aktiv*. Når de vises, er de nedtonede og har mærket *Inaktiv*. Begivenheder kan også gøres inaktive under Ret begivenhed. På en tilbagevendende begivenhed gælder det alle datoer.
+- Skemaversion 32: kolonnen `inaktiv` på Artikelsamlinger. Der tages backup først, og intet eksisterende ændres.
+
 ## 1.76.1 – 26. december 2026
 
 - Årshjul › Print / PDF: årshjulet kom med to gange i udskriften. Nu kommer det med én gang med farveforklaringen under.

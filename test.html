@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 30, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 31, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2733,6 +2733,15 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(b.fra_tid, '10:00'); eq(b.til_tid, '16:00'); eq(A.tidTekst(b), 'kl. 10.00–16.00');
     eq(A.tidTekst({ fra_tid: '19:30' }), 'kl. 19.30'); eq(A.tidTekst({ til_tid: '12:00' }), 'til kl. 12.00'); eq(A.tidTekst({}), '');
     const e = A.gemSamling({ navn: 'Emnetest ' + Date.now(), type: 'emne', fra_tid: '10:00' }); eq(e.fra_tid || '', '');
+  });
+  test('Begivenheder og runde fødselsdage kan gøres inaktive i Årshjulet', () => {
+    const A = KK.arbejde;
+    const b = A.gemSamling({ navn: 'Inaktivtest ' + Date.now(), type: 'begivenhed', fra_dato: '2026-06-01' });
+    ok(!A.erInaktiv(b)); A.saetInaktiv(b.id, true); ok(A.erInaktiv(KK.store.hent('Artikelsamlinger', b.id)));
+    A.saetInaktiv(b.id, false); ok(!A.erInaktiv(KK.store.hent('Artikelsamlinger', b.id)));
+    const c = A.gemSamling({ navn: 'Inaktivtest2 ' + Date.now(), type: 'begivenhed', fra_dato: '2026-06-02', inaktiv: 'ja' }); ok(A.erInaktiv(c));
+    A.saetFoedselsdagInaktiv('k1', '2027-01-05', true); ok(A.inaktiveFoedselsdage().has('k1|2027-01-05'));
+    A.saetFoedselsdagInaktiv('k1', '2027-01-05', false); ok(!A.inaktiveFoedselsdage().has('k1|2027-01-05'));
   });
   test('Læsertal gemmes med dato', () => {
     demoKartotek();
