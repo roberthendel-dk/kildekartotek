@@ -1308,7 +1308,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.76.0';
+KK.VERSION = '1.76.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12436,7 +12436,7 @@ KK.aarshjulUI = (() => {
     if (!punkter.length && !(o.udenDato === 'ja' && u.udenDato?.length)) { ui().toast('Ingen punkter passer til valgene.'); return; }
     document.getElementById('printomraade')?.remove();
     const svg = o.hjul === 'ja' ? document.querySelector('.aarshjul-hjulkort svg') : null;
-    const hjulBoks = svg ? h('div', { class: 'p-hjul' }) : null; if (hjulBoks) { const kopi = svg.cloneNode(true); kopi.removeAttribute('width'); kopi.removeAttribute('height'); hjulBoks.append(kopi); const fk = svg.closest('.aarshjul-hjulkort')?.querySelector(':scope > :not(svg)'); if (fk) hjulBoks.append(fk.cloneNode(true)); }
+    const hjulBoks = svg ? h('div', { class: 'p-hjul' }) : null; if (hjulBoks) { const kopi = svg.cloneNode(true); kopi.removeAttribute('width'); kopi.removeAttribute('height'); hjulBoks.append(kopi); const fk = svg.closest('.aarshjul-hjulkort')?.querySelector('.aarshjul-forkl'); if (fk) hjulBoks.append(fk.cloneNode(true)); }
     const flereAar = new Set(punkter.map((p) => p.dato.slice(0, 4))).size > 1;
     const kol = [o.type === 'ja' && ['Type', '14%', (p) => punktType(p)], o.sted === 'ja' && ['Sted', '18%', (p) => punktSted(p)], o.antal === 'ja' && ['Artikler', '8%', (p) => { const a = punktArtikler(p); return p.type === 'artikel' ? '' : a.length ? String(a.length) : '–'; }], o.noter === 'ja' && ['Noter', '22%', () => '']].filter(Boolean);
     const raekke = (p) => { const arts = filtArt(punktArtikler(p)); const tid = o.tid === 'ja' && p.samling && A.tidTekst(p.samling);
