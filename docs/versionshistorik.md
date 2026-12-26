@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.78.1 – 26. december 2026
+
+- Begivenhedstypen *Politisk møde* hedder nu *Politik*. Så passer den også til budgetforhandlinger, forlig og andre politiske begivenheder med omtrentlig tid. De filtreres sammen med byråds- og udvalgsmøderne. Koden (`politik`) er uændret, så ingen data ændres.
+
 ## 1.78.0 – 26. december 2026
 
 - Begivenheder kan have en omtrentlig tid. Under *Hvornår* kan du vælge fast dato, en uge, en måned, en omtrentlig periode eller *Endnu uden tidspunkt*. Omtrentlige begivenheder vises i Årshjulet med en stiplet datoboks (fx *uge 44*, *sep 2027* eller *ca. 25 sep*), en stiplet bue på hjulet og mærket *Ikke fastlagt*. De står øverst i den måned, hvor perioden begynder. Begivenheder endnu uden tidspunkt står under fanen *Uden dato* (tidligere *Idéer uden dato*) med knappen *Sæt tid*. En tilbagevendende begivenhed, fx budgetforhandlinger hvert år i september–oktober, kommer automatisk med hvert år.
