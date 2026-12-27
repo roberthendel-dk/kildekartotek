@@ -1330,7 +1330,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.84.0';
+KK.VERSION = '1.84.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11322,12 +11322,12 @@ KK.artikelUI = (() => {
   async function printArtikler(liste, filtreret) {
     if (!liste.length) { ui().toast('Der er ingen artikler at printe.'); return; }
     // Valgene huskes ikke – de er få klik, og standard er altid den samme
-    const o = { meta: 'ja', url: 'ja', beskrivelse: 'nej', historietype: 'nej', emneord: 'nej', relaterede: 'nej', kilder: 'ja', antal: 'nej', dokumenter: 'nej', laesertal: 'nej' };
+    const o = { meta: 'ja', kommune: 'nej', url: 'ja', beskrivelse: 'nej', historietype: 'nej', emneord: 'nej', relaterede: 'nej', kilder: 'ja', antal: 'nej', dokumenter: 'nej', laesertal: 'nej' };
     const gruppe = (titel, ...xs) => h('fieldset', { class: 'print-gruppe' }, h('legend', null, titel), ...xs);
     const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold: h('div', null,
       h('p', { class: 'muted small', style: { marginTop: 0 } }, `${tal(liste.length, 'artikel', 'artikler')} ${filtreret ? 'i dit nuværende udvalg' : 'i Artikelbanken'} kommer med, ordnet efter måned. Vælg Gem som PDF i udskriftsvinduet for at få en PDF-fil.`),
       h('div', { class: 'print-valg' },
-        gruppe('Om artiklen', kui().afkryds(o, 'meta', 'Medie, sted og stofområde'), kui().afkryds(o, 'url', 'URL'), kui().afkryds(o, 'beskrivelse', 'Kort beskrivelse'), kui().afkryds(o, 'historietype', 'Historietype og indhold'), kui().afkryds(o, 'emneord', 'Emneord'), kui().afkryds(o, 'relaterede', 'Relaterede artikler')),
+        gruppe('Om artiklen', kui().afkryds(o, 'meta', 'Medie, sted og stofområde'), kui().afkryds(o, 'kommune', 'Kommune (egen kolonne)'), kui().afkryds(o, 'url', 'URL'), kui().afkryds(o, 'beskrivelse', 'Kort beskrivelse'), kui().afkryds(o, 'historietype', 'Historietype og indhold'), kui().afkryds(o, 'emneord', 'Emneord'), kui().afkryds(o, 'relaterede', 'Relaterede artikler')),
         gruppe('Kilder', kui().afkryds(o, 'kilder', 'Medvirkende kilder'), kui().afkryds(o, 'antal', 'Antal kilder og dokumenter'), kui().afkryds(o, 'dokumenter', 'Dokumenter og hjemmesider')),
         gruppe('Læsertal', kui().afkryds(o, 'laesertal', 'Sidevisninger og konverteringer'))),
       h('p', { class: 'hint', style: { marginTop: '10px' } }, ic('shield'), ' Udskriften kan indeholde kildernes navne. Behandl den fortroligt.')),
@@ -11357,12 +11357,13 @@ KK.artikelUI = (() => {
           em.length > 0 && h('div', { class: 'p-sm' }, 'Emneord: ', em.join(', ')),
           rel.length > 0 && h('div', { class: 'p-sm' }, 'Relateret: ', rel.join(' · ')),
           ja('url') && a.url && /^https?:\/\//i.test(a.url) && h('div', { class: 'p-sm p-url' }, a.url)),
+        ja('kommune') && h('td', null, (() => { const l = A.erUdland(a) ? [a.land] : [...new Set([a.kommune, ...A.ekstraKommuner(a)].map((x) => String(x || '').trim()).filter(Boolean))]; return l.length ? l.join(', ') : h('span', { class: 'p-sm' }, '–'); })()),
         ja('antal') && h('td', { class: 'p-tal' }, tal(kilder.length, 'kilde', 'kilder'), nDok > 0 && h('div', { class: 'p-sm' }, tal(nDok, 'dokument', 'dokumenter'))),
         ja('laesertal') && h('td', { class: 'p-tal' }, nf(a.sidevisninger) || h('span', { class: 'p-sm' }, '–')),
         ja('laesertal') && h('td', { class: 'p-tal' }, nf(a.konverteringer) || h('span', { class: 'p-sm' }, '–')),
         ja('kilder') && h('td', null, kilder.length ? kilder.join(', ') : h('span', { class: 'p-sm' }, 'Ingen registreret')));
     };
-    const kol = 2 + (ja('antal') ? 1 : 0) + (ja('laesertal') ? 2 : 0) + (ja('kilder') ? 1 : 0);
+    const kol = 2 + (ja('kommune') ? 1 : 0) + (ja('antal') ? 1 : 0) + (ja('laesertal') ? 2 : 0) + (ja('kilder') ? 1 : 0);
     const grupper = maanedsGrupper(liste.map((a) => ({ artikel: a })));
     const tbody = grupper.map(([m, xs]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: kol }, `${mdNavn(m)} · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel))));
     const total = [ja('antal') && (sum.dok ? `${tal(sum.kilder, 'kilde', 'kilder')} og ${tal(sum.dok, 'dokument', 'dokumenter')} i alt` : `${tal(sum.kilder, 'kilde', 'kilder')} i alt`),
@@ -11373,6 +11374,7 @@ KK.artikelUI = (() => {
       h('p', { class: 'p-meta' }, `Kildekartotek · ${U.fmtTidspunkt(U.nu())} · ${tal(liste.length, 'artikel', 'artikler')}${filtreret ? ' (udvalg)' : ''} · Fortroligt – må ikke deles`),
       total.length > 0 && h('p', { class: 'p-total' }, total.join(' · ')),
       h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '12%' } }, 'Dato'), h('th', null, 'Artikel'),
+        ja('kommune') && h('th', { style: { width: '13%' } }, 'Kommune'),
         ja('antal') && h('th', { class: 'p-tal', style: { width: '10%' } }, 'Antal'),
         ja('laesertal') && h('th', { class: 'p-tal', style: { width: '9%' } }, 'Visninger'),
         ja('laesertal') && h('th', { class: 'p-tal', style: { width: '9%' } }, 'Konv.'),

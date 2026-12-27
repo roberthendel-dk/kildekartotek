@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.84.1 – 27. december 2026
+
+- **Print / PDF** i Artikelbanken har fået valget **Kommune (egen kolonne)**. Kolonnen viser artiklens kommune og eventuelle andre kommuner. Artikler fra udlandet viser landet.
+
 ## 1.84.0 – 27. december 2026
 
 - **Unavngivne kilder.** Artiklens kildeliste har en ny knap: **+ Unavngiven**. Den er til fx en tiltalt, der ikke nævnes ved navn.
