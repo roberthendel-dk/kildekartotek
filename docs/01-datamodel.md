@@ -124,7 +124,7 @@ Alle dataark har disse kolonner først. Undtagelser er nævnt ved arket.
 | `ansvarlig_journalist_id` | `bru_…` |
 | `seneste_kontakt` | *(afledt)* Dato fra Kontakthistorik. |
 | `seneste_anvendelse` | *(afledt)* Dato fra Kildeanvendelse. |
-| `kildeart` | `person` eller tom (person) / `funktion` – en myndighed eller organisation uden en bestemt person, fx vagtchef eller hovedpostkasse. *Skemaversion 2.* |
+| `kildeart` | `person` eller tom (person) / `funktion` – en myndighed eller organisation uden en bestemt person, fx vagtchef eller hovedpostkasse. *Skemaversion 2.* `unavngiven` – en person, der kun beskrives ved sin rolle, fx Tiltalt (altid engangskilde, aldrig med navn). *Version 1.84.* |
 | `koen` | `kvinde` / `mand` / `andet` / tom (ikke angivet). Til statistik over kildernes sammensætning. *Skemaversion 5.* |
 | `foedselsaar` | Fødselsår med fire cifre (1900–i år). Aldersgrupper beregnes, så oplysningen ikke forældes. *Skemaversion 5.* |
 | `foedselsdato` | Fuld fødselsdato (ÅÅÅÅ-MM-DD), hvis den kendes. `foedselsaar` udledes af datoen. Bruges til præcis alder og runde fødselsdage. Ikke for funktioner. *Skemaversion 8.* |

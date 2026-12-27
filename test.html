@@ -2916,6 +2916,28 @@ document.getElementById('app').addEventListener('load', async () => {
     let fejl = ''; try { A.saetIndhold([a.id], 'film'); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl));
   });
 
+  test('Unavngivne kilder: rolle uden navn, ny kilde i hver artikel', () => {
+    demoKartotek();
+    const A = KK.arbejde;
+    const [a, b] = store.raekker('Artikler');
+    eq(A.unavngivneTyper()[0], 'Tiltalt', 'Tiltalt er først');
+    const id1 = A.nyUnavngivenKilde(a.id, { type: 'Tiltalt', uddybning: 'mand fra Næstved', koen: 'mand', alder: '38' });
+    const id2 = A.nyUnavngivenKilde(b.id, { type: 'Tiltalt' });
+    ok(id1 !== id2, 'To tiltalte er to kilder');
+    const k = store.hent('Kilder', id1);
+    eq(k.kildeart, 'unavngiven', 'Markeret som unavngiven'); eq(k.engangskilde, 'ja', 'Står ikke i kildelisten');
+    eq(KK.model.visningsnavn(k), 'Tiltalt, mand fra Næstved', 'Vises ved rolle');
+    ok(!k.fornavn && !k.efternavn, 'Intet navn');
+    ok(A.artikelKilder(a.id).some((x) => x.kilde.id === id1), 'Medvirker i artiklen');
+    const anv = store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id1);
+    eq(store.hent('Kilderoller', anv.kilderolle_id)?.navn, 'Partskilde', 'Tiltalt er partskilde');
+    ok(!A.muligeDubletPar ? true : !A.muligeDubletPar().some((p) => [p.a.id, p.b.id].includes(id1)), 'Ikke dubletter');
+    let fejl = ''; try { A.nyUnavngivenKilde(a.id, { type: '' }); } catch (e) { fejl = e.message; } ok(/Vælg/.test(fejl), 'Type kræves');
+    A.gemUnavngivneTyper(['Tiltalt', 'Nævning', 'tiltalt']); eq(A.unavngivneTyper().join('|'), 'Tiltalt|Nævning', 'Egne typer uden dubletter');
+    // Gemt igen via kildeformularen bevares markeringen
+    const f = KK.kilder.hentForm(id1); if (f) { KK.kilder.gem(f); eq(store.hent('Kilder', id1).kildeart, 'unavngiven', 'Bevares ved redigering'); }
+  });
+
   test('Artikelbanken kan vise artikler uden stofområde', () => {
     demoKartotek();
     const A = KK.arbejde;

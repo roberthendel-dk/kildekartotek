@@ -2,6 +2,16 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.84.0 – 27. december 2026
+
+- **Unavngivne kilder.** Artiklens kildeliste har en ny knap: **+ Unavngiven**. Den er til fx en tiltalt, der ikke nævnes ved navn.
+  - Du vælger typen med ét klik: Tiltalt, Sigtet, Domfældt, Forurettet, Vidne eller Anonym kilde. *Anden type* tilføjer din egen.
+  - Uddybning, by, køn, alder og kilde til udtalelsen kan udfyldes, men er ikke påkrævet. Kilden vises som fx "Tiltalt, mand fra Næstved".
+  - Der registreres aldrig et navn. Kilden oprettes på ny i hver artikel, så to tiltalte i to sager ikke bliver blandet sammen. Den står ikke i den store kildeliste, foreslås ikke til genbrug og kommer ikke med på dubletlisten. Den tæller med i artiklens kilder og i statistikken.
+  - Tiltalt, Sigtet, Domfældt og Forurettet får rollen *Partskilde*, og Vidne får *Øjenvidne*. Rollen kan rettes bagefter.
+- *Indstillinger → Unavngivne kilder* lister typerne. Her kan du tilføje, fjerne og flytte dem.
+- Dommere og anklagere registreres fortsat bedst som organisationen, fx *Retten i Næstved* eller *Anklagemyndigheden*.
+
 ## 1.83.0 – 27. december 2026
 
 - **Print / PDF** i Artikelbanken har flere valg, delt i tre grupper:
