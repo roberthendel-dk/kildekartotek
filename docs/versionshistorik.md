@@ -2,6 +2,13 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.0 – 27. december 2026
+
+- **Unavngivne kilder vises kun ved typen.** I artikler, lister, søgeresultater og print står en sigtet kun som "Sigtet".
+- **Intern note:** Feltet *Uddybning* hedder nu **Intern note**. Noten står kun på kildens egen side, under navnet og fødselsdatoen, og under *Avanceret → Noter*. Du kan søge på noten, men den står ikke i søgeresultatet.
+- **Eksisterende kilder:** Ældre unavngivne kilder, der hedder fx "Sigtet, Rumænsk tyv", rettes automatisk, første gang filen åbnes i den nye version. Navnet bliver "Sigtet", og "Rumænsk tyv" bliver en intern note. Der tages backup først, og intet slettes.
+- Skemaversion 36. Den ændrer ingen kolonner.
+
 ## 1.86.1 – 27. december 2026
 
 - Dialogen *Unavngiven kilde* har fået feltet **Fødselsdato eller -år**, fx 12-03-1988 eller 1988.

@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 34, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 35, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2916,6 +2916,15 @@ document.getElementById('app').addEventListener('load', async () => {
     let fejl = ''; try { A.saetIndhold([a.id], 'film'); } catch (e) { fejl = e.message; } ok(/Ukendt/.test(fejl));
   });
 
+  test('Migrering 35: uddybning på unavngivne kilder bliver intern note', () => {
+    const r1 = { id: 'kil_1', kildeart: 'unavngiven', visningsnavn_bruger: 'Sigtet, Rumænsk tyv' }; const r2 = { id: 'kil_2', kildeart: 'unavngiven', visningsnavn_bruger: 'Vidne' }; const r3 = { id: 'kil_3', kildeart: '', visningsnavn_bruger: 'Øjenvidne, Strandvejen' };
+    const ark = (rk) => ({ raekker: rk, indeks: new Map(rk.map((r) => [r.id, r])) });
+    const d = { ark: { Kilder: ark([r1, r2, r3]), Noter: ark([]) } };
+    KK.migrering.MIGRERINGER.find((m) => m.fra === 35).koer(d);
+    eq(r1.visningsnavn_bruger, 'Sigtet', 'Kun typen'); eq(d.ark.Noter.raekker.length, 1, 'Én note'); eq(d.ark.Noter.raekker[0].tekst, 'Rumænsk tyv', 'Teksten bevares i noten'); eq(d.ark.Noter.raekker[0].objekt_id, 'kil_1');
+    eq(r2.visningsnavn_bruger, 'Vidne', 'Uden uddybning uændret'); eq(r3.visningsnavn_bruger, 'Øjenvidne, Strandvejen', 'Almindelige engangskilder uændret');
+  });
+
   test('Retsdokumenter: journalnummer, intet link', () => {
     demoKartotek();
     const A = KK.arbejde; const [a, b] = store.raekker('Artikler');
@@ -2937,7 +2946,7 @@ document.getElementById('app').addEventListener('load', async () => {
     ok(id1 !== id2, 'To tiltalte er to kilder');
     const k = store.hent('Kilder', id1);
     eq(k.kildeart, 'unavngiven', 'Markeret som unavngiven'); eq(k.engangskilde, 'ja', 'Står ikke i kildelisten');
-    eq(KK.model.visningsnavn(k), 'Tiltalt, mand fra Næstved', 'Vises ved rolle');
+    eq(KK.model.visningsnavn(k), 'Tiltalt', 'Vises kun ved typen'); ok(A.interneNoter(k).some((n) => n.tekst === 'mand fra Næstved'), 'Uddybning er intern note');
     ok(!k.fornavn && !k.efternavn, 'Intet navn');
     ok(A.artikelKilder(a.id).some((x) => x.kilde.id === id1), 'Medvirker i artiklen');
     const anv = store.raekker('Kildeanvendelse').find((r) => r.kilde_id === id1);
@@ -2946,7 +2955,7 @@ document.getElementById('app').addEventListener('load', async () => {
     let fejl = ''; try { A.nyUnavngivenKilde(a.id, { type: '' }); } catch (e) { fejl = e.message; } ok(/Vælg/.test(fejl), 'Type kræves');
     const id3 = A.nyUnavngivenKilde(a.id, { type: 'Sigtet', navn: 'Peter Hansen', uddybning: '41-årig' });
     const k3 = store.hent('Kilder', id3);
-    eq(KK.model.visningsnavn(k3), 'Sigtet, 41-årig', 'Navnet skjules i visningen'); eq(A.skjultNavn(k3), 'Peter Hansen', 'Navnet gemmes');
+    eq(KK.model.visningsnavn(k3), 'Sigtet', 'Navnet skjules i visningen'); eq(A.skjultNavn(k3), 'Peter Hansen', 'Navnet gemmes');
     ok(A.unavngivneMedNavn('peter hansen').some((x) => x.id === id3), 'Kan findes igen på navn'); ok(A.unavngivneMedNavn('Hansen').some((x) => x.id === id3), 'Også på efternavn');
     eq(A.unavngivneMedNavn('Pe').length, 0, 'For kort søgning');
     A.linkArtikelTilKilde(id3, { artikel_id: b.id }); eq(A.kildeArtikler(id3).length, 2, 'Samme sigtede i to artikler');
