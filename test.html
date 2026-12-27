@@ -2940,6 +2940,9 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.unavngivneMedNavn('Pe').length, 0, 'For kort søgning');
     A.linkArtikelTilKilde(id3, { artikel_id: b.id }); eq(A.kildeArtikler(id3).length, 2, 'Samme sigtede i to artikler');
     eq(A.skjultNavn(store.hent('Kilder', id1)), '', 'Uden navn');
+    { const r = KK.soeg.soeg('Peter Hansen', { typer: ['kilde'] }).find((x) => x.id === id3);
+      ok(r, 'Kan søges frem på navnet'); ok(!JSON.stringify(r.grunde).includes('Peter'), 'Navnet står ikke i søgeresultatet'); }
+
     A.gemUnavngivneTyper(['Tiltalt', 'Nævning', 'tiltalt']); eq(A.unavngivneTyper().join('|'), 'Tiltalt|Nævning', 'Egne typer uden dubletter');
     // Gemt igen via kildeformularen bevares markeringen
     const f = KK.kilder.hentForm(id1); if (f) { KK.kilder.gem(f); eq(store.hent('Kilder', id1).kildeart, 'unavngiven', 'Bevares ved redigering'); }

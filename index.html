@@ -1331,7 +1331,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.85.0';
+KK.VERSION = '1.85.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -4767,7 +4767,9 @@ KK.soeg = (() => {
     const felter = new Map(store.raekker('Brugerfelter').map((f) => [f.id, f]));
     for (const k of store.raekker('Kilder')) {
       const ff = [];
-      ff.push({ l: 'Navn', tekst: [M.visningsnavn(k), k.fornavn, k.mellemnavne, k.efternavn].filter(Boolean).join(' '), v: 100, navn: true });
+      // En unavngiven kildes navn kan søges frem, men vises aldrig i resultatet – kun på kildens egen side
+      if (k.kildeart === 'unavngiven') { ff.push({ l: 'Navn', tekst: M.visningsnavn(k), v: 100, navn: true }); const sn = [k.fornavn, k.mellemnavne, k.efternavn].filter(Boolean).join(' '); if (sn) ff.push({ l: 'Navn', tekst: sn, v: 100, skjult: true }); }
+      else ff.push({ l: 'Navn', tekst: [M.visningsnavn(k), k.fornavn, k.mellemnavne, k.efternavn].filter(Boolean).join(' '), v: 100, navn: true });
       if (k.kaldenavn) ff.push({ l: 'Kaldenavn', tekst: k.kaldenavn, v: 80 });
       for (const a of K.aliaser(k.id)) ff.push({ l: a.type === 'tidligere_navn' ? 'Tidligere navn' : 'Alternativt navn', tekst: a.navn, v: 80 });
       for (const c of K.kontakter(k.id)) {
@@ -4920,7 +4922,7 @@ KK.soeg = (() => {
         }
         score += bedst;
       }
-      const grunde = [...feltScore].sort((a, b) => b[1].s - a[1].s).slice(0, 2).map(([fi, fs]) => ({ felt: d.felter[fi].l, tekst: d.felter[fi].tekst, ord: fs.ord, navn: !!d.felter[fi].navn }));
+      const grunde = [...feltScore].sort((a, b) => b[1].s - a[1].s).slice(0, 2).map(([fi, fs]) => (d.felter[fi].skjult ? { felt: 'Navn', tekst: 'Skjult – åbn kilden for at se det', ord: new Set(), navn: false } : { felt: d.felter[fi].l, tekst: d.felter[fi].tekst, ord: fs.ord, navn: !!d.felter[fi].navn }));
       ud.push({ type: d.type, id: d.id, score, grunde });
     }
     ud.sort((a, b) => b.score - a.score);
@@ -5450,7 +5452,6 @@ KK.kildeUI = (() => {
   }
 
   /* ── Niveau 2 og 3: profil ── */
-  const visteNavne = new Set(); // kun i denne visning – huskes ikke
   function profilVisning(k) {
     const p = K.primaer(k.id);
     const fav = K.erFavorit(k.id);
@@ -5473,7 +5474,7 @@ KK.kildeUI = (() => {
             p.organisation && h('div', { class: 'p-title' }, (() => { const t = K.tilknytninger(k.id).find((x) => x.primaer === 'ja') || K.tilknytninger(k.id)[0]; return t?.organisation_id ? h('a', { href: `#/organisationer/${encodeURIComponent(t.organisation_id)}` }, p.organisation) : p.organisation; })()),
             (p.afdeling || p.overordnet) && h('div', { class: 'p-org' }, [p.afdeling, p.overordnet].filter(Boolean).join(' · ')))
           : h('div', { class: 'who' }, h('h2', { class: 'p-name' }, M.visningsnavn(k), k.foelsom === 'ja' && h('span', { class: 'tag foelsom', title: 'Markeret som følsom' }, 'Følsom')),
-          KK.arbejde.skjultNavn(k) && (() => { const vis = visteNavne.has(k.id); return h('div', { class: 'p-title skjult-navn' }, vis ? KK.arbejde.skjultNavn(k) : 'Navnet er skjult', h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': String(vis), onclick: () => { vis ? visteNavne.delete(k.id) : visteNavne.add(k.id); ui().render(); } }, ic('eye'), vis ? 'Skjul navn' : 'Vis navn')); })(),
+          KK.arbejde.skjultNavn(k) && h('div', { class: 'p-title skjult-navn', title: 'Navnet vises kun her på kildens side' }, ic('eye'), h('span', null, 'Navn: ', h('strong', null, KK.arbejde.skjultNavn(k)))),
           tl && h('div', { class: 'p-title' }, tl), p.organisation && h('div', { class: 'p-org' }, [p.afdeling, p.organisation, p.overordnet].filter(Boolean).join(' · '))),
         h('div', { class: 'p-tools' },
           !k.slettet && h('button', { class: 'btn sm registrer', 'aria-haspopup': 'menu', onclick: (e) => KK.arbejdeUI.registrerMenu(e.currentTarget, k.id) }, ic('plus'), 'Registrér', ic('chevd')),

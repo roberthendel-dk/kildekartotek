@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.85.1 – 27. december 2026
+
+- Du kan søge en unavngiven kilde frem på dens navn, både i den globale søgning og i kildelisten. Navnet står aldrig i søgeresultatet. Der står kun "Navn: Skjult – åbn kilden for at se det".
+- Når du er inde på kildens side, står navnet direkte under rollen. Du skal ikke længere trykke *Vis navn*.
+
 ## 1.85.0 – 27. december 2026
 
 - **Unavngivne kilder kan få et navn.** Dialogen *Unavngiven kilde* har nu et valgfrit felt til navn. Navnet vises ikke i lister, artikler, print og e-maillister, hvor kilden står ved sin rolle, fx "Tiltalt, mand fra Næstved". På kildens egen side står navnet først, når du trykker **Vis navn**. Det vises kun, til du forlader siden.
