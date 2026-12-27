@@ -2954,6 +2954,11 @@ document.getElementById('app').addEventListener('load', async () => {
     { const id4 = A.nyUnavngivenKilde(a.id, { type: 'Vidne', navn: 'Lone Berg', telefon: '20 30 40 50', email: 'lone@example.dk' });
       eq(KK.model.visningsnavn(store.hent('Kilder', id4)), 'Vidne', 'Vidnet vises ved rollen');
       eq(KK.kilder.kontakter(id4).length, 2, 'Telefon og mail gemt'); }
+    { const id5 = A.nyUnavngivenKilde(a.id, { type: 'Tiltalt', foedselsaar: '12-03-1988' }); const k5 = store.hent('Kilder', id5);
+      eq(k5.foedselsdato, '1988-03-12', 'Fødselsdato gemt'); eq(KK.model.visningsnavn(k5), 'Tiltalt', 'Vises stadig ved rollen');
+      ok(!KK.kilder.rundeFoedselsdageIAar().some((x) => (x.kilde || x).id === id5), 'Ikke på listen over runde fødselsdage');
+      let f = ''; try { A.nyUnavngivenKilde(a.id, { type: 'Tiltalt', foedselsaar: '45-99-1988' }); } catch (e) { f = e.message; } ok(/kan ikke læses/.test(f), 'Ugyldig dato afvises'); }
+
 
     { const r = KK.soeg.soeg('Peter Hansen', { typer: ['kilde'] }).find((x) => x.id === id3);
       ok(r, 'Kan søges frem på navnet'); ok(!JSON.stringify(r.grunde).includes('Peter'), 'Navnet står ikke i søgeresultatet'); }

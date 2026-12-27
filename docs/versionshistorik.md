@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.86.1 – 27. december 2026
+
+- Dialogen *Unavngiven kilde* har fået feltet **Fødselsdato eller -år**, fx 12-03-1988 eller 1988.
+- På kildens egen side står fødselsdatoen og alderen sammen med navnet, fx "Født: 12.03.1988 (38 år)". Andre steder vises højst alderen, og kilden kommer ikke med på listen over runde fødselsdage.
+
 ## 1.86.0 – 27. december 2026
 
 - **Retsdokumenter.** *Dokumenter og hjemmesider* har to nye typer: **Anklageskrift** og **Retsmødebegæring**.
