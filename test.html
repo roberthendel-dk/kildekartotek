@@ -2940,6 +2940,10 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(A.unavngivneMedNavn('Pe').length, 0, 'For kort søgning');
     A.linkArtikelTilKilde(id3, { artikel_id: b.id }); eq(A.kildeArtikler(id3).length, 2, 'Samme sigtede i to artikler');
     eq(A.skjultNavn(store.hent('Kilder', id1)), '', 'Uden navn');
+    { const id4 = A.nyUnavngivenKilde(a.id, { type: 'Vidne', navn: 'Lone Berg', telefon: '20 30 40 50', email: 'lone@example.dk' });
+      eq(KK.model.visningsnavn(store.hent('Kilder', id4)), 'Vidne', 'Vidnet vises ved rollen');
+      eq(KK.kilder.kontakter(id4).length, 2, 'Telefon og mail gemt'); }
+
     { const r = KK.soeg.soeg('Peter Hansen', { typer: ['kilde'] }).find((x) => x.id === id3);
       ok(r, 'Kan søges frem på navnet'); ok(!JSON.stringify(r.grunde).includes('Peter'), 'Navnet står ikke i søgeresultatet'); }
 

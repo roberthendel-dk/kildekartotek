@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.85.2 – 27. december 2026
+
+- I dialogen *Unavngiven kilde* kan du nu også skrive **telefon og e-mail**, så du kan kontakte fx et vidne eller en forurettet igen. Ligesom navnet står de på kildens egen side, hvor Ring, SMS og E-mail virker som for andre kilder.
+- Navn og kontaktoplysninger kan bruges ved alle typer: Tiltalt, Sigtet, Domfældt, Forurettet, Vidne, Anonym kilde og dine egne typer.
+
 ## 1.85.1 – 27. december 2026
 
 - Du kan søge en unavngiven kilde frem på dens navn, både i den globale søgning og i kildelisten. Navnet står aldrig i søgeresultatet. Der står kun "Navn: Skjult – åbn kilden for at se det".
