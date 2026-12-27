@@ -61,6 +61,8 @@ På en artikels side kan du trykke **Føj til begivenhed** for at lægge artikle
 
 **Liste til e-mail.** Filtrér Artikelbanken, tryk på **Liste til e-mail**, og kopiér listen. Dato og rubrik står på én linje og linket på den næste.
 
+**Anklageskrift og retsmødebegæring.** Tilføj dem under *Dokumenter og hjemmesider* med typen *Anklageskrift* eller *Retsmødebegæring*. De har ikke noget link, kun et felt til politiets journalnummer. Journalnummeret kan søges frem igen.
+
 **Unavngivne kilder.** En tiltalt eller en anden person, der ikke nævnes ved navn, tilføjes med **+ Unavngiven** under artiklens kilder. Vælg typen, fx *Tiltalt* eller *Vidne*. Navn, uddybning, køn, alder, telefon og e-mail er valgfrie. Navnet skjules i alle oversigter og søgeresultater og står kun på kildens egen side. Du kan søge kilden frem på navnet. Skriver du et navn, som allerede er registreret, foreslås den eksisterende kilde, så en sigtet eller tiltalt, der går igen, kan genbruges. Uden navn oprettes kilden på ny i hver artikel. Typerne rettes under *Indstillinger → Unavngivne kilder*.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet. Du vælger selv, hvad der kommer med: medie og sted, kommune i egen kolonne, URL, beskrivelse, historietype og indhold, emneord, relaterede artikler, kilder, antal kilder og dokumenter samt sidevisninger og konverteringer. Antal og læsertal står i egne kolonner og lægges sammen øverst.

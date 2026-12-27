@@ -514,12 +514,13 @@ Dokumenter og hjemmesider, som en artikel bygger på, fx en dagsorden, en rappor
 |---|---|
 | `id` | `dok_…` |
 | `artikel_id` | Artiklen |
-| `type` | dagsorden, hjemmeside, rapport, aktindsigt, pressemeddelelse, sociale_medier, data, lov, hoeringssvar, andet |
+| `type` | dagsorden, hjemmeside, rapport, aktindsigt, pressemeddelelse, sociale_medier, data, lov, hoeringssvar, anklageskrift, retsmoedebegaering, andet |
 | `titel` | Titel. Mangler den, dannes den ud fra linket |
-| `url` | Link, kun http(s) |
+| `url` | Link, kun http(s). Altid tom for anklageskrift og retsmødebegæring |
 | `dato` | Dokumentets dato (ÅÅÅÅ-MM-DD) |
 | `organisation_id` | Myndighed eller afsender (valgfri) |
 | `note` | Fx punkt eller side |
+| `journalnummer` | Politiets journalnummer. Kun for anklageskrift og retsmødebegæring. *Skemaversion 35.* |
 
 Dokumenter flyttes med, når artikler sammenflettes, og slettes sammen med artiklen.
 

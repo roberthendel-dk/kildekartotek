@@ -1331,7 +1331,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.85.2';
+KK.VERSION = '1.86.0';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1545,7 +1545,7 @@ KK.ikon = (() => {
 
 /* ── KK.skema: ark, kolonner, værdilister og standarddata ─────────── */
 KK.skema = (() => {
-  const SKEMAVERSION = 34;
+  const SKEMAVERSION = 35;
   const F = ['id', 'oprettet', 'oprettet_af', 'aendret', 'aendret_af', 'version', 'slettet', 'import_id'];
   const def = (navn, praefiks, kol, o = {}) => ({ navn, praefiks, kolonner: o.udenF ? kol.trim().split(/\s+/) : [...F, ...kol.trim().split(/\s+/)], afledt: o.afledt || [], log: !!o.log, kv: !!o.kv, udenF: !!o.udenF });
   const ARK = [
@@ -1571,7 +1571,7 @@ KK.skema = (() => {
     def('Caseartikler', 'caa_', 'case_id artikel_id note'),
     def('Artikelsamlinger', 'asm_', 'navn type beskrivelse status fra_dato til_dato sted case_id gentagelse udgaver kommune kategori links foerste_gang fra_tid til_tid inaktiv praecision'),
     def('Samlingsartikler', 'asa_', 'samling_id artikel_id note udgave'),
-    def('Dokumentkilder', 'dok_', 'artikel_id type titel url dato organisation_id note'),
+    def('Dokumentkilder', 'dok_', 'artikel_id type titel url dato organisation_id note journalnummer'),
     def('Artikelrelationer', 'arl_', 'artikel_id relateret_id note'),
     def('Udvalg', 'udv_', 'organisation_id navn kortnavn noter aktiv'),
     def('Udvalgsposter', 'udp_', 'udvalg_id kilde_id rolle startdato slutdato nuvaerende note'),
@@ -2538,6 +2538,11 @@ KK.migrering = (() => {
     {
       fra: 33, beskrivelse: 'Indhold i artiklen, fx video (version 1.81)',
       nyeKolonner: { Artikler: ['indhold'] },
+      koer() { /* Kolonnen tilføjes tom. */ },
+    },
+    {
+      fra: 34, beskrivelse: 'Politiets journalnummer på retsdokumenter (version 1.86)',
+      nyeKolonner: { Dokumentkilder: ['journalnummer'] },
       koer() { /* Kolonnen tilføjes tom. */ },
     },
   ];
@@ -6840,36 +6845,43 @@ KK.arbejde = (() => {
   const DOKUMENTTYPER = [
     ['dagsorden', 'Dagsorden eller referat'], ['hjemmeside', 'Hjemmeside'], ['rapport', 'Rapport eller undersøgelse'], ['aktindsigt', 'Aktindsigt'],
     ['pressemeddelelse', 'Pressemeddelelse'], ['sociale_medier', 'Opslag på sociale medier'], ['data', 'Data eller statistik'],
-    ['lov', 'Lov, regler eller afgørelse'], ['hoeringssvar', 'Høringssvar eller klage'], ['andet', 'Andet dokument'],
+    ['lov', 'Lov, regler eller afgørelse'], ['hoeringssvar', 'Høringssvar eller klage'],
+    ['anklageskrift', 'Anklageskrift'], ['retsmoedebegaering', 'Retsmødebegæring'], ['andet', 'Andet dokument'],
   ];
+  /** Retsdokumenter har intet link – kun politiets journalnummer. */
+  const RETSDOKUMENTER = ['anklageskrift', 'retsmoedebegaering'];
+  const erRetsdokument = (type) => RETSDOKUMENTER.includes(type);
   const dokumenttypeNavn = (t) => (DOKUMENTTYPER.find(([v]) => v === t) || [])[1] || 'Dokument';
   /** Dokumentkilder i en artikel, sorteret efter dato og titel. */
   const artikelDokumenter = (artikelId) => store.raekker('Dokumentkilder').filter((d) => d.artikel_id === artikelId)
     .sort((a, b) => (a.dato || '9').localeCompare(b.dato || '9') || (a.titel || '').localeCompare(b.titel || '', 'da'));
   function gemDokumentkilde(d, id = null) {
     krav(d.artikel_id && store.hent('Artikler', d.artikel_id), 'Artiklen findes ikke længere.');
-    const titel = String(d.titel || '').trim(); const url = String(d.url || '').trim();
+    const rets = erRetsdokument(d.type);
+    const jnr = rets ? String(d.journalnummer || '').trim().replace(/\s+/g, ' ') : '';
+    if (rets) { krav(!String(d.url || '').trim(), 'Et retsdokument kan ikke have et link. Skriv politiets journalnummer i stedet.'); krav(jnr.length <= 40, 'Journalnummeret er for langt.'); krav(!jnr || /^[0-9A-Za-zÆØÅæøå\-\/. ]+$/.test(jnr), 'Journalnummeret må kun indeholde tal, bogstaver, bindestreger og skråstreger, fx 4400-80123-00456-26.'); }
+    const titel = String(d.titel || '').trim() || (rets && jnr ? `${dokumenttypeNavn(d.type)}, j.nr. ${jnr}` : rets ? dokumenttypeNavn(d.type) : ''); const url = rets ? '' : String(d.url || '').trim();
     krav(titel || url, 'Skriv en titel eller indsæt et link.');
     if (url && !/^https?:\/\/\S+$/i.test(url)) throw new KKFejl('Linket skal begynde med https:// og må ikke indeholde mellemrum.');
     const raa = String(d.dato || '').trim(); const dato = !raa || /^\d{4}-\d{2}-\d{2}$/.test(raa) ? raa : (fortolkDato(raa) || raa);
     if (dato && !/^\d{4}-\d{2}-\d{2}$/.test(dato)) throw new KKFejl('Datoen skal skrives som dd-mm-åååå.');
     krav(!d.type || DOKUMENTTYPER.some(([v]) => v === d.type), 'Ukendt dokumenttype.');
     if (d.organisation_id) krav(store.hent('Organisationer', d.organisation_id), 'Organisationen findes ikke længere.');
-    const r = { artikel_id: d.artikel_id, type: d.type || 'andet', titel: titel || url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), url, dato, organisation_id: d.organisation_id || '', note: String(d.note || '').trim() };
+    const r = { artikel_id: d.artikel_id, type: d.type || 'andet', titel: titel || url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), url, dato, organisation_id: d.organisation_id || '', note: String(d.note || '').trim(), journalnummer: jnr };
     return id ? store.aendr('Dokumentkilder', id, r) : store.opret('Dokumentkilder', r);
   }
   const sletDokumentkilde = (id) => store.slet('Dokumentkilder', id);
   /** Dokumenter og hjemmesider, der er brugt før – ét pr. link (eller titel), senest brugt først: [{ dok, antal }]. Søger i titel, link, afsender og note. */
   function tidligereDokumenter(q = '', { udenArtikel = '' } = {}) {
-    const paaArtikel = new Set(store.raekker('Dokumentkilder').filter((d) => d.artikel_id === udenArtikel).map((d) => U.normaliser(d.url || d.titel)));
+    const paaArtikel = new Set(store.raekker('Dokumentkilder').filter((d) => d.artikel_id === udenArtikel).map((d) => U.normaliser(d.url || (d.journalnummer ? `${d.type} ${d.journalnummer}` : d.titel))));
     const m = new Map();
     for (const d of store.raekker('Dokumentkilder')) {
       const a = store.hent('Artikler', d.artikel_id); if (!a || a.slettet) continue;
-      const n = U.normaliser(d.url || d.titel); if (!n || paaArtikel.has(n)) continue;
+      const n = U.normaliser(d.url || (d.journalnummer ? `${d.type} ${d.journalnummer}` : d.titel)); if (!n || paaArtikel.has(n)) continue;
       const e = m.get(n); if (!e) m.set(n, { dok: d, antal: 1, sidst: d.aendret || d.oprettet || '' }); else { e.antal++; if ((d.aendret || d.oprettet || '') > e.sidst) { e.dok = d; e.sidst = d.aendret || d.oprettet || ''; } }
     }
     const ord = U.normaliser(q).split(/\s+/).filter(Boolean);
-    return [...m.values()].filter(({ dok: d }) => { if (!ord.length) return true; const hay = U.normaliser([d.titel, d.url, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.note].filter(Boolean).join(' ')); return ord.every((o) => hay.includes(o)); })
+    return [...m.values()].filter(({ dok: d }) => { if (!ord.length) return true; const hay = U.normaliser([d.titel, d.url, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.note, d.journalnummer].filter(Boolean).join(' ')); return ord.every((o) => hay.includes(o)); })
       .sort((a, b) => String(b.sidst).localeCompare(String(a.sidst)));
   }
   /** Kildetal til lister: "2 kilder", eller "1 kilde · 2 dokumenter", når artiklen også bygger på dokumenter/hjemmesider. */
@@ -6879,7 +6891,7 @@ KK.arbejde = (() => {
     return d ? `${t(n, 'kilde', 'kilder')} · ${t(d, 'dokument', 'dokumenter')}` : t(n, 'kilde', 'kilder');
   }
   /** Søgetekst for artiklens dokumenter: titler, typer, afsendere, links og noter. */
-  const artikelDokumentSoegetekst = (artikelId) => artikelDokumenter(artikelId).map((d) => [d.titel, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.url, d.note].filter(Boolean).join(' ')).join(' ');
+  const artikelDokumentSoegetekst = (artikelId) => artikelDokumenter(artikelId).map((d) => [d.titel, dokumenttypeNavn(d.type), store.hent('Organisationer', d.organisation_id)?.navn, d.url, d.note, d.journalnummer].filter(Boolean).join(' ')).join(' ');
   /** Statistik: antal dokumentkilder pr. type og antal artikler med mindst ét dokument. */
   function dokumentStatistik(artikler) {
     const ider = new Set(artikler.map((a) => a.id)); const pr = new Map(); const medDok = new Set();
@@ -8217,7 +8229,7 @@ KK.arbejde = (() => {
     PRAECISIONER, praecisionAf, erUdenTidspunkt, omtrentTekst, omtrentFor, ugeNr, FLERE_STEDER, erInaktiv, saetInaktiv, inaktiveFoedselsdage, saetFoedselsdagInaktiv, rensTid, tidTekst, erFlereSteder, artikelStyret, gaetFlereSteder, kendteKommuner, artikelKommuner, begivenhedKommuner, begivenhedStedTekst,
     ARTIKELSTATUS, erUdgivet, artikelstatusNavn, artikelDato, gemPlanlagtArtikel, udgivArtikel, forekomst, aarshjul, udgaver, kendteUdgaver, udgaveFor, kommendeBegivenheder, BEGIVENHEDSTYPER, begivenhedstypeNavn, gaetBegivenhedstype, valgtUdgave, saetArtikelUdgave, udgaveValg, saetUdgave, tilfoejUdgave, retUdgave, fjernUdgave, foedselsdagArtikler, erGentaget, gentagelseNavn, GENTAGELSER,
     nuTid, opretOpfoelgning, gemOpfoelgning, afslut, genaabn, udsaet, aabneOpfoelgninger, objektNavn, ics,
-    STANDARD_UNAVNGIVNE, unavngivneTyper, gemUnavngivneTyper, erUnavngiven, skjultNavn, unavngivneMedNavn, nyUnavngivenKilde, LAESERTAL, snArtikelId, kilkayaLinks, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, dokumenttypeNavn, INDHOLDSTYPER, indholdListe, indholdNavn, saetIndhold, artikelDokumenter, tidligereDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
+    STANDARD_UNAVNGIVNE, unavngivneTyper, gemUnavngivneTyper, erUnavngiven, skjultNavn, unavngivneMedNavn, nyUnavngivenKilde, LAESERTAL, snArtikelId, kilkayaLinks, tolkAntal, gemLaesertal, skiftArtikelStof, registrerKontakt, registrerAnvendelse, findEllerOpretArtikel, rensUrl, caseSamlinger, kendtKommune, artikelEkstraStof, artikelStofomraader, saetArtikelEkstraStof, ekstraKommuner, ekstraSteder, ekstraGeo, geoParTekst, geoFuldTekst, medieForUrl, brugteMedier, medieListe, medieTekst, samletMedie, caseArtikler, begivenhederPrAar, artiklerIPapirkurv, gendanArtikel, sletArtiklerPermanent, planFortrydArtikelImport, fortrydArtikelImport, artikelImporter, relateredeArtikler, relaterArtikler, fjernArtikelrelation, DOKUMENTTYPER, RETSDOKUMENTER, erRetsdokument, dokumenttypeNavn, INDHOLDSTYPER, indholdListe, indholdNavn, saetIndhold, artikelDokumenter, tidligereDokumenter, gemDokumentkilde, kildetalTekst, sletDokumentkilde, artikelDokumentSoegetekst, dokumentStatistik, goerTilPressekontakt, sorterPressekontakter, gemPresseOrden, sorterKontaktpersoner, gemKontaktOrden, artikelEmneord, artikelEmneIndeks, tilfoejArtikelEmneord, fjernArtikelEmneord, brugteArtikelEmneord, organisationSomKilde, artikelSamlingSoegetekst, TONER, historietyper, egneHistorietyper, opretHistorietype, omdoebHistorietype, sletHistorietype, historietypeBrug, TONE_UKENDT, toneNavn, historietypeNavn, historietypeListe, toneData, KILDEFORMER, DIREKTE, INDIREKTE, FORM_UKENDT, kildeformNavn, kontaktGruppe, saetKildeform, stofomraader, gemStofomraader, artikelKildeSoegetekst, masseRetArtikler, geoValgmuligheder, passerGeo, geoListe, linkArtikelTilCase, gemArtikel, kildeArtikler, linkArtikelTilKilde, foreslaaTalsperson, erTalsperson, saetTalsperson, ART_FELTER, artikelKolonner, fortolkDato, forhaandsvisArtikler, importerArtikler, nyEngangskilde, FORB, forbindelsesKontekster, forbindelser, mestForbundne, grundTekst, SAMLINGSTYPER, samlingstype, findSamling, gemSamling, findEllerOpretSamling, samlingArtikler, artikelSamlinger, samlinger, foejTilSamling, fjernFraSamling, sletSamling, samlingKilder, UDVALGSROLLER, rolleNavn, postRolle, erByraad, STANDARDUDVALG, udvalgNoegle, udvalgFor, findUdvalg, gemUdvalg, findEllerOpretUdvalg, udvalgsmedlemmer, udvalgsposter, postTekst, gemUdvalgspost, sletUdvalg, udvalgsforslag, geoData, erUdland, geoEtiket, geoTekst, artikelGeografier, artikelKilder, artikelCases, artikelOversigt, nyArtikel, sletArtikel, urlNoegle, findArtikel, artikelDubletter, fletArtikler, emneordForslag, godkendEmneord,
     CASEFELTER, nytCaseNr, tomCase, hentCase, gemCase, knytKildeTilCase,
     ORGFELTER, tomOrganisation, hentOrganisation, gemOrganisation, kontaktpersoner, samlPersoner, tidligereTilknyttede, kontaktgrupper, gruppeforslag, saetGrupper,
     gemRelation, opretIndbakke, markerIndbakke, opretEfterlysning, forslagTilEfterlysning,
@@ -11134,40 +11146,46 @@ KK.artikelUI = (() => {
   /** Dialog til at tilføje eller rette et dokument eller en hjemmeside som kilde i en artikel. Åbnes igen med fejlbesked, hvis noget mangler. */
   async function dokumentDialog(artikelId, d = null) {
     const orgs = store.raekker('Organisationer').filter((o) => !o.slettet && o.navn).sort((a, b) => a.navn.localeCompare(b.navn, 'da'));
-    const o = { type: d?.type || 'dagsorden', titel: d?.titel || '', url: d?.url || '', dato: d?.dato ? d.dato.split('-').reverse().join('-') : '', org: d?.organisation_id ? store.hent('Organisationer', d.organisation_id)?.navn || '' : '', note: d?.note || '' };
+    const o = { type: d?.type || 'dagsorden', titel: d?.titel || '', url: d?.url || '', dato: d?.dato ? d.dato.split('-').reverse().join('-') : '', org: d?.organisation_id ? store.hent('Organisationer', d.organisation_id)?.navn || '' : '', note: d?.note || '', journalnummer: d?.journalnummer || '' };
     let fejltekst = '';
     for (;;) {
+      // Retsdokumenter (anklageskrift, retsmødebegæring) har intet link – kun politiets journalnummer
+      const linkFelt = h('div', null, kui().felt('Link', kui().inp(o, 'url', { id: 'dok-url', type: 'url', inputmode: 'url', placeholder: 'https://' })));
+      const jnrFelt = h('div', null, kui().felt('Politiets journalnummer', kui().inp(o, 'journalnummer', { id: 'dok-jnr', placeholder: 'Fx 4400-80123-00456-26', autocomplete: 'off', maxlength: 40 })),
+        h('div', { class: 'hint', style: { margin: '-4px 0 10px' } }, ic('shield'), ' Retsdokumenter gemmes uden link. Titlen bliver fx "Anklageskrift, j.nr. …", hvis du ikke skriver en.'));
+      const skiftType = () => { const r = A.erRetsdokument(o.type); linkFelt.hidden = r; jnrFelt.hidden = !r; if (r) { o.url = ''; const el = linkFelt.querySelector('input'); if (el) el.value = ''; } const t = (linkFelt.closest('.dlg') || document).querySelector('#dok-titel'); if (t) t.placeholder = r ? 'Valgfrit, fx Anklageskrift om vold i Haslev' : 'Fx Dagsorden, Teknik- og Miljøudvalget'; };
+      skiftType(); setTimeout(skiftType, 0); // igen, når dialogen er vist, så titlens pladsholder passer
       const indhold = h('div', null,
         fejltekst && h('div', { class: 'hint advar', role: 'alert', style: { marginBottom: '10px' } }, ic('alert'), ' ', fejltekst),
         !d && (() => { // Find et dokument, der er brugt i en anden artikel, så det ikke skal tastes igen
           const tidl = A.tidligereDokumenter('', { udenArtikel: artikelId }); if (!tidl.length) return null;
           const liste = h('div', { class: 'dok-forslag', role: 'list' });
-          const fyld = (x) => { const k = x.dok; o.type = k.type || 'andet'; o.titel = k.titel || ''; o.url = k.url || ''; o.dato = k.dato ? k.dato.split('-').reverse().join('-') : ''; o.org = k.organisation_id ? store.hent('Organisationer', k.organisation_id)?.navn || '' : ''; o.note = k.note || '';
-            const boks = liste.closest('.dlg') || document; for (const [idf, v] of [['dok-type', o.type], ['dok-titel', o.titel], ['dok-url', o.url], ['dok-dato', o.dato], ['dok-org', o.org], ['dok-note', o.note]]) { const el = boks.querySelector(`#${idf}`); if (el) el.value = v; }
+          const fyld = (x) => { const k = x.dok; o.type = k.type || 'andet'; o.titel = k.titel || ''; o.url = k.url || ''; o.dato = k.dato ? k.dato.split('-').reverse().join('-') : ''; o.org = k.organisation_id ? store.hent('Organisationer', k.organisation_id)?.navn || '' : ''; o.note = k.note || ''; o.journalnummer = k.journalnummer || '';
+            const boks = liste.closest('.dlg') || document; for (const [idf, v] of [['dok-type', o.type], ['dok-titel', o.titel], ['dok-url', o.url], ['dok-dato', o.dato], ['dok-org', o.org], ['dok-note', o.note], ['dok-jnr', o.journalnummer]]) { const el = boks.querySelector(`#${idf}`); if (el) el.value = v; } skiftType();
             ui().toast('Dokumentet er udfyldt – ret det, hvis noget er anderledes'); };
           const tegnL = (q) => { const r = A.tidligereDokumenter(q, { udenArtikel: artikelId }).slice(0, 6);
             liste.replaceChildren(...(r.length ? r.map((x) => h('button', { type: 'button', role: 'listitem', class: 'lrow dok-forslag-r', onclick: () => fyld(x) }, h('div', { class: 'ic-rund', 'aria-hidden': 'true' }, ic(x.dok.type === 'hjemmeside' ? 'link' : 'file')),
-              h('div', { class: 'who' }, h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, x.dok.titel), h('div', { class: 'sub', style: { whiteSpace: 'normal' } }, [A.dokumenttypeNavn(x.dok.type), store.hent('Organisationer', x.dok.organisation_id)?.navn, x.antal > 1 ? `brugt i ${x.antal} artikler` : 'brugt i 1 artikel'].filter(Boolean).join(' · ')))))
+              h('div', { class: 'who' }, h('div', { class: 'name', style: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }, x.dok.titel), h('div', { class: 'sub', style: { whiteSpace: 'normal' } }, [A.dokumenttypeNavn(x.dok.type), x.dok.journalnummer && !String(x.dok.titel).includes(x.dok.journalnummer) && `J.nr. ${x.dok.journalnummer}`, store.hent('Organisationer', x.dok.organisation_id)?.navn, x.antal > 1 ? `brugt i ${x.antal} artikler` : 'brugt i 1 artikel'].filter(Boolean).join(' · ')))))
               : [h('div', { class: 'tom' }, 'Ingen tidligere dokumenter matcher.')])); };
           tegnL('');
           return h('div', { class: 'field' }, h('span', { class: 'label' }, 'Brug et dokument, du har brugt før'),
-            h('input', { class: 'input', type: 'search', placeholder: 'Søg i titel, link eller afsender', 'aria-label': 'Søg i tidligere dokumenter', oninput: U.debounce((e) => tegnL(e.target.value), 120) }), liste,
+            h('input', { class: 'input', type: 'search', placeholder: 'Søg i titel, link, journalnummer eller afsender', 'aria-label': 'Søg i tidligere dokumenter', oninput: U.debounce((e) => tegnL(e.target.value), 120) }), liste,
             h('div', { class: 'hint', style: { marginTop: '4px' } }, 'Klik på et dokument for at udfylde felterne herunder. Eller udfyld dem selv.'));
         })(),
-        kui().felt('Type', kui().sel(o, 'type', A.DOKUMENTTYPER, { id: 'dok-type' })),
+        kui().felt('Type', kui().sel(o, 'type', A.DOKUMENTTYPER, { id: 'dok-type', efter: () => skiftType() })),
         kui().felt('Titel', kui().inp(o, 'titel', { id: 'dok-titel', placeholder: 'Fx Dagsorden, Teknik- og Miljøudvalget' })),
-        kui().felt('Link', kui().inp(o, 'url', { id: 'dok-url', type: 'url', inputmode: 'url', placeholder: 'https://' })),
+        linkFelt, jnrFelt,
         kui().felt('Dato', kui().inp(o, 'dato', { id: 'dok-dato', placeholder: 'dd-mm-åååå', inputmode: 'numeric' })),
         kui().felt('Myndighed eller afsender', h('span', null, kui().inp(o, 'org', { id: 'dok-org', list: 'dl-dok-org', label: 'Myndighed eller afsender', placeholder: 'Fx Næstved Kommune' }), h('datalist', { id: 'dl-dok-org' }, orgs.map((x) => h('option', { value: x.navn }))))),
         kui().felt('Note', kui().inp(o, 'note', { id: 'dok-note', placeholder: 'Fx punkt 7 eller side 12' })),
-        h('div', { class: 'hint' }, 'Skriv en titel, indsæt et link, eller gør begge dele. Myndighed eller afsender er valgfri. Findes den ikke i kartoteket, oprettes den som ny organisation.'));
+        h('div', { class: 'hint' }, 'Skriv en titel, indsæt et link (ikke ved retsdokumenter), eller gør begge dele. Myndighed eller afsender er valgfri. Findes den ikke i kartoteket, oprettes den som ny organisation.'));
       const v = await ui().dialog({ titel: d ? 'Ret dokument eller hjemmeside' : 'Tilføj dokument eller hjemmeside', indhold,
         knapper: [{ tekst: 'Annullér', vaerdi: null, ghost: true }, { tekst: d ? 'Gem' : 'Tilføj', primaer: true, vaerdi: true }] });
       if (!v) return;
       try {
         const navn = String(o.org || '').trim(); let orgId = ''; let nyOrg = '';
         if (navn) { const m = orgs.find((x) => U.normaliser(x.navn) === U.normaliser(navn) || (x.forkortelse && U.normaliser(x.forkortelse) === U.normaliser(navn))); orgId = m ? m.id : ''; if (!m) nyOrg = navn; }
-        store.batch(() => { const gemt = A.gemDokumentkilde({ artikel_id: artikelId, type: o.type, titel: o.titel, url: o.url, dato: o.dato, organisation_id: orgId, note: o.note }, d?.id || null); if (nyOrg) store.aendr('Dokumentkilder', gemt.id, { organisation_id: store.opret('Organisationer', { navn: nyOrg }).id }); }); // dokumentet valideres, før organisationen oprettes
+        store.batch(() => { const gemt = A.gemDokumentkilde({ artikel_id: artikelId, type: o.type, titel: o.titel, url: o.url, dato: o.dato, organisation_id: orgId, note: o.note, journalnummer: o.journalnummer }, d?.id || null); if (nyOrg) store.aendr('Dokumentkilder', gemt.id, { organisation_id: store.opret('Organisationer', { navn: nyOrg }).id }); }); // dokumentet valideres, før organisationen oprettes
         ui().toast((d ? 'Dokumentet er gemt' : 'Dokumentet er tilføjet') + (nyOrg ? `. ${nyOrg} er oprettet som organisation.` : ''));
         return;
       } catch (e) { fejltekst = e.message; }
@@ -11367,7 +11385,7 @@ KK.artikelUI = (() => {
         h('td', null, h('strong', null, a.titel || a.url || 'Uden titel'), meta && h('div', { class: 'p-sm' }, meta),
           typer && h('div', { class: 'p-sm' }, typer),
           ja('beskrivelse') && a.noter && h('div', { class: 'p-beskr' }, a.noter),
-          doks.length > 0 && h('div', { class: 'p-sm' }, 'Dokumenter: ', doks.map((d) => [d.titel, store.hent('Organisationer', d.organisation_id)?.navn].filter(Boolean).join(', ')).join(' · ')),
+          doks.length > 0 && h('div', { class: 'p-sm' }, 'Dokumenter: ', doks.map((d) => [d.titel, d.journalnummer && !String(d.titel).includes(d.journalnummer) ? `j.nr. ${d.journalnummer}` : '', store.hent('Organisationer', d.organisation_id)?.navn].filter(Boolean).join(', ')).join(' · ')),
           em.length > 0 && h('div', { class: 'p-sm' }, 'Emneord: ', em.join(', ')),
           rel.length > 0 && h('div', { class: 'p-sm' }, 'Relateret: ', rel.join(' · ')),
           ja('url') && a.url && /^https?:\/\//i.test(a.url) && h('div', { class: 'p-sm p-url' }, a.url)),
@@ -12231,7 +12249,7 @@ KK.artikelUI = (() => {
             const raekke = (d) => { const org = d.organisation_id && store.hent('Organisationer', d.organisation_id); const sikker = /^https?:\/\//i.test(d.url || '');
               return h('div', { class: 'lrow dok-r' }, h('div', { class: 'ic-rund dok-ik', 'aria-hidden': 'true' }, ic(d.type === 'hjemmeside' ? 'link' : 'file')),
                 h('div', { class: 'who' }, sikker ? h('a', { class: 'name', href: d.url, target: '_blank', rel: 'noopener noreferrer' }, d.titel, h('span', { class: 'sr' }, ' (åbner i ny fane)')) : h('div', { class: 'name' }, d.titel),
-                  h('div', { class: 'sub' }, [A.dokumenttypeNavn(d.type), org?.navn, d.dato && U.fmtDato(d.dato)].filter(Boolean).join(' · ')), d.note && h('div', { class: 'sub' }, d.note)),
+                  h('div', { class: 'sub' }, [A.dokumenttypeNavn(d.type), d.journalnummer && !String(d.titel).includes(d.journalnummer) && `J.nr. ${d.journalnummer}`, org?.navn, d.dato && U.fmtDato(d.dato)].filter(Boolean).join(' · ')), d.note && h('div', { class: 'sub' }, d.note)),
                 h('div', { class: 'knaprk', style: { gap: '2px', flexWrap: 'nowrap' } }, h('button', { class: 'icon-btn', 'aria-label': `Ret ${d.titel}`, title: 'Ret', onclick: () => dokumentDialog(id, d) }, ic('pencil')),
                   h('button', { class: 'icon-btn', 'aria-label': `Fjern ${d.titel}`, title: 'Fjern', onclick: async () => { if (await ui().bekraeft('Fjern dokumentet?', `"${d.titel}" fjernes fra artiklen.`, { ja: 'Fjern' })) { A.sletDokumentkilde(d.id); ui().toast('Dokumentet er fjernet'); } } }, ic('x')))); };
             return kui().kortSek(`Dokumenter og hjemmesider (${doks.length})`, doks.length ? h('div', null, doks.map(raekke)) : h('div', { class: 'tom' }, 'Fx en dagsorden, en rapport eller en hjemmeside, som artiklen bygger på.'),

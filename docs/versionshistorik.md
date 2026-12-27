@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.86.0 – 27. december 2026
+
+- **Retsdokumenter.** *Dokumenter og hjemmesider* har to nye typer: **Anklageskrift** og **Retsmødebegæring**.
+  - Når du vælger en af dem, forsvinder feltet *Link*. I stedet kommer feltet **Politiets journalnummer**, fx 4400-80123-00456-26. Et retsdokument kan ikke gemmes med et link.
+  - Skriver du ingen titel, bliver den fx "Anklageskrift, j.nr. 4400-80123-00456-26".
+  - Journalnummeret er søgbart. Under *Brug et dokument, du har brugt før* kan du finde samme anklageskrift igen, når du skriver om sagen næste gang. Journalnummeret kommer også med i Print / PDF.
+- Skemaversion 35: kolonnen `journalnummer` i Dokumentkilder. Ældre filer opgraderes automatisk ved åbning, og der tages backup først.
+
 ## 1.85.2 – 27. december 2026
 
 - I dialogen *Unavngiven kilde* kan du nu også skrive **telefon og e-mail**, så du kan kontakte fx et vidne eller en forurettet igen. Ligesom navnet står de på kildens egen side, hvor Ring, SMS og E-mail virker som for andre kilder.
