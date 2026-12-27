@@ -2969,6 +2969,8 @@ document.getElementById('app').addEventListener('load', async () => {
       let f = ''; try { A.nyUnavngivenKilde(a.id, { type: 'Tiltalt', foedselsaar: '45-99-1988' }); } catch (e) { f = e.message; } ok(/kan ikke læses/.test(f), 'Ugyldig dato afvises'); }
 
 
+    ok(A.artikelOversigt({ tekst: 'Peter Hansen' }).some((x) => x.id === a.id), 'Artikelbanken finder artiklen på det skjulte navn');
+    ok(A.artikelOversigt({ tekst: 'mand fra Næstved' }).some((x) => x.id === a.id), 'Artikelbanken finder artiklen på den interne note');
     { const r = KK.soeg.soeg('Peter Hansen', { typer: ['kilde'] }).find((x) => x.id === id3);
       ok(r, 'Kan søges frem på navnet'); ok(!JSON.stringify(r.grunde).includes('Peter'), 'Navnet står ikke i søgeresultatet'); }
 

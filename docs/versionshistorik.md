@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.1 – 27. december 2026
+
+- Søgefeltet i Artikelbanken finder nu også artikler på en unavngiven kildes navn og interne note. Søger du fx på den sigtedes navn, får du de artikler, hvor personen medvirker. Navnet står stadig ikke i listen, hvor kilden kun er "Sigtet".
+
 ## 1.87.0 – 27. december 2026
 
 - **Unavngivne kilder vises kun ved typen.** I artikler, lister, søgeresultater og print står en sigtet kun som "Sigtet".
