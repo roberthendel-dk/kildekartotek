@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.2 – 28. december 2026
+
+- Sorteringen i Artikelbanken har fået **Færrest kilder** ved siden af *Flest kilder*.
+- Når du sorterer efter antal kilder, deles listen i grupper som "4 kilder · 1 artikel". Artikler uden kilder samles under "Ingen kilder".
+- Sorteringen efter antal kilder er hurtigere i store artikelbanker.
+
 ## 1.87.1 – 27. december 2026
 
 - Søgefeltet i Artikelbanken finder nu også artikler på en unavngiven kildes navn og interne note. Søger du fx på den sigtedes navn, får du de artikler, hvor personen medvirker. Navnet står stadig ikke i listen, hvor kilden kun er "Sigtet".

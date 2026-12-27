@@ -1332,7 +1332,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.87.1';
+KK.VERSION = '1.87.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11110,7 +11110,7 @@ KK.artikelUI = (() => {
   const PERIODER = [['', 'Hele perioden'], ['30', 'Seneste 30 dage'], ['90', 'Seneste 3 måneder'], ['365', 'Seneste år'], ['aar', 'I år']];
   let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '', vinkel: '', indhold: '', laes: '', svMin: '', svMax: '' };
   let sortering = ''; // '' = nyeste først
-  const SORTERINGER = [['', 'Nyeste først'], ['aeldste', 'Ældste først'], ['sv_ned', 'Flest sidevisninger'], ['sv_op', 'Færrest sidevisninger'], ['kv_ned', 'Flest konverteringer'], ['rate', 'Højest konverteringsrate'], ['kilder', 'Flest kilder'], ['titel', 'Titel A–Å']];
+  const SORTERINGER = [['', 'Nyeste først'], ['aeldste', 'Ældste først'], ['sv_ned', 'Flest sidevisninger'], ['sv_op', 'Færrest sidevisninger'], ['kv_ned', 'Flest konverteringer'], ['rate', 'Højest konverteringsrate'], ['kilder', 'Flest kilder'], ['kilder_op', 'Færrest kilder'], ['titel', 'Titel A–Å']];
   const LAESFILTRE = [['', 'Alle læsertal'], ['konv', 'Har konverteret'], ['ukonv', 'Ingen konverteringer'], ['sv', 'Har sidevisninger'], ['interval', 'Sidevisninger fra–til …'], ['uden', 'Uden registrerede tal']];
   const laesTal = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
   /** Filtrér på læsertal (konverteringer, sidevisninger fra–til). */
@@ -11127,9 +11127,10 @@ KK.artikelUI = (() => {
     if (!sortering) return liste; const xs = [...liste]; const dato = (a) => String(a.publiceringsdato || '');
     const tal0 = (v, tom) => (laesTal(v) === null ? tom : laesTal(v)); const rate = (a) => { const sv = laesTal(a.sidevisninger), kv = laesTal(a.konverteringer); return sv > 0 && kv !== null ? kv / sv : -1; };
     const nyest = (a, b) => dato(b).localeCompare(dato(a));
+    const nkCache = new Map(); const nk = (a) => { if (!nkCache.has(a.id)) nkCache.set(a.id, A.artikelKilder(a.id).length); return nkCache.get(a.id); };
     const f = { aeldste: (a, b) => dato(a).localeCompare(dato(b)), sv_ned: (a, b) => tal0(b.sidevisninger, -1) - tal0(a.sidevisninger, -1) || nyest(a, b), sv_op: (a, b) => tal0(a.sidevisninger, Infinity) - tal0(b.sidevisninger, Infinity) || nyest(a, b),
       kv_ned: (a, b) => tal0(b.konverteringer, -1) - tal0(a.konverteringer, -1) || nyest(a, b), rate: (a, b) => rate(b) - rate(a) || nyest(a, b),
-      kilder: (a, b) => A.artikelKilder(b.id).length - A.artikelKilder(a.id).length || nyest(a, b), titel: (a, b) => String(a.titel || '').localeCompare(String(b.titel || ''), 'da') }[sortering];
+      kilder: (a, b) => nk(b) - nk(a) || nyest(a, b), kilder_op: (a, b) => nk(a) - nk(b) || nyest(a, b), titel: (a, b) => String(a.titel || '').localeCompare(String(b.titel || ''), 'da') }[sortering];
     return f ? xs.sort(f) : xs;
   }
   let visning = 'artikler'; // 'artikler' | 'samlinger'
@@ -11286,7 +11287,9 @@ KK.artikelUI = (() => {
         s.talspersoner > 0 && noegletal(s.talspersoner, s.talspersoner === 1 ? 'talsperson' : 'talspersoner', 'Udtaler sig på vegne af en myndighed eller organisation'),
         noegletal(s.andelKvinder === null ? '–' : procent(s.andelKvinder), 'kvinder blandt kilderne', s.andelKvinder === null ? 'Køn er ikke angivet for kilderne' : `Beregnet ud fra ${s.koenAngivet} medvirkende med angivet køn, der udtaler sig på egne vegne. ${s.talspersoner} ${s.talspersoner === 1 ? 'talsperson' : 'talspersoner'} (på vegne af en organisation) tæller ikke med. Hver kilde tæller én gang pr. artikel.`),
         h('a', { class: 'btn ghost sm', href: '#/statistik', onclick: () => KK.fase6UI.visGrundlag('artikler') }, ic('chart'), 'Se statistik')),
-      liste.length && sortering && sortering !== 'aeldste' ? h('div', { class: 'card', style: { overflow: 'hidden' } }, h('div', { class: 'saml-mdr-t' }, SORTERINGER.find(([v]) => v === sortering)[1], h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(liste.length, 'artikel', 'artikler')}`)), liste.map((a) => raekke(a, true)))
+      liste.length && (sortering === 'kilder' || sortering === 'kilder_op') ? h('div', { class: 'card', style: { overflow: 'hidden' } }, (() => { const gr = new Map(); for (const a of liste) { const n = A.artikelKilder(a.id).length; if (!gr.has(n)) gr.set(n, []); gr.get(n).push(a); }
+        return [...gr].map(([n, xs]) => h('section', { class: 'saml-mdr', 'aria-label': tal(n, 'kilde', 'kilder') }, h('div', { class: 'saml-mdr-t' }, n ? tal(n, 'kilde', 'kilder') : 'Ingen kilder', h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((a) => raekke(a)))); })())
+      : liste.length && sortering && sortering !== 'aeldste' ? h('div', { class: 'card', style: { overflow: 'hidden' } }, h('div', { class: 'saml-mdr-t' }, SORTERINGER.find(([v]) => v === sortering)[1], h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(liste.length, 'artikel', 'artikler')}`)), liste.map((a) => raekke(a, true)))
       : liste.length ? h('div', { class: 'card', style: { overflow: 'hidden' } }, maanedsGrupper(liste.map((a) => ({ artikel: a }))).map(([m, xs]) => h('section', { class: 'saml-mdr', 'aria-label': mdNavn(m) }, h('div', { class: 'saml-mdr-t' }, mdNavn(m), h('span', { class: 'muted', style: { fontWeight: 400 } }, ` · ${tal(xs.length, 'artikel', 'artikler')}`)), xs.map((x) => raekke(x.artikel)))))
         : h('div', { class: 'card tom' }, store.raekker('Artikler').length ? (filtreret ? 'Ingen artikler matcher.' : 'Ingen artikler.') : 'Artikelbanken er tom. Opret en artikel her, eller link til en publiceret artikel fra en case eller et kontaktkort – den kommer automatisk med her.'));
   }
