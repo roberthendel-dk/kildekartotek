@@ -2,6 +2,15 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.83.0 – 27. december 2026
+
+- **Print / PDF** i Artikelbanken har flere valg, delt i tre grupper:
+  - *Om artiklen:* medie, sted og stofområde, URL, kort beskrivelse, historietype og indhold, emneord, relaterede artikler.
+  - *Kilder:* medvirkende kilder, antal kilder og dokumenter.
+  - *Læsertal:* sidevisninger og konverteringer.
+- Antal og læsertal står i egne kolonner med tallene højrestillet. Øverst står det samlede antal kilder og dokumenter og summen af sidevisninger og konverteringer. Summen viser, hvor mange artikler der har tal.
+- URL og linjen med medie, sted og stofområde kan nu fravælges.
+
 ## 1.82.1 – 26. december 2026
 
 - Filteret *Stofområde* i Artikelbanken har fået valget **Uden stofområde**. Det viser de artikler, der hverken har et primært eller et sekundært stofområde, så du kan finde dem og give dem et.

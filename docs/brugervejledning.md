@@ -61,7 +61,7 @@ På en artikels side kan du trykke **Føj til begivenhed** for at lægge artikle
 
 **Liste til e-mail.** Filtrér Artikelbanken, tryk på **Liste til e-mail**, og kopiér listen. Dato og rubrik står på én linje og linket på den næste.
 
-**Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet.
+**Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet. Du vælger selv, hvad der kommer med: medie og sted, URL, beskrivelse, historietype og indhold, emneord, relaterede artikler, kilder, antal kilder og dokumenter samt sidevisninger og konverteringer. Antal og læsertal står i egne kolonner og lægges sammen øverst.
 
 **Flere kommuner, steder og stofområder.** Berører en historie flere steder, så tilføj dem under *Andre steder og kommuner* i *Redigér*, én række pr. sted med kommunen ved siden af. Flere stofområder vælges under *Flere stofområder*.
 
