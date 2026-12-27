@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.85.0 – 27. december 2026
+
+- **Unavngivne kilder kan få et navn.** Dialogen *Unavngiven kilde* har nu et valgfrit felt til navn. Navnet vises ikke i lister, artikler, print og e-maillister, hvor kilden står ved sin rolle, fx "Tiltalt, mand fra Næstved". På kildens egen side står navnet først, når du trykker **Vis navn**. Det vises kun, til du forlader siden.
+- **Når en sigtet eller tiltalt går igen,** og du skriver et navn, der allerede er registreret, foreslår dialogen den eksisterende kilde. **Brug i artiklen** genbruger den, så samme person kan følges gennem sagen. Du kan også finde kilden på navnet i søgningen og i *Tilføj kilde*.
+- Uden navn oprettes kilden som før på ny i hver artikel.
+
 ## 1.84.1 – 27. december 2026
 
 - **Print / PDF** i Artikelbanken har fået valget **Kommune (egen kolonne)**. Kolonnen viser artiklens kommune og eventuelle andre kommuner. Artikler fra udlandet viser landet.

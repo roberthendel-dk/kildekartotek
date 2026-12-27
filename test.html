@@ -2933,6 +2933,13 @@ document.getElementById('app').addEventListener('load', async () => {
     eq(store.hent('Kilderoller', anv.kilderolle_id)?.navn, 'Partskilde', 'Tiltalt er partskilde');
     ok(!A.muligeDubletPar ? true : !A.muligeDubletPar().some((p) => [p.a.id, p.b.id].includes(id1)), 'Ikke dubletter');
     let fejl = ''; try { A.nyUnavngivenKilde(a.id, { type: '' }); } catch (e) { fejl = e.message; } ok(/Vælg/.test(fejl), 'Type kræves');
+    const id3 = A.nyUnavngivenKilde(a.id, { type: 'Sigtet', navn: 'Peter Hansen', uddybning: '41-årig' });
+    const k3 = store.hent('Kilder', id3);
+    eq(KK.model.visningsnavn(k3), 'Sigtet, 41-årig', 'Navnet skjules i visningen'); eq(A.skjultNavn(k3), 'Peter Hansen', 'Navnet gemmes');
+    ok(A.unavngivneMedNavn('peter hansen').some((x) => x.id === id3), 'Kan findes igen på navn'); ok(A.unavngivneMedNavn('Hansen').some((x) => x.id === id3), 'Også på efternavn');
+    eq(A.unavngivneMedNavn('Pe').length, 0, 'For kort søgning');
+    A.linkArtikelTilKilde(id3, { artikel_id: b.id }); eq(A.kildeArtikler(id3).length, 2, 'Samme sigtede i to artikler');
+    eq(A.skjultNavn(store.hent('Kilder', id1)), '', 'Uden navn');
     A.gemUnavngivneTyper(['Tiltalt', 'Nævning', 'tiltalt']); eq(A.unavngivneTyper().join('|'), 'Tiltalt|Nævning', 'Egne typer uden dubletter');
     // Gemt igen via kildeformularen bevares markeringen
     const f = KK.kilder.hentForm(id1); if (f) { KK.kilder.gem(f); eq(store.hent('Kilder', id1).kildeart, 'unavngiven', 'Bevares ved redigering'); }
