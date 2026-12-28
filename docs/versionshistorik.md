@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.4 – 28. december 2026
+
+- **Print / PDF af årshjulet:**
+  - Linjen under overskriften viser ikke længere "Kildekartotek" og antal punkter.
+  - Dato og tid for udskriften er nu et valg, *Dato og tid for udskriften*, og står som "Udskrevet 28.12.2026 kl. 10.15". Valget er slået fra som standard.
+  - Valgte filtre står der stadig, fx "Runde fødselsdage · 50 år".
+- Rettet: Et løst "0" kunne stå ved siden af menuen *Type* i årshjulet.
+
 ## 1.87.3 – 28. december 2026
 
 - **Årshjulet kan filtrere runde fødselsdage.**

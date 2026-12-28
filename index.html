@@ -1332,7 +1332,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.87.3';
+KK.VERSION = '1.87.4';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -12760,7 +12760,7 @@ KK.aarshjulUI = (() => {
   async function printAarshjul() {
     const u = udsnit; if (!u || (!u.punkter.length && !u.udenDato?.length)) { ui().toast('Der er intet at printe i den nuværende visning.'); return; }
     const idag = U.datoISO();
-    const o = { hjul: u.medHjul ? 'ja' : 'nej', periode: 'alle', artikler: 'alle', udenArt: 'nej', type: 'ja', sted: 'ja', antal: 'ja', tid: 'ja', noter: 'nej', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
+    const o = { hjul: u.medHjul ? 'ja' : 'nej', periode: 'alle', artikler: 'alle', udenArt: 'nej', udskrevet: 'nej', type: 'ja', sted: 'ja', antal: 'ja', tid: 'ja', noter: 'nej', udenDato: u.udenDato?.length ? 'ja' : 'nej' };
     // Hvilke punkter og artikler kommer med, med de valg der er truffet
     const filtArt = (arts) => (o.artikler === 'ingen' ? [] : o.artikler === 'planlagte' ? arts.filter((a) => !A.erUdgivet(a)) : o.artikler === 'udgivne' ? arts.filter((a) => A.erUdgivet(a)) : arts);
     const medPunkt = (p) => (o.periode !== 'frem' || (p.til || p.dato) >= idag) && (o.udenArt !== 'ja' || p.type === 'artikel' || punktArtikler(p).length > 0);
@@ -12774,7 +12774,8 @@ KK.aarshjulUI = (() => {
           kui().felt('Artikler under punkterne', kui().sel(o, 'artikler', [['alle', 'Alle artikler'], ['planlagte', 'Udelad tidligere dækning'], ['udgivne', 'Kun udgivne'], ['ingen', 'Ingen artikler']], { id: 'p-artikler' }))),
         kui().afkryds(o, 'udenArt', 'Udelad begivenheder og fødselsdage uden artikler'),
         u.medHjul && kui().afkryds(o, 'hjul', 'Selve årshjulet'),
-        u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato')),
+        u.udenDato?.length > 0 && kui().afkryds(o, 'udenDato', 'Idéer uden dato'),
+        kui().afkryds(o, 'udskrevet', 'Dato og tid for udskriften')),
       grp('Kolonner',
         h('div', { class: 'p-valg-kol' }, kui().afkryds(o, 'tid', 'Tidspunkt'), kui().afkryds(o, 'type', 'Type'), kui().afkryds(o, 'sted', 'Sted'), kui().afkryds(o, 'antal', 'Antal artikler'), kui().afkryds(o, 'noter', 'Tom kolonne til noter'))));
     const v = await ui().dialog({ titel: 'Print eller gem som PDF', indhold,
@@ -12791,7 +12792,7 @@ KK.aarshjulUI = (() => {
       return h('tr', null, h('td', { class: 'p-dato' }, punktDato(p), tid && h('div', { class: 'p-sm' }, tid)), h('td', null, h('strong', null, punktTitel(p)), arts.map((a) => h('div', { class: 'p-art' }, `– ${artTekst(a)}`))),
         kol.map(([, , f]) => h('td', { class: 'p-sm' }, f(p)))); };
     const omr = h('div', { id: 'printomraade' }, h('h1', null, u.titel),
-      h('p', { class: 'p-meta' }, [u.filtre, o.periode === 'frem' && `fra ${U.fmtDato(idag)}`, o.artikler === 'planlagte' && 'kun planlagte artikler', o.artikler === 'udgivne' && 'kun udgivne artikler', o.udenArt === 'ja' && 'kun punkter med artikler', `Kildekartotek · ${U.fmtTidspunkt(U.nu())}`, tal(punkter.length, 'punkt', 'punkter')].filter(Boolean).join(' · ')),
+      ((m) => m && h('p', { class: 'p-meta' }, m))([u.filtre, o.periode === 'frem' && `fra ${U.fmtDato(idag)}`, o.artikler === 'planlagte' && 'kun planlagte artikler', o.artikler === 'udgivne' && 'kun udgivne artikler', o.udenArt === 'ja' && 'kun punkter med artikler', o.udskrevet === 'ja' && `Udskrevet ${U.fmtTidspunkt(U.nu())}`].filter(Boolean).join(' · ')),
       hjulBoks,
       punkter.length > 0 && h('table', null, h('thead', null, h('tr', null, h('th', { style: { width: '13%' } }, 'Dato'), h('th', null, o.artikler === 'ingen' ? 'Begivenhed' : 'Begivenhed / artikel'), kol.map(([t, b]) => h('th', { style: { width: b } }, t)))),
         grupperMdr(punkter).map(([ym, ps]) => h('tbody', null, h('tr', { class: 'p-mdr' }, h('td', { colspan: 2 + kol.length }, `${mdrOverskrift(ym, flereAar)} · ${tal(ps.length, 'punkt', 'punkter')}`)), ps.map(raekke)))),
@@ -13047,7 +13048,7 @@ KK.aarshjulUI = (() => {
         h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), h('option', { value: '__foedselsdag', selected: kategori === '__foedselsdag' }, 'Runde fødselsdage'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
-        (fane === 'foedselsdage' || kategori === '__foedselsdag' || alderF) && aldre.length > 0 && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Alder', id: 'aarshjul-alder', onchange: (e) => { alderF = Number(e.target.value) || 0; ui().render(); } },
+        (fane === 'foedselsdage' || kategori === '__foedselsdag' || alderF > 0) && aldre.length > 0 && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Alder', id: 'aarshjul-alder', onchange: (e) => { alderF = Number(e.target.value) || 0; ui().render(); } },
           h('option', { value: '', selected: !alderF }, 'Alle aldre'), aldre.map((n) => h('option', { value: String(n), selected: alderF === n }, `${n} år`))),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, `${k} (${kTal.get(k) || 0})`)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
@@ -13064,7 +13065,7 @@ KK.aarshjulUI = (() => {
         h('button', { class: 'btn sm aarshjul-idag', 'aria-pressed': String(!!periodeDage), title: 'Vis begivenheder fra i dag og frem', onclick: () => { aar = Number(idag.slice(0, 4)); maaned = 0; periodeDage = senestePeriode; ui().render(); } }, 'I dag'),
         h('select', { class: 'input', style: { width: 'auto', marginLeft: 'auto' }, 'aria-label': 'Type', id: 'aarshjul-type', onchange: (e) => { kategori = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kategori }, 'Alle typer'), h('option', { value: '__foedselsdag', selected: kategori === '__foedselsdag' }, 'Runde fødselsdage'), A.BEGIVENHEDSTYPER.map(([v, t]) => h('option', { value: v, selected: kategori === v }, t)), h('option', { value: '__uden', selected: kategori === '__uden' }, 'Uden type')),
-        (fane === 'foedselsdage' || kategori === '__foedselsdag' || alderF) && aldre.length > 0 && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Alder', id: 'aarshjul-alder', onchange: (e) => { alderF = Number(e.target.value) || 0; ui().render(); } },
+        (fane === 'foedselsdage' || kategori === '__foedselsdag' || alderF > 0) && aldre.length > 0 && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Alder', id: 'aarshjul-alder', onchange: (e) => { alderF = Number(e.target.value) || 0; ui().render(); } },
           h('option', { value: '', selected: !alderF }, 'Alle aldre'), aldre.map((n) => h('option', { value: String(n), selected: alderF === n }, `${n} år`))),
         (kommuner.length > 0 || kommune) && h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': 'Kommune', id: 'aarshjul-kommune', onchange: (e) => { kommune = e.target.value; ui().render(); } },
           h('option', { value: '', selected: !kommune }, 'Alle kommuner'), kommuner.map((k) => h('option', { value: k, selected: kommune === k }, `${k} (${kTal.get(k) || 0})`)), h('option', { value: '__uden', selected: kommune === '__uden' }, 'Uden kommune')),
