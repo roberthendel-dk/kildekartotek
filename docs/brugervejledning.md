@@ -63,6 +63,8 @@ På en artikels side kan du trykke **Føj til begivenhed** for at lægge artikle
 
 **Anklageskrift og retsmødebegæring.** Tilføj dem under *Dokumenter og hjemmesider* med typen *Anklageskrift* eller *Retsmødebegæring*. De har ikke noget link, kun et felt til politiets journalnummer. Journalnummeret kan søges frem igen.
 
+**Runde fødselsdage i årshjulet.** Vælg *Runde fødselsdage* i menuen *Type*, eller åbn fanen af samme navn. Menuen *Alder* viser kun én alder, fx 50 år. På fødselsdagskortet kan du knytte en kommune til personen med knappen **Kommune**. Kommunen gemmes på kilden.
+
 **Unavngivne kilder.** En tiltalt eller en anden person, der ikke nævnes ved navn, tilføjes med **+ Unavngiven** under artiklens kilder. Vælg typen, fx *Tiltalt* eller *Vidne*. Navn, intern note, køn, fødselsdato, alder, telefon og e-mail er valgfrie. Kilden vises kun som typen, fx *Sigtet*. Navnet og den interne note skjules i alle oversigter og søgeresultater og står kun på kildens egen side. Du kan søge kilden frem på navnet, og i Artikelbanken finder søgningen de artikler, hvor personen medvirker. Skriver du et navn, som allerede er registreret, foreslås den eksisterende kilde, så en sigtet eller tiltalt, der går igen, kan genbruges. Uden navn oprettes kilden på ny i hver artikel. Typerne rettes under *Indstillinger → Unavngivne kilder*.
 
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet. Du vælger selv, hvad der kommer med: medie og sted, kommune i egen kolonne, URL, beskrivelse, historietype og indhold, emneord, relaterede artikler, kilder, antal kilder og dokumenter samt sidevisninger og konverteringer. Antal og læsertal står i egne kolonner og lægges sammen øverst.

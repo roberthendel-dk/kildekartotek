@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.3 – 28. december 2026
+
+- **Årshjulet kan filtrere runde fødselsdage.**
+  - Menuen *Type* har fået valget **Runde fødselsdage**. Før forsvandt fødselsdagene, så snart du valgte en type.
+  - Når du ser runde fødselsdage, kommer menuen **Alder** frem, så du kan vise fx kun 50-årsdage.
+  - Begge filtre kan kombineres med kommunefilteret.
+- **Kommune direkte fra årshjulet.** Fødselsdagskortet har en knap til at knytte en kommune til personen. Kommunen gemmes på kilden, står på kortet og bruges af kommunefilteret.
+
 ## 1.87.2 – 28. december 2026
 
 - Sorteringen i Artikelbanken har fået **Færrest kilder** ved siden af *Flest kilder*.
