@@ -2,6 +2,11 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.88.1 – 2. januar 2027
+
+- Når en artikel har fået antal ord eller anslag, er tallene låst. Kortet *Omfang og prioritet* viser dem som tekst, fx "1.114 ord · 6.391 anslag". Du kan først ændre dem efter at have trykket **Ret omfang**. Så kommer du ikke til at rette omfanget, når du vil rette sidevisninger eller konverteringer.
+- Prioriteten kan stadig ændres med ét klik.
+
 ## 1.88.0 – 1. januar 2027
 
 - **Omfang og prioritet på artikler.** Artikelsiden har fået kortet *Omfang og prioritet*:

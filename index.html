@@ -1309,6 +1309,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .ic-rund.ic-grafik { background: #6d28d9; color: #fff; }
 .ic-rund.ic-lyd { background: #c2410c; color: #fff; }
 .ic-rund.ic-billedserie svg, .ic-rund.ic-liveblog svg, .ic-rund.ic-grafik svg, .ic-rund.ic-lyd svg { stroke-width: 2.2; }
+.omfang-vis { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 4px; }
+.omfang-tal { display: flex; align-items: baseline; gap: 6px; }
+.omfang-tal strong { font-size: 20px; font-weight: 650; }
 </style>
 </head>
 <body>
@@ -1334,7 +1337,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.88.0';
+KK.VERSION = '1.88.1';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11162,6 +11165,7 @@ KK.artikelUI = (() => {
   }
   let visning = 'artikler'; // 'artikler' | 'samlinger'
   let beskrivRet = '';
+  let omfangRet = ''; // id på artiklen, hvis omfang er åbnet for redigering
   /** Vælg relaterede artikler fra Artikelbanken – eller indsæt et link til en artikel, der ikke findes endnu. */
   async function vaelgRelaterede(id) {
     const har = new Set([id, ...A.relateredeArtikler(id).map((x) => x.artikel.id)]);
@@ -12301,15 +12305,19 @@ KK.artikelUI = (() => {
           (() => { // Omfang og prioritet – bruges kun i statistikken
             const o = { antal_ord: String(a.antal_ord ?? ''), antal_anslag: String(a.antal_anslag ?? '') };
             const fmt = (v) => (v === '' || v === undefined ? '' : Number(v).toLocaleString('da-DK'));
-            const gem = () => { try { const n = A.gemOmfang(id, o); ui().toast(n.length ? 'Omfanget er gemt' : 'Ingen ændringer'); if (!n.length) ui().render(); } catch (e) { ui().fejlDialog(e); } };
+            const gem = () => { try { const n = A.gemOmfang(id, o); omfangRet = ''; ui().toast(n.length ? 'Omfanget er gemt' : 'Ingen ændringer'); if (!n.length) ui().render(); } catch (e) { ui().fejlDialog(e); } };
+            const harTal = ['antal_ord', 'antal_anslag'].some((f) => a[f] !== undefined && a[f] !== '');
+            const laast = harTal && omfangRet !== id; // registreret omfang er låst, til man trykker Ret omfang
             const felt = (f, navn, ph) => h('div', { class: 'laes-felt' }, h('label', { for: `omf-${f}` }, navn),
               (() => { const i = kui().inp(o, f, { id: `omf-${f}`, inputmode: 'numeric', placeholder: ph }); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); gem(); } }); return i; })(),
               h('div', { class: 'hint' }, a[f] !== undefined && a[f] !== '' ? fmt(a[f]) : 'Ikke registreret'));
             return kui().kortSek('Omfang og prioritet', h('div', { class: 'beskr-sek' },
               h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Prioritet', style: { marginBottom: '10px' } }, A.PRIORITETER.map(([v, t]) => { const paa = a.prioritet === v; return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { A.saetPrioritet(id, v); ui().toast(paa ? `${t} er fjernet` : `Markeret: ${t}`); } }, t); })),
-              h('div', { class: 'laes-rk' }, felt('antal_ord', 'Antal ord', 'Fx 650'), felt('antal_anslag', 'Antal anslag', 'Fx 3.900')),
-              h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem omfang')),
-              h('div', { class: 'hint', style: { marginTop: '6px' } }, 'Bruges kun i statistikken. Prioriteten gemmes med ét klik. Et tomt talfelt fjerner tallet.'))); })(),
+              laast ? h('div', null, h('div', { class: 'omfang-vis' }, [['antal_ord', 'ord'], ['antal_anslag', 'anslag']].map(([f, enh]) => h('div', { class: 'omfang-tal' }, h('strong', { class: 'tnum' }, a[f] !== undefined && a[f] !== '' ? fmt(a[f]) : '–'), h('span', { class: 'muted small' }, enh)))),
+                  h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { omfangRet = id; ui().render(); setTimeout(() => document.getElementById('omf-antal_ord')?.focus(), 0); } }, ic('pencil'), 'Ret omfang')))
+                : [h('div', { class: 'laes-rk' }, felt('antal_ord', 'Antal ord', 'Fx 650'), felt('antal_anslag', 'Antal anslag', 'Fx 3.900')),
+                  h('div', { class: 'beskr-knapper' }, h('button', { type: 'button', class: 'btn sm primary', onclick: gem }, ic('check'), 'Gem omfang'), harTal && h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { omfangRet = ''; ui().render(); } }, 'Annullér'))],
+              h('div', { class: 'hint', style: { marginTop: '6px' } }, laast ? 'Bruges kun i statistikken. Prioriteten gemmes med ét klik.' : 'Bruges kun i statistikken. Prioriteten gemmes med ét klik. Et tomt talfelt fjerner tallet.'))); })(),
           kui().kortSek(`Medvirkende kilder (${kilder.length})`, h('div', null, kilder.length ? h('div', null, kilder.map(({ kilde: k, anvendelser }) => h('div', { class: 'funk-raekke art-kilde-r' },
             h('a', { class: 'lrow', href: href('kilder', k.id), style: { color: 'inherit', textDecoration: 'none' } }, ui().avatar(k, 's'), h('div', { class: 'who' }, h('div', { class: 'name' }, M.visningsnavn(k), k.engangskilde === 'ja' && h('span', { class: 'mini', style: { marginLeft: '6px', fontWeight: 500 } }, A.erUnavngiven(k) ? 'Unavngiven' : 'Engangskilde')), h('div', { class: 'sub' }, [rolleTekst(anvendelser), K.koenNavn(k.koen), (() => { const al = K.alder(k, a.publiceringsdato || U.datoISO()); return al !== null ? `${al} år` : ''; })(), k.kildeart === 'funktion' && !k.funktion ? 'Organisationen som kilde' : kui().undertekst(k)].filter(Boolean).join(' · ') || '—'))),
             (() => { const form = anvendelser.map((r) => r.interviewform).find(Boolean) || ''; const navn = A.kildeformNavn(form); const ind = A.kontaktGruppe(form) === A.INDIREKTE;
