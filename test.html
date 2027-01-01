@@ -1158,7 +1158,7 @@ document.getElementById('app').addEventListener('load', async () => {
     for (const n of ['Caseartikler', 'Udvalg', 'Udvalgsposter', 'Artikelsamlinger', 'Samlingsartikler']) ark.splice(ark.findIndex((x) => x.navn === n), 1);
     const gammel = await xlsx.skriv(ark.map((a) => ({ navn: a.navn, kolonner: a.raekker[0], raekker: a.raekker.slice(1).filter(Boolean).map((r) => Array.from(r, (x) => String(x ?? ''))) })));
     const { d, rapport, migreringer } = await sync.fortolk(gammel);
-    eq(migreringer.length, 35, 'Migreringer ikke fundet.');
+    eq(migreringer.length, 36, 'Migreringer ikke fundet.');
     ok(!rapport.poster.some((x) => /kildeart|sikker_post|gruppe|Caseartikler|koen|foedselsaar|Udvalg|engangskilde|foedselsdato|paa_vegne|sted|kommune|land|flertal|opposition|presse_orden|kontakt_orden|Artikelsamlinger|Samlingsartikler|alder_oplyst|alder_dato|tone|historietype|fra_dato|til_dato|sted/.test(`${x.ark} ${x.besked}`)), 'Datakontrollen klager over de nye kolonner');
     KK.migrering.koer(d, migreringer);
     ok(d.ark.Kategorier.raekker.some((r) => r.liste === 'funktion' && r.navn === 'Vagtchef'), 'Standardfunktioner ikke tilføjet');
@@ -2923,6 +2923,19 @@ document.getElementById('app').addEventListener('load', async () => {
     KK.migrering.MIGRERINGER.find((m) => m.fra === 35).koer(d);
     eq(r1.visningsnavn_bruger, 'Sigtet', 'Kun typen'); eq(d.ark.Noter.raekker.length, 1, 'Én note'); eq(d.ark.Noter.raekker[0].tekst, 'Rumænsk tyv', 'Teksten bevares i noten'); eq(d.ark.Noter.raekker[0].objekt_id, 'kil_1');
     eq(r2.visningsnavn_bruger, 'Vidne', 'Uden uddybning uændret'); eq(r3.visningsnavn_bruger, 'Øjenvidne, Strandvejen', 'Almindelige engangskilder uændret');
+  });
+
+  test('Omfang og prioritet på artikler', () => {
+    demoKartotek();
+    const A = KK.arbejde; const [a, b] = store.raekker('Artikler');
+    eq(A.gemOmfang(a.id, { antal_ord: '650', antal_anslag: '3.900' }).length, 2, 'To felter gemt');
+    eq(store.hent('Artikler', a.id).antal_anslag, '3900', 'Punktum fjernes');
+    let f = ''; try { A.gemOmfang(a.id, { antal_ord: 'mange' }); } catch (e) { f = e.message; } ok(/helt tal/.test(f), 'Kun hele tal');
+    A.gemOmfang(a.id, { antal_ord: '' }); eq(store.hent('Artikler', a.id).antal_ord || '', '', 'Tomt felt fjerner');
+    A.saetPrioritet(a.id, 'a'); eq(store.hent('Artikler', a.id).prioritet, 'a', 'A-historie');
+    A.saetPrioritet(a.id, 'a'); eq(store.hent('Artikler', a.id).prioritet || '', '', 'Samme klik fjerner');
+    eq(A.saetPrioritet([a.id, b.id], 'note'), 2, 'Flere artikler'); eq(A.prioritetNavn('note'), 'Note');
+    f = ''; try { A.saetPrioritet(a.id, 'x'); } catch (e) { f = e.message; } ok(/Ukendt/.test(f), 'Ukendt prioritet afvises');
   });
 
   test('Retsdokumenter: journalnummer, intet link', () => {

@@ -596,6 +596,8 @@ Valgfrit start- og sluttidspunkt på en begivenhed, gemt som `TT:MM` (fx `19:30`
 
 `sidevisninger` og `konverteringer` er hele tal. `sidevisninger_dato` og `konverteringer_dato` er datoen for seneste opdatering af hvert tal.
 
+`antal_ord` og `antal_anslag` er hele tal. `prioritet` er `a`, `b`, `c` eller `note` (A-, B- eller C-historie eller note). De tre felter bruges kun i statistikken. *Skemaversion 37.*
+
 ### Artikelsamlinger.inaktiv (skema 32)
 
 `ja` betyder, at begivenheden er inaktiv i Årshjulet: den skjules i hjul og liste, indtil den gøres aktiv igen, eller *Vis inaktive* slås til. Tom = aktiv. Gælder alle begivenhedens datoer. Migreringen fra skema 31 tilføjer kolonnen tom (backup først; intet ændres). Runde fødselsdage, der er gjort inaktive, gemmes i Indstillinger under nøglen `aarshjul_inaktive_foedselsdage` som en JSON-liste af `kilde-id|dato`. Importen fra Årshjul-appen læser kolonnen *Inaktiv* for nye begivenheder.

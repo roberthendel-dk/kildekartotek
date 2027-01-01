@@ -2,6 +2,20 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.88.0 – 1. januar 2027
+
+- **Omfang og prioritet på artikler.** Artikelsiden har fået kortet *Omfang og prioritet*:
+  - **Prioritet:** A-historie, B-historie, C-historie eller Note. Prioriteten gemmes med ét klik, og et klik mere fjerner den.
+  - **Antal ord** og **antal anslag**. Tal med punktum, fx 3.900, er tilladt. Et tomt felt fjerner tallet.
+  - Felterne bruges kun i statistikken.
+- **Statistik i Artikelbanken:**
+  - Nøgletallene *ord pr. artikel* og *anslag pr. artikel*.
+  - Søjler for *Prioritet*, *Ord pr. artikel efter prioritet*, *Anslag pr. artikel efter prioritet*, *Sidevisninger pr. artikel efter prioritet* og *Ord pr. artikel efter historietype*.
+  - Listen *Længste artikler*.
+  - Snittene regnes kun på artikler, der har et tal.
+- Rettet: Et løst "0" kunne stå i Artikelbankens statistik, når ingen artikler havde læsertal.
+- Skemaversion 37: kolonnerne `antal_ord`, `antal_anslag` og `prioritet` i Artikler. Ældre filer opgraderes automatisk ved åbning, og der tages backup først.
+
 ## 1.87.5 – 1. januar 2027
 
 - Artikellisten har fået egne ikoner for **Grafik eller kort** (et lilla kort) og **Lyd eller podcast** (en orange mikrofon).

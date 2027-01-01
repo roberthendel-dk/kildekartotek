@@ -67,6 +67,8 @@ På en artikels side kan du trykke **Føj til begivenhed** for at lægge artikle
 
 **Unavngivne kilder.** En tiltalt eller en anden person, der ikke nævnes ved navn, tilføjes med **+ Unavngiven** under artiklens kilder. Vælg typen, fx *Tiltalt* eller *Vidne*. Navn, intern note, køn, fødselsdato, alder, telefon og e-mail er valgfrie. Kilden vises kun som typen, fx *Sigtet*. Navnet og den interne note skjules i alle oversigter og søgeresultater og står kun på kildens egen side. Du kan søge kilden frem på navnet, og i Artikelbanken finder søgningen de artikler, hvor personen medvirker. Skriver du et navn, som allerede er registreret, foreslås den eksisterende kilde, så en sigtet eller tiltalt, der går igen, kan genbruges. Uden navn oprettes kilden på ny i hver artikel. Typerne rettes under *Indstillinger → Unavngivne kilder*.
 
+**Omfang og prioritet.** På artiklens side kan du markere, om artiklen er en A-, B- eller C-historie eller en note, og skrive antal ord og anslag. Oplysningerne bruges kun i statistikken under *Artikelbank → Statistik*.
+
 **Print eller PDF af artikler.** Filtrér listen i Artikelbanken, og tryk på **Print / PDF**. Vælg *Gem som PDF* i udskriftsvinduet. Du vælger selv, hvad der kommer med: medie og sted, kommune i egen kolonne, URL, beskrivelse, historietype og indhold, emneord, relaterede artikler, kilder, antal kilder og dokumenter samt sidevisninger og konverteringer. Antal og læsertal står i egne kolonner og lægges sammen øverst.
 
 **Flere kommuner, steder og stofområder.** Berører en historie flere steder, så tilføj dem under *Andre steder og kommuner* i *Redigér*, én række pr. sted med kommunen ved siden af. Flere stofområder vælges under *Flere stofområder*.
