@@ -2,6 +2,12 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.87.5 – 1. januar 2027
+
+- Artikellisten har fået egne ikoner for **Grafik eller kort** (et lilla kort) og **Lyd eller podcast** (en orange mikrofon).
+- Er en artikel markeret med flere slags indhold, vises kun ét ikon. Rækkefølgen er video, billedserie, liveblog, grafik eller kort og til sidst lyd eller podcast.
+- Knapperne under *Indhold* på artikelsiden har fået samme ikoner.
+
 ## 1.87.4 – 28. december 2026
 
 - **Print / PDF af årshjulet:**

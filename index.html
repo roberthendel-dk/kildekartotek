@@ -1306,7 +1306,9 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
 .ic-rund.ic-video svg { fill: currentColor; }
 .ic-rund.ic-billedserie { background: #0f766e; color: #fff; }
 .ic-rund.ic-liveblog { background: #b91c1c; color: #fff; }
-.ic-rund.ic-billedserie svg, .ic-rund.ic-liveblog svg { stroke-width: 2.2; }
+.ic-rund.ic-grafik { background: #6d28d9; color: #fff; }
+.ic-rund.ic-lyd { background: #c2410c; color: #fff; }
+.ic-rund.ic-billedserie svg, .ic-rund.ic-liveblog svg, .ic-rund.ic-grafik svg, .ic-rund.ic-lyd svg { stroke-width: 2.2; }
 </style>
 </head>
 <body>
@@ -1332,7 +1334,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.87.4';
+KK.VERSION = '1.87.5';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -1527,6 +1529,8 @@ KK.ikon = (() => {
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     live: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    kort: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>',
     sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
     pin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
@@ -11996,7 +12000,7 @@ KK.artikelUI = (() => {
     const stof = A.artikelStofomraader(a).map((x) => store.hent('Stofområder', x)?.navn).filter(Boolean).join(', ');
     return h('div', { class: `funk-raekke${markeret.has(a.id) ? ' sel' : ''}` },
       markerTilstand && h('label', { class: 'art-cb' }, h('input', { type: 'checkbox', checked: markeret.has(a.id), 'aria-label': `Markér ${a.titel || 'artiklen'}`, onchange: (e) => { if (e.target.checked) markeret.add(a.id); else markeret.delete(a.id); ui().render(); } })),
-      h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, (() => { const il = A.indholdListe(a); const m = il.includes('video') ? ['video', 'play', 'Video'] : il.includes('billedserie') ? ['billedserie', 'image', 'Billedserie'] : il.includes('liveblog') ? ['liveblog', 'live', 'Liveblog'] : null; // video trumfer billedserie, som trumfer liveblog
+      h('a', { class: 'lrow', href: href('artikler', a.id), style: { color: 'inherit', textDecoration: 'none' } }, (() => { const il = A.indholdListe(a); const m = il.includes('video') ? ['video', 'play', 'Video'] : il.includes('billedserie') ? ['billedserie', 'image', 'Billedserie'] : il.includes('liveblog') ? ['liveblog', 'live', 'Liveblog'] : il.includes('grafik') ? ['grafik', 'kort', 'Grafik eller kort'] : il.includes('lyd') ? ['lyd', 'mic', 'Lyd eller podcast'] : null; // video > billedserie > liveblog > grafik > lydblog
         return m ? h('div', { class: `ic-rund ic-indhold ic-${m[0]}`, title: `Artiklen har ${m[2].toLowerCase()}` }, ic(m[1]), h('span', { class: 'sr' }, `${m[2]}: `)) : h('div', { class: 'ic-rund' }, ic('file')); })(),
         h('div', { class: 'who' }, h('div', { class: 'name' }, a.titel || a.url || '(uden titel)'), h('div', { class: 'sub' }, [A.medieTekst(a), a.publiceringsdato && U.fmtDato(a.publiceringsdato), A.geoTekst(a), stof, A.historietypeNavn(a.historietype), A.indholdListe(a).map(A.indholdNavn).join(', ')].filter(Boolean).join(' · ') || '—')),
         h('div', { class: 'meta muted small tnum' }, A.kildetalTekst(a.id), nC > 0 && h('div', null, tal(nC, 'case', 'cases')), laes && h('div', { class: fremhaevLaes || filt.laes ? 'laes-tal' : '' }, laes))),
@@ -12234,7 +12238,7 @@ KK.artikelUI = (() => {
               h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Stofområde' }, alle.map((so) => { const paa = valgte.includes(so.id); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), title: paa && valgte[0] === so.id && valgte.length > 1 ? 'Primært stofområde' : undefined, onclick: () => { try { const til = A.skiftArtikelStof(id, so.id); ui().toast(til ? `${so.navn} er tilføjet` : `${so.navn} er fjernet`); } catch (e) { ui().toast(e.message, 'fejl'); } } }, so.navn); })),
               h('div', { class: 'hint' }, 'Ét klik gemmer. Klik igen for at fjerne. En artikel kan have flere stofområder; det første, du vælger, er det primære. Stofområderne indgår i statistikken og kan bruges som filter i Artikelbanken.'))); })(),
           kui().kortSek('Indhold', h('div', { class: 'vinkel-sek' },
-            h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Indhold i artiklen' }, A.INDHOLDSTYPER.map(([v, t]) => { const paa = A.indholdListe(a).includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { A.saetIndhold([id], v); ui().toast(paa ? `${t} er fjernet` : `Markeret: ${t}`); } }, v === 'video' && ic('play'), t); })),
+            h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Indhold i artiklen' }, A.INDHOLDSTYPER.map(([v, t]) => { const paa = A.indholdListe(a).includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { A.saetIndhold([id], v); ui().toast(paa ? `${t} er fjernet` : `Markeret: ${t}`); } }, ic({ video: 'play', billedserie: 'image', grafik: 'kort', lyd: 'mic', liveblog: 'live' }[v] || 'file'), t); })),
             h('div', { class: 'hint' }, 'Marker, om artiklen har video eller andet særligt indhold. Det kan bruges som filter og i statistikken.'))),
           kui().kortSek('Historietype', h('div', { class: 'vinkel-sek' },
             h('div', { class: 'chips vinkel-typer', role: 'group', 'aria-label': 'Historietype' }, A.historietyper().map(([v, t]) => { const ht = A.historietypeListe(a.historietype); const paa = ht.includes(v); return h('button', { type: 'button', class: 'chip' + (paa ? ' active' : ''), 'aria-pressed': String(paa), onclick: () => { store.aendr('Artikler', id, { historietype: (paa ? ht.filter((x) => x !== v) : [...ht, v]).join(';') }); ui().toast(paa ? `${t} er fjernet` : `${t} er tilføjet`); } }, t); }), h('button', { type: 'button', class: 'chip', title: 'Opret din egen historietype', onclick: async () => { const n = await KK.soegUI.spoergNavn('Ny historietype'); if (!n) return; try { const v = A.opretHistorietype(n); const ht = A.historietypeListe(a.historietype); if (!ht.includes(v)) store.aendr('Artikler', id, { historietype: [...ht, v].join(';') }); ui().toast(`${n} er oprettet og tilføjet`); } catch (e) { ui().fejlDialog(e); } } }, ic('plus'), 'Egen type')),
