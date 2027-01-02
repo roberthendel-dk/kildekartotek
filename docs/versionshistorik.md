@@ -2,6 +2,14 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.88.3 – 2. januar 2027
+
+- Artikelbanken har fået et filter for **Omfang** ved siden af *Læsertal*. Det har tre valg:
+  - **Uregistreret omfang** viser artikler uden både antal ord og antal anslag.
+  - **Antal ord fra–til …** viser artikler med et antal ord i det interval, du skriver.
+  - **Antal anslag fra–til …** virker på samme måde for anslag.
+- Valget *Uden antal ord* fra 1.88.2 er flyttet fra filteret *Læsertal* til filteret *Omfang*, hvor det hedder *Uregistreret omfang*.
+
 ## 1.88.2 – 2. januar 2027
 
 - Filteret *Læsertal* i Artikelbanken har fået valget **Uden antal ord**. Det viser de artikler, hvor antal ord endnu ikke er registreret, så du nemt kan finde dem og udfylde tallet.

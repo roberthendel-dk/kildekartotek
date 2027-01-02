@@ -1337,7 +1337,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.88.2';
+KK.VERSION = '1.88.3';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11138,19 +11138,24 @@ KK.artikelUI = (() => {
   const procent = (x) => `${Math.round(x * 100)} %`;
   const godtLink = (u) => /^https?:\/\/[^\s]+$/i.test(u || '');
   const PERIODER = [['', 'Hele perioden'], ['30', 'Seneste 30 dage'], ['90', 'Seneste 3 måneder'], ['365', 'Seneste år'], ['aar', 'I år']];
-  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '', vinkel: '', indhold: '', laes: '', svMin: '', svMax: '' };
+  let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '', vinkel: '', indhold: '', laes: '', svMin: '', svMax: '', omfang: '', omMin: '', omMax: '' };
   let sortering = ''; // '' = nyeste først
   const SORTERINGER = [['', 'Nyeste først'], ['aeldste', 'Ældste først'], ['sv_ned', 'Flest sidevisninger'], ['sv_op', 'Færrest sidevisninger'], ['kv_ned', 'Flest konverteringer'], ['rate', 'Højest konverteringsrate'], ['kilder', 'Flest kilder'], ['kilder_op', 'Færrest kilder'], ['titel', 'Titel A–Å']];
-  const LAESFILTRE = [['', 'Alle læsertal'], ['konv', 'Har konverteret'], ['ukonv', 'Ingen konverteringer'], ['sv', 'Har sidevisninger'], ['interval', 'Sidevisninger fra–til …'], ['uden', 'Uden registrerede tal'], ['uden_ord', 'Uden antal ord']];
+  const LAESFILTRE = [['', 'Alle læsertal'], ['konv', 'Har konverteret'], ['ukonv', 'Ingen konverteringer'], ['sv', 'Har sidevisninger'], ['interval', 'Sidevisninger fra–til …'], ['uden', 'Uden registrerede tal']];
+  const OMFANGFILTRE = [['', 'Alt omfang'], ['uden', 'Uregistreret omfang'], ['ord', 'Antal ord fra–til …'], ['anslag', 'Antal anslag fra–til …']];
   const laesTal = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
   /** Filtrér på læsertal (konverteringer, sidevisninger fra–til). */
   function laesFilter(liste) {
+    const om = filt.omfang; if (om) { // omfang: uregistreret, eller ord/anslag fra–til
+      const omin = laesTal(String(filt.omMin).replace(/\./g, '')), omax = laesTal(String(filt.omMax).replace(/\./g, ''));
+      liste = liste.filter((a) => { if (om === 'uden') return laesTal(a.antal_ord) === null && laesTal(a.antal_anslag) === null;
+        const v = laesTal(om === 'ord' ? a.antal_ord : a.antal_anslag); return v !== null && (omin === null || v >= omin) && (omax === null || v <= omax); });
+    }
     const f = filt.laes; if (!f) return liste;
     const min = laesTal(String(filt.svMin).replace(/\./g, '')), max = laesTal(String(filt.svMax).replace(/\./g, ''));
     return liste.filter((a) => { const sv = laesTal(a.sidevisninger), kv = laesTal(a.konverteringer);
       if (f === 'konv') return kv > 0; if (f === 'ukonv') return kv === null || kv === 0; if (f === 'sv') return sv > 0;
       if (f === 'uden') return sv === null && kv === null;
-      if (f === 'uden_ord') return laesTal(a.antal_ord) === null;
       if (f === 'interval') return sv !== null && (min === null || sv >= min) && (max === null || sv <= max);
       return true; });
   }
@@ -11297,10 +11302,16 @@ KK.artikelUI = (() => {
           h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
           h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Til', value: filt.svMax, 'aria-label': 'Højst antal sidevisninger', style: { width: '96px' }, oninput: (e) => { filt.svMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
           h('span', { class: 'muted small' }, 'visninger')),
+        vaelg('omfang', OMFANGFILTRE, 'Omfang'),
+        (filt.omfang === 'ord' || filt.omfang === 'anslag') && h('div', { class: 'periode-egen', role: 'group', 'aria-label': filt.omfang === 'ord' ? 'Antal ord fra–til' : 'Antal anslag fra–til' },
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Fra', value: filt.omMin, 'aria-label': filt.omfang === 'ord' ? 'Mindst antal ord' : 'Mindst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMin = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Til', value: filt.omMax, 'aria-label': filt.omfang === 'ord' ? 'Højst antal ord' : 'Højst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('span', { class: 'muted small' }, filt.omfang === 'ord' ? 'ord' : 'anslag')),
         visning !== 'statistik' && h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': 'Sortering', id: 'art-sortering', onchange: (e) => { sortering = e.target.value; ui().render(); } }, SORTERINGER.map(([v, t]) => h('option', { value: v, selected: sortering === v }, `Sortér: ${t}`))),
         visning !== 'statistik' && h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér'));
     if (visning === 'statistik') return artikelStatistik(liste, s, filterRk);
-    const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : ['svMin', 'svMax'].includes(n) && filt.laes !== 'interval' ? false : Array.isArray(v) ? v.length : !!v));
+    const filtreret = Object.entries(filt).some(([n, v]) => (['fraEgen', 'tilEgen'].includes(n) && filt.periode !== 'egen' ? false : ['svMin', 'svMax'].includes(n) && filt.laes !== 'interval' ? false : ['omMin', 'omMax'].includes(n) && !['ord', 'anslag'].includes(filt.omfang) ? false : Array.isArray(v) ? v.length : !!v));
     return h('div', { class: 'side' },
       h('div', { class: 'side-top' }, h('div', null, h('h1', null, 'Artikelbank'), h('p', { class: 'lead' }, 'Publicerede artikler og de kilder, der medvirker i dem.')),
         h('div', { class: 'knaprk' }, (() => { const np = A.artiklerIPapirkurv().length; return np > 0 && h('a', { class: 'btn ghost sm', href: '#/papirkurv' }, ic('trash'), `Papirkurv (${np})`); })(), h('button', { class: 'btn sm', onclick: () => printArtikler(liste, filtreret) }, ic('download'), 'Print / PDF'), h('button', { class: 'btn sm', onclick: () => emailListe(liste, filtreret) }, ic('mail'), 'Liste til e-mail'), h('button', { class: 'btn sm', onclick: importPanel }, ic('upload'), 'Importér'), h('button', { class: 'btn primary sm', onclick: nyArtikel }, ic('plus'), 'Ny artikel'),
