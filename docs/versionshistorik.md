@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.88.2 – 2. januar 2027
+
+- Filteret *Læsertal* i Artikelbanken har fået valget **Uden antal ord**. Det viser de artikler, hvor antal ord endnu ikke er registreret, så du nemt kan finde dem og udfylde tallet.
+
 ## 1.88.1 – 2. januar 2027
 
 - Når en artikel har fået antal ord eller anslag, er tallene låst. Kortet *Omfang og prioritet* viser dem som tekst, fx "1.114 ord · 6.391 anslag". Du kan først ændre dem efter at have trykket **Ret omfang**. Så kommer du ikke til at rette omfanget, når du vil rette sidevisninger eller konverteringer.

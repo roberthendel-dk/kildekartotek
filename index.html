@@ -1337,7 +1337,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.88.1';
+KK.VERSION = '1.88.2';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11141,7 +11141,7 @@ KK.artikelUI = (() => {
   let filt = { tekst: '', medie: '', periode: '', stof: '', geo: '', samling: '', fraEgen: '', tilEgen: '', emneord: '', vinkel: '', indhold: '', laes: '', svMin: '', svMax: '' };
   let sortering = ''; // '' = nyeste først
   const SORTERINGER = [['', 'Nyeste først'], ['aeldste', 'Ældste først'], ['sv_ned', 'Flest sidevisninger'], ['sv_op', 'Færrest sidevisninger'], ['kv_ned', 'Flest konverteringer'], ['rate', 'Højest konverteringsrate'], ['kilder', 'Flest kilder'], ['kilder_op', 'Færrest kilder'], ['titel', 'Titel A–Å']];
-  const LAESFILTRE = [['', 'Alle læsertal'], ['konv', 'Har konverteret'], ['ukonv', 'Ingen konverteringer'], ['sv', 'Har sidevisninger'], ['interval', 'Sidevisninger fra–til …'], ['uden', 'Uden registrerede tal']];
+  const LAESFILTRE = [['', 'Alle læsertal'], ['konv', 'Har konverteret'], ['ukonv', 'Ingen konverteringer'], ['sv', 'Har sidevisninger'], ['interval', 'Sidevisninger fra–til …'], ['uden', 'Uden registrerede tal'], ['uden_ord', 'Uden antal ord']];
   const laesTal = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
   /** Filtrér på læsertal (konverteringer, sidevisninger fra–til). */
   function laesFilter(liste) {
@@ -11150,6 +11150,7 @@ KK.artikelUI = (() => {
     return liste.filter((a) => { const sv = laesTal(a.sidevisninger), kv = laesTal(a.konverteringer);
       if (f === 'konv') return kv > 0; if (f === 'ukonv') return kv === null || kv === 0; if (f === 'sv') return sv > 0;
       if (f === 'uden') return sv === null && kv === null;
+      if (f === 'uden_ord') return laesTal(a.antal_ord) === null;
       if (f === 'interval') return sv !== null && (min === null || sv >= min) && (max === null || sv <= max);
       return true; });
   }
