@@ -2,6 +2,10 @@
 
 Versionsnummeret står nederst i menuen og under *Mere* i appen.
 
+## 1.88.4 – 2. januar 2027
+
+- Rettet: I felterne *Fra* og *Til* under filtrene for omfang og sidevisninger mistede feltet fokus efter hvert ciffer, så man skulle klikke i det igen. Nu kan man skrive hele tallet i ét stræk.
+
 ## 1.88.3 – 2. januar 2027
 
 - Artikelbanken har fået et filter for **Omfang** ved siden af *Læsertal*. Det har tre valg:

@@ -1337,7 +1337,7 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; border-radius: 6
    på det globale objekt KK, så test.html kan teste dem.
    ════════════════════════════════════════════════════════════════════ */
 const KK = (window.KK = {});
-KK.VERSION = '1.88.3';
+KK.VERSION = '1.88.4';
 /* iPhone: når tastaturet åbner, skrumper den synlige del af skærmen, men faste lag gør ikke.
    Dialoger og paneler følger derfor visualViewport, så de ikke skæres af over tastaturet. */
 if (window.visualViewport) {
@@ -11298,15 +11298,15 @@ KK.artikelUI = (() => {
         geoKnap(),
         vaelg('laes', LAESFILTRE, 'Læsertal'),
         filt.laes === 'interval' && h('div', { class: 'periode-egen', role: 'group', 'aria-label': 'Sidevisninger fra–til' },
-          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Fra', value: filt.svMin, 'aria-label': 'Mindst antal sidevisninger', style: { width: '96px' }, oninput: (e) => { filt.svMin = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', id: 'art-svmin', placeholder: 'Fra', value: filt.svMin, 'aria-label': 'Mindst antal sidevisninger', style: { width: '96px' }, oninput: (e) => { filt.svMin = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
           h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
-          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Til', value: filt.svMax, 'aria-label': 'Højst antal sidevisninger', style: { width: '96px' }, oninput: (e) => { filt.svMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', id: 'art-svmax', placeholder: 'Til', value: filt.svMax, 'aria-label': 'Højst antal sidevisninger', style: { width: '96px' }, oninput: (e) => { filt.svMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
           h('span', { class: 'muted small' }, 'visninger')),
         vaelg('omfang', OMFANGFILTRE, 'Omfang'),
         (filt.omfang === 'ord' || filt.omfang === 'anslag') && h('div', { class: 'periode-egen', role: 'group', 'aria-label': filt.omfang === 'ord' ? 'Antal ord fra–til' : 'Antal anslag fra–til' },
-          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Fra', value: filt.omMin, 'aria-label': filt.omfang === 'ord' ? 'Mindst antal ord' : 'Mindst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMin = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', id: 'art-ommin', placeholder: 'Fra', value: filt.omMin, 'aria-label': filt.omfang === 'ord' ? 'Mindst antal ord' : 'Mindst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMin = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
           h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'),
-          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', placeholder: 'Til', value: filt.omMax, 'aria-label': filt.omfang === 'ord' ? 'Højst antal ord' : 'Højst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
+          h('input', { class: 'input tnum', type: 'text', inputmode: 'numeric', id: 'art-ommax', placeholder: 'Til', value: filt.omMax, 'aria-label': filt.omfang === 'ord' ? 'Højst antal ord' : 'Højst antal anslag', style: { width: '96px' }, oninput: (e) => { filt.omMax = e.target.value.replace(/[^\d.]/g, ''); genTegn(); } }),
           h('span', { class: 'muted small' }, filt.omfang === 'ord' ? 'ord' : 'anslag')),
         visning !== 'statistik' && h('select', { class: 'select', style: { width: 'auto' }, 'aria-label': 'Sortering', id: 'art-sortering', onchange: (e) => { sortering = e.target.value; ui().render(); } }, SORTERINGER.map(([v, t]) => h('option', { value: v, selected: sortering === v }, `Sortér: ${t}`))),
         visning !== 'statistik' && h('button', { class: `btn sm${markerTilstand ? ' aktiv' : ''}`, 'aria-pressed': String(markerTilstand), title: 'Markér flere artikler for at rette dem samlet', onclick: () => { markerTilstand = !markerTilstand; if (!markerTilstand) markeret.clear(); ui().render(); } }, ic('check'), markerTilstand ? 'Færdig' : 'Markér'));
